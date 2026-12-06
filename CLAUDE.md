@@ -108,7 +108,8 @@ The Beneficiary record also references a Customer via `customer_id`. Decide and 
 
 ## RAG / GraphRAG rules
 
-- Do not begin GraphRAG until graph ingestion, ontology mapping and golden questions are verified.
+- Do not begin GraphRAG until graph ingestion, ontology mapping and golden questions are verified, and document ingestion and semantic linking (HANDOVER_SPEC M7–M12) are complete.
+- InsureGraph integrates structured CSV data and unstructured documents (PDF/DOCX/HTML) in one knowledge graph; see HANDOVER_SPEC §6a. Preserve document provenance (doc, version, section/clause, page) everywhere.
 - Build a simple text RAG baseline first.
 - Then implement graph-enhanced retrieval and compare results on the same question set.
 - Distinguish entity resolution, graph traversal, vector retrieval, context assembly and answer generation.
@@ -125,6 +126,14 @@ The Beneficiary record also references a Customer via `customer_id`. Decide and 
 - Before committing, show `git status`, test results and a concise diff summary. Do not commit or push unless explicitly asked.
 - Use conventional, descriptive commit suggestions but do not run destructive Git commands.
 - Never overwrite the user's ontology without making a backup and asking.
+
+## Learning ledger
+
+- Maintain `docs/LEARNING_LEDGER.md`: update the milestone table and add a session-log entry
+  (built, findings, concepts learned, decisions, open questions, next) at the end of every
+  session and at every milestone checkpoint. Include ledger updates in that milestone's PR.
+- From Milestone 4 (SHACL) onward, close each milestone with a **GPT sync** entry using the
+  template in the ledger, so the learner can share progress with GPT. Keep it self-contained.
 
 ## Milestone discipline
 
