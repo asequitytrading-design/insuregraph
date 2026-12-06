@@ -6,7 +6,18 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Dataset v1.1.0: business-rule corrections
+## Unreleased — Milestone 1a: typed domain models and readers
+- `insuregraph.domain.types`: strict parsers and `Annotated` field types (IDs, ISO dates,
+  plain-decimal money, percentages, strict booleans, `StrEnum` vocabularies).
+- `insuregraph.domain.models`: frozen, strict, extra-forbidding Pydantic models for the five
+  entities, with record-level claim payment and allocation rules.
+- `insuregraph.ingestion.readers`: `read_records` / `read_dataset` returning typed `Dataset`;
+  collects every violation with `file:line [record] field: message`; detects duplicate keys.
+- `parse_decimal` now rejects scientific notation, `NaN`/`Infinity`, `+5`, `.5`, `5.`;
+  `insuregraph.profiling` reuses the shared parsers (report output unchanged).
+- Tests: 72 → 130 (lax-coercion rejection cases, record rules, reader errors, model/SPECS alignment).
+
+## 0.2.0 — Dataset v1.1.0: business-rule corrections
 - **Dataset 1.1.0** (`data/raw/`), derived deterministically from the frozen v1.0.0 archive by
   `python -m insuregraph.dataset.corrections` (seed 742026). 110 field changes, all logged in
   `data/CORRECTIONS_v1.1.0.csv`:
