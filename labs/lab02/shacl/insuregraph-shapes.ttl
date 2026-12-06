@@ -1,0 +1,26 @@
+@prefix : <https://example.org/insuregraph/ontology#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# These shapes validate an RDF data graph that uses the ontology vocabulary.
+# They do not execute directly against Neo4j's native property graph.
+
+:PolicyShape a sh:NodeShape ;
+  sh:targetClass :Policy ;
+  sh:property [ sh:path :policyId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :policyStatus ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+  sh:property [ sh:path :issueDate ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :faceAmount ; sh:datatype xsd:decimal ; sh:minCount 1 ] ;
+  sh:property [ sh:path :ownedBy ; sh:class :Policyholder ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :issuedAs ; sh:class :InsuranceProduct ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+:ClaimShape a sh:NodeShape ;
+  sh:targetClass :Claim ;
+  sh:property [ sh:path :claimId ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :madeUnder ; sh:class :Policy ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :requestedAmount ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+  sh:property [ sh:path :paidAmount ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] .
+
+:BeneficiaryShape a sh:NodeShape ;
+  sh:targetClass :Beneficiary ;
+  sh:property [ sh:path :beneficiaryName ; sh:datatype xsd:string ; sh:minCount 1 ] .

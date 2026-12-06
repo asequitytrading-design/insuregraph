@@ -1,0 +1,17 @@
+class_name,parent_class,definition
+InsuranceProduct,Thing,Insurance product category
+LifeInsuranceProduct,InsuranceProduct,Life insurance product
+CriticalIllnessProduct,InsuranceProduct,Critical illness product
+DisabilityInsuranceProduct,InsuranceProduct,Disability insurance product
+DisabilityDefinition,Thing,Definition used to assess disability cover
+OwnOccupation,DisabilityDefinition,Assessed against the insured person's own occupation
+AnyOccupation,DisabilityDefinition,Assessed against ability to perform suitable work
+PolicyProvision,Thing,Contractual provision or coverage condition
+Rider,PolicyProvision,Additional contractual coverage attached to a policy
+PolicyPartyRole,Thing,Role played by a person in a policy
+Policyholder,PolicyPartyRole,Party that owns/holds the policy
+Insured,PolicyPartyRole,Person whose life or health is insured
+Beneficiary,Thing,Person or entity designated to receive benefits
+Policy,Thing,Insurance contract
+Claim,Thing,Request for benefits under a policy
+Customer,Thing,Customer/person record in the learning dataset

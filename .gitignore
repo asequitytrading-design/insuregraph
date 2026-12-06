@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env
+.DS_Store
+.ipynb_checkpoints/
+*.log
+reports/*.html
+reports/tmp/
+neo4j-data/
+*.dump
+*.backup

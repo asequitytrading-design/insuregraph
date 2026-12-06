@@ -1,0 +1,7 @@
+product_id,product_name,product_type,description
+PR_TERM20,Term Life 20,LIFE,20-year term life cover
+PR_TERM30,Term Life 30,LIFE,30-year term life cover
+PR_WHOLE,Whole Life,LIFE,Whole life protection
+PR_CI_PLUS,Critical Illness Plus,CRITICAL_ILLNESS,Critical illness lump-sum cover
+PR_DIS_OWN,Disability Own Occupation,DISABILITY,Own-occupation disability cover
+PR_DIS_ANY,Disability Any Occupation,DISABILITY,Any-occupation disability cover

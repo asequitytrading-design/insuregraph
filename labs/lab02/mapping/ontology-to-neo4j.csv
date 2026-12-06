@@ -1,0 +1,14 @@
+OWL concept,Current Neo4j label/property/relationship,Mapping status,Notes
+Policy,Policy,Direct,Existing node label
+InsuranceProduct,Product,Renamed concept,Current graph uses Product label
+Claim,Claim,Direct,Existing node label
+Beneficiary,Beneficiary,Direct,Existing node label
+Policyholder,Customer plus OWNED_BY,Role collapsed,Current dataset represents policyholder as Customer node
+Insured,Customer plus COVERS,Role collapsed,COVERS points to Customer for only the rows where this edge exists; three policies have no COVERS edge
+ownedBy,OWNED_BY,Direct relationship mapping,Policy to Customer
+covers,COVERS,Direct relationship mapping,Policy to Customer
+issuedAs,ISSUED_AS,Direct relationship mapping,Policy to Product
+ designates,DESIGNATES,Direct relationship mapping,Policy to Beneficiary
+madeUnder,HAS_CLAIM,Inverse/renamed mapping,Ontology direction is Claim to Policy; current graph direction is Policy to Claim
+assessedAgainst,Not currently represented,Future extension,No PolicyProvision nodes in current graph
+extendsCoverageOf,Not currently represented,Future extension,No Rider nodes in current graph
