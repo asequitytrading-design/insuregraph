@@ -127,6 +127,14 @@ The Beneficiary record also references a Customer via `customer_id`. Decide and 
 - Use conventional, descriptive commit suggestions but do not run destructive Git commands.
 - Never overwrite the user's ontology without making a backup and asking.
 
+## Learning ledger
+
+- Maintain `docs/LEARNING_LEDGER.md`: update the milestone table and add a session-log entry
+  (built, findings, concepts learned, decisions, open questions, next) at the end of every
+  session and at every milestone checkpoint. Include ledger updates in that milestone's PR.
+- From Milestone 4 (SHACL) onward, close each milestone with a **GPT sync** entry using the
+  template in the ledger, so the learner can share progress with GPT. Keep it self-contained.
+
 ## Milestone discipline
 
 Follow `HANDOVER_SPEC.md` and `docs/LEARNING_ROADMAP.md` in order. At each milestone:

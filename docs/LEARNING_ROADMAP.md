@@ -24,17 +24,19 @@ establishes the baseline before graph enhancement; stage 13 requires 7–12 to b
 ## Session format
 
 Each Claude session should:
-1. recap the previous checkpoint;
+1. recap the previous checkpoint (from `docs/LEARNING_LEDGER.md`);
 2. state the current objective and acceptance criteria;
 3. teach the concepts;
 4. implement one small increment;
 5. run tests and explain output;
 6. ask the learner to execute/inspect;
-7. pause for confirmation.
+7. update the learning ledger;
+8. pause for confirmation.
 
 ## Suggested learning artefacts
 
 Maintain:
+- `docs/LEARNING_LEDGER.md` for session-by-session progress, concepts learned and GPT sync entries;
 - `docs/decisions/` for architecture decision records;
 - `reports/` for data-quality and evaluation reports;
 - `notebooks/` for exploratory work only (production logic belongs in `src/`);
