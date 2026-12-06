@@ -1,0 +1,1229 @@
+{
+  "as_of": "2026-12-06",
+  "allocation_tolerance": "0.01",
+  "row_counts": {
+    "customers": {
+      "expected": 350,
+      "actual": 350,
+      "matches": true
+    },
+    "products": {
+      "expected": 6,
+      "actual": 6,
+      "matches": true
+    },
+    "policies": {
+      "expected": 430,
+      "actual": 430,
+      "matches": true
+    },
+    "claims": {
+      "expected": 189,
+      "actual": 189,
+      "matches": true
+    },
+    "beneficiaries": {
+      "expected": 558,
+      "actual": 558,
+      "matches": true
+    }
+  },
+  "finding_counts": {
+    "ERROR": 76,
+    "WARNING": 43,
+    "by_check": {
+      "ERROR:claim_before_issue": 76,
+      "WARNING:beneficiary_is_insured": 2,
+      "WARNING:future_date": 7,
+      "WARNING:minor_policyholder": 8,
+      "WARNING:status_amount_consistency": 26
+    }
+  },
+  "statistics": {
+    "tables": {
+      "customers": {
+        "rows": 350,
+        "blank_counts": {
+          "customer_id": 0,
+          "first_name": 0,
+          "last_name": 0,
+          "date_of_birth": 0,
+          "email": 0,
+          "phone": 0,
+          "city": 0,
+          "state": 0,
+          "country": 0,
+          "occupation": 0,
+          "annual_income": 0,
+          "customer_status": 0,
+          "consent_marketing": 0
+        },
+        "distinct_counts": {
+          "customer_id": 350,
+          "first_name": 30,
+          "last_name": 20,
+          "date_of_birth": 347,
+          "email": 350,
+          "phone": 350,
+          "city": 15,
+          "state": 13,
+          "country": 1,
+          "occupation": 14,
+          "annual_income": 130,
+          "customer_status": 2,
+          "consent_marketing": 2
+        },
+        "vocab_distribution": {
+          "customer_status": {
+            "ACTIVE": 327,
+            "INACTIVE": 23
+          }
+        },
+        "date_ranges": {
+          "date_of_birth": {
+            "min": "1955-02-18",
+            "max": "2002-12-21"
+          }
+        },
+        "amount_ranges": {
+          "annual_income": {
+            "min": "300000",
+            "max": "3975000"
+          }
+        }
+      },
+      "products": {
+        "rows": 6,
+        "blank_counts": {
+          "product_id": 0,
+          "product_name": 0,
+          "product_type": 0,
+          "description": 0
+        },
+        "distinct_counts": {
+          "product_id": 6,
+          "product_name": 6,
+          "product_type": 3,
+          "description": 6
+        },
+        "vocab_distribution": {
+          "product_type": {
+            "CRITICAL_ILLNESS": 1,
+            "DISABILITY": 2,
+            "LIFE": 3
+          }
+        },
+        "date_ranges": {},
+        "amount_ranges": {}
+      },
+      "policies": {
+        "rows": 430,
+        "blank_counts": {
+          "policy_id": 0,
+          "policy_status": 0,
+          "issue_date": 0,
+          "face_amount": 0,
+          "annual_premium": 0,
+          "product_id": 0,
+          "policyholder_customer_id": 0,
+          "insured_customer_id": 0,
+          "currency": 0
+        },
+        "distinct_counts": {
+          "policy_id": 430,
+          "policy_status": 4,
+          "issue_date": 410,
+          "face_amount": 221,
+          "annual_premium": 430,
+          "product_id": 6,
+          "policyholder_customer_id": 248,
+          "insured_customer_id": 255,
+          "currency": 1
+        },
+        "vocab_distribution": {
+          "policy_status": {
+            "ACTIVE": 328,
+            "CANCELLED": 26,
+            "LAPSED": 38,
+            "MATURED": 38
+          },
+          "currency": {
+            "INR": 430
+          }
+        },
+        "date_ranges": {
+          "issue_date": {
+            "min": "2017-01-05",
+            "max": "2026-12-22"
+          }
+        },
+        "amount_ranges": {
+          "face_amount": {
+            "min": "500000.00",
+            "max": "15000000.00"
+          },
+          "annual_premium": {
+            "min": "1835.31",
+            "max": "175212.34"
+          }
+        }
+      },
+      "claims": {
+        "rows": 189,
+        "blank_counts": {
+          "claim_id": 0,
+          "policy_id": 0,
+          "claim_type": 0,
+          "claim_status": 0,
+          "submitted_date": 0,
+          "requested_amount": 0,
+          "paid_amount": 0,
+          "currency": 0
+        },
+        "distinct_counts": {
+          "claim_id": 189,
+          "policy_id": 177,
+          "claim_type": 4,
+          "claim_status": 5,
+          "submitted_date": 186,
+          "requested_amount": 189,
+          "paid_amount": 84,
+          "currency": 1
+        },
+        "vocab_distribution": {
+          "claim_type": {
+            "ACCIDENTAL": 46,
+            "CRITICAL_ILLNESS": 52,
+            "DEATH": 40,
+            "DISABILITY": 51
+          },
+          "claim_status": {
+            "APPROVED": 26,
+            "PAID": 57,
+            "REJECTED": 30,
+            "SUBMITTED": 30,
+            "UNDER_REVIEW": 46
+          },
+          "currency": {
+            "INR": 189
+          }
+        },
+        "date_ranges": {
+          "submitted_date": {
+            "min": "2019-01-19",
+            "max": "2026-12-28"
+          }
+        },
+        "amount_ranges": {
+          "requested_amount": {
+            "min": "52482.23",
+            "max": "10976762.38"
+          },
+          "paid_amount": {
+            "min": "0.00",
+            "max": "8483857.65"
+          }
+        }
+      },
+      "beneficiaries": {
+        "rows": 558,
+        "blank_counts": {
+          "beneficiary_id": 0,
+          "policy_id": 0,
+          "customer_id": 0,
+          "beneficiary_name": 0,
+          "relationship_to_insured": 0,
+          "allocation_pct": 0
+        },
+        "distinct_counts": {
+          "beneficiary_id": 558,
+          "policy_id": 430,
+          "customer_id": 278,
+          "beneficiary_name": 228,
+          "relationship_to_insured": 5,
+          "allocation_pct": 251
+        },
+        "vocab_distribution": {
+          "relationship_to_insured": {
+            "Child": 119,
+            "Other": 114,
+            "Parent": 113,
+            "Sibling": 103,
+            "Spouse": 109
+          }
+        },
+        "date_ranges": {},
+        "amount_ranges": {
+          "allocation_pct": {
+            "min": "25.13",
+            "max": "100.00"
+          }
+        }
+      }
+    },
+    "relationships": {
+      "policies_with_different_holder_and_insured": 100,
+      "customers_holding_more_than_one_policy": 120,
+      "customers_with_no_policy_role": 15,
+      "policies_with_no_claims": 253,
+      "beneficiaries_per_policy_distribution": {
+        "1": 302,
+        "2": 128
+      }
+    }
+  },
+  "findings": [
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00002",
+      "column": "submitted_date",
+      "message": "Submitted 2020-08-13 before policy issue 2024-03-22"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00003",
+      "column": "submitted_date",
+      "message": "Submitted 2021-06-02 before policy issue 2024-05-10"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00004",
+      "column": "submitted_date",
+      "message": "Submitted 2021-06-14 before policy issue 2022-11-22"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00007",
+      "column": "submitted_date",
+      "message": "Submitted 2020-11-13 before policy issue 2021-04-07"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00010",
+      "column": "submitted_date",
+      "message": "Submitted 2022-01-12 before policy issue 2022-08-02"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00016",
+      "column": "submitted_date",
+      "message": "Submitted 2020-06-07 before policy issue 2025-03-18"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00017",
+      "column": "submitted_date",
+      "message": "Submitted 2021-04-14 before policy issue 2026-02-18"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00025",
+      "column": "submitted_date",
+      "message": "Submitted 2020-12-28 before policy issue 2024-12-14"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00028",
+      "column": "submitted_date",
+      "message": "Submitted 2021-11-19 before policy issue 2022-02-26"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00030",
+      "column": "submitted_date",
+      "message": "Submitted 2019-07-23 before policy issue 2024-02-17"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00033",
+      "column": "submitted_date",
+      "message": "Submitted 2022-02-23 before policy issue 2025-03-19"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00036",
+      "column": "submitted_date",
+      "message": "Submitted 2023-06-02 before policy issue 2024-08-28"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00037",
+      "column": "submitted_date",
+      "message": "Submitted 2022-12-15 before policy issue 2026-03-21"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00040",
+      "column": "submitted_date",
+      "message": "Submitted 2025-05-13 before policy issue 2026-01-06"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00041",
+      "column": "submitted_date",
+      "message": "Submitted 2019-09-04 before policy issue 2026-10-26"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00043",
+      "column": "submitted_date",
+      "message": "Submitted 2020-06-03 before policy issue 2026-06-01"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00050",
+      "column": "submitted_date",
+      "message": "Submitted 2025-06-19 before policy issue 2025-08-28"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00054",
+      "column": "submitted_date",
+      "message": "Submitted 2023-09-22 before policy issue 2025-11-13"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00057",
+      "column": "submitted_date",
+      "message": "Submitted 2021-04-18 before policy issue 2023-04-04"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00060",
+      "column": "submitted_date",
+      "message": "Submitted 2022-01-08 before policy issue 2026-10-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00064",
+      "column": "submitted_date",
+      "message": "Submitted 2020-07-20 before policy issue 2023-09-21"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00065",
+      "column": "submitted_date",
+      "message": "Submitted 2022-07-14 before policy issue 2023-09-21"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00066",
+      "column": "submitted_date",
+      "message": "Submitted 2022-09-22 before policy issue 2024-07-11"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00068",
+      "column": "submitted_date",
+      "message": "Submitted 2019-03-07 before policy issue 2021-09-18"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00071",
+      "column": "submitted_date",
+      "message": "Submitted 2022-02-24 before policy issue 2022-04-11"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00075",
+      "column": "submitted_date",
+      "message": "Submitted 2021-04-11 before policy issue 2021-07-27"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00077",
+      "column": "submitted_date",
+      "message": "Submitted 2021-12-16 before policy issue 2025-07-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00078",
+      "column": "submitted_date",
+      "message": "Submitted 2019-03-13 before policy issue 2021-11-08"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00081",
+      "column": "submitted_date",
+      "message": "Submitted 2021-12-06 before policy issue 2023-04-03"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00082",
+      "column": "submitted_date",
+      "message": "Submitted 2019-04-07 before policy issue 2019-11-14"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00084",
+      "column": "submitted_date",
+      "message": "Submitted 2021-04-21 before policy issue 2024-09-24"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00087",
+      "column": "submitted_date",
+      "message": "Submitted 2021-10-10 before policy issue 2021-11-13"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00088",
+      "column": "submitted_date",
+      "message": "Submitted 2019-05-03 before policy issue 2026-03-20"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00094",
+      "column": "submitted_date",
+      "message": "Submitted 2020-02-08 before policy issue 2020-08-06"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00096",
+      "column": "submitted_date",
+      "message": "Submitted 2021-11-03 before policy issue 2022-06-23"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00097",
+      "column": "submitted_date",
+      "message": "Submitted 2021-07-05 before policy issue 2024-12-13"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00098",
+      "column": "submitted_date",
+      "message": "Submitted 2020-05-04 before policy issue 2021-12-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00100",
+      "column": "submitted_date",
+      "message": "Submitted 2019-11-04 before policy issue 2026-05-08"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00101",
+      "column": "submitted_date",
+      "message": "Submitted 2019-04-03 before policy issue 2026-03-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00102",
+      "column": "submitted_date",
+      "message": "Submitted 2022-02-01 before policy issue 2026-03-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00104",
+      "column": "submitted_date",
+      "message": "Submitted 2020-06-09 before policy issue 2024-04-04"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00105",
+      "column": "submitted_date",
+      "message": "Submitted 2025-02-18 before policy issue 2025-06-17"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00106",
+      "column": "submitted_date",
+      "message": "Submitted 2020-03-03 before policy issue 2024-10-04"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00108",
+      "column": "submitted_date",
+      "message": "Submitted 2020-11-14 before policy issue 2022-02-12"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00109",
+      "column": "submitted_date",
+      "message": "Submitted 2023-10-15 before policy issue 2024-05-07"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00110",
+      "column": "submitted_date",
+      "message": "Submitted 2022-04-04 before policy issue 2024-04-11"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00111",
+      "column": "submitted_date",
+      "message": "Submitted 2020-08-05 before policy issue 2020-12-28"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00112",
+      "column": "submitted_date",
+      "message": "Submitted 2024-06-08 before policy issue 2026-07-04"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00113",
+      "column": "submitted_date",
+      "message": "Submitted 2020-08-04 before policy issue 2021-01-03"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00118",
+      "column": "submitted_date",
+      "message": "Submitted 2023-06-14 before policy issue 2026-10-20"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00122",
+      "column": "submitted_date",
+      "message": "Submitted 2020-08-09 before policy issue 2025-07-13"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00123",
+      "column": "submitted_date",
+      "message": "Submitted 2019-10-05 before policy issue 2023-01-11"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00124",
+      "column": "submitted_date",
+      "message": "Submitted 2019-06-12 before policy issue 2022-03-20"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00127",
+      "column": "submitted_date",
+      "message": "Submitted 2024-06-23 before policy issue 2024-10-27"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00129",
+      "column": "submitted_date",
+      "message": "Submitted 2021-05-18 before policy issue 2025-10-26"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00132",
+      "column": "submitted_date",
+      "message": "Submitted 2020-02-04 before policy issue 2020-12-07"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00133",
+      "column": "submitted_date",
+      "message": "Submitted 2020-02-07 before policy issue 2023-03-08"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00135",
+      "column": "submitted_date",
+      "message": "Submitted 2021-01-06 before policy issue 2023-10-05"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00136",
+      "column": "submitted_date",
+      "message": "Submitted 2023-08-07 before policy issue 2026-08-17"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00137",
+      "column": "submitted_date",
+      "message": "Submitted 2025-10-20 before policy issue 2026-02-05"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00139",
+      "column": "submitted_date",
+      "message": "Submitted 2024-08-24 before policy issue 2026-06-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00140",
+      "column": "submitted_date",
+      "message": "Submitted 2021-07-23 before policy issue 2024-11-25"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00141",
+      "column": "submitted_date",
+      "message": "Submitted 2026-05-25 before policy issue 2026-12-21"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00145",
+      "column": "submitted_date",
+      "message": "Submitted 2020-04-26 before policy issue 2025-03-01"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00153",
+      "column": "submitted_date",
+      "message": "Submitted 2022-07-26 before policy issue 2022-10-19"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00154",
+      "column": "submitted_date",
+      "message": "Submitted 2019-02-22 before policy issue 2024-04-23"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00156",
+      "column": "submitted_date",
+      "message": "Submitted 2025-01-11 before policy issue 2025-10-02"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00157",
+      "column": "submitted_date",
+      "message": "Submitted 2021-09-15 before policy issue 2024-03-03"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00163",
+      "column": "submitted_date",
+      "message": "Submitted 2025-10-09 before policy issue 2026-02-26"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00164",
+      "column": "submitted_date",
+      "message": "Submitted 2023-03-24 before policy issue 2026-02-26"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00165",
+      "column": "submitted_date",
+      "message": "Submitted 2021-05-02 before policy issue 2026-09-18"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00170",
+      "column": "submitted_date",
+      "message": "Submitted 2019-12-17 before policy issue 2021-02-18"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00175",
+      "column": "submitted_date",
+      "message": "Submitted 2020-12-20 before policy issue 2026-05-16"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00177",
+      "column": "submitted_date",
+      "message": "Submitted 2021-07-07 before policy issue 2023-07-14"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00179",
+      "column": "submitted_date",
+      "message": "Submitted 2025-07-14 before policy issue 2025-12-16"
+    },
+    {
+      "check": "claim_before_issue",
+      "severity": "ERROR",
+      "table": "claims",
+      "record_id": "CLM00184",
+      "column": "submitted_date",
+      "message": "Submitted 2020-07-14 before policy issue 2021-03-06"
+    },
+    {
+      "check": "beneficiary_is_insured",
+      "severity": "WARNING",
+      "table": "beneficiaries",
+      "record_id": "BEN00490",
+      "column": "customer_id",
+      "message": "Beneficiary is the insured person on the policy"
+    },
+    {
+      "check": "beneficiary_is_insured",
+      "severity": "WARNING",
+      "table": "beneficiaries",
+      "record_id": "BEN00510",
+      "column": "customer_id",
+      "message": "Beneficiary is the insured person on the policy"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00072",
+      "column": "submitted_date",
+      "message": "2026-12-17 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00159",
+      "column": "submitted_date",
+      "message": "2026-12-28 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00063",
+      "column": "issue_date",
+      "message": "2026-12-13 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00169",
+      "column": "issue_date",
+      "message": "2026-12-09 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00198",
+      "column": "issue_date",
+      "message": "2026-12-22 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00228",
+      "column": "issue_date",
+      "message": "2026-12-18 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "future_date",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00317",
+      "column": "issue_date",
+      "message": "2026-12-21 is after as-of date 2026-12-06"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00112",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 17 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00135",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 16 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00319",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 14 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00342",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 16 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00381",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 16 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00408",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 17 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00417",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 16 at issue"
+    },
+    {
+      "check": "minor_policyholder",
+      "severity": "WARNING",
+      "table": "policies",
+      "record_id": "POL00423",
+      "column": "policyholder_customer_id",
+      "message": "Policyholder aged 16 at issue"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00004",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 837791.33"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00013",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1769495.63"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00031",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1365352.93"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00033",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 3361048.11"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00036",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 3548689.71"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00056",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 410652.91"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00060",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 3410714.36"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00062",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 3063149.70"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00068",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1144754.78"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00071",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 3997899.61"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00080",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 5250744.91"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00089",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 4472552.30"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00102",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1731401.63"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00105",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 2451983.75"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00107",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 6434120.11"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00110",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 181323.93"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00119",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1912950.75"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00120",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 2135314.09"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00126",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 6244343.35"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00136",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 877768.39"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00142",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 3428952.47"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00149",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1462223.14"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00152",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 2064055.80"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00161",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 4013068.12"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00186",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 67291.34"
+    },
+    {
+      "check": "status_amount_consistency",
+      "severity": "WARNING",
+      "table": "claims",
+      "record_id": "CLM00187",
+      "column": "paid_amount",
+      "message": "Status APPROVED but paid_amount is 1122068.46"
+    }
+  ]
+}
