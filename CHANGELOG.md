@@ -6,7 +6,22 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 0: dataset reconnaissance
+## Unreleased — Dataset v1.1.0: business-rule corrections
+- **Dataset 1.1.0** (`data/raw/`), derived deterministically from the frozen v1.0.0 archive by
+  `python -m insuregraph.dataset.corrections` (seed 742026). 110 field changes, all logged in
+  `data/CORRECTIONS_v1.1.0.csv`:
+  - 76 claims: `submitted_date` moved into `[issue_date, 2026-12-31]`.
+  - 26 `APPROVED` claims: `paid_amount` set to `0.00` (approved, awaiting payment).
+  - 8 policies: minor policyholder reassigned to an adult customer; insured unchanged.
+- `DATASET_PROFILE.json`: version 1.1.0, `snapshot_date` 2026-12-31, provenance of corrections.
+- Profiler: `claim_payment_status`, `minor_policyholder` and `future_date` are now `ERROR`s;
+  `--as-of` defaults to the profile's `snapshot_date`.
+- Tests: business-rule tests, correction-pass tests (determinism, idempotence, byte-identical
+  round trip, committed data == regeneration) and a regression gate on `data/raw`.
+- Negative fixture `tests/fixtures/negative/v1.0.0_rule_violations/` (one record per rule).
+- Docs: ADR-0001 and business rules / dataset versions in `docs/DATA_MODEL.md`.
+
+## 0.1.1 — Milestone 0: dataset reconnaissance
 - Added `insuregraph.profiling`: read-only, stdlib-only CSV profiler with 23 contract and
   plausibility checks, deterministic Markdown + JSON reports in `reports/`.
 - Added `tests/test_profiling.py` (clean baseline + one-defect-per-test mutations).

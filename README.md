@@ -81,7 +81,7 @@ Do not skip validation and data-quality gates to reach the chatbot stage quickly
 
 ## Data
 
-The dataset is generated deterministically with seed `742026`. It contains fictional people and policy data only. IDs are strings, money is decimal text, dates are ISO-8601 dates, and booleans are lowercase `true`/`false`.
+The current dataset is **v1.1.0** (snapshot date 2026-12-31), derived deterministically (seed `742026`) from the original v1.0.0 by an audited correction pass — see `docs/DATA_MODEL.md` and ADR-0001. It contains fictional people and policy data only. IDs are strings, money is decimal text, dates are ISO-8601 dates, and booleans are lowercase `true`/`false`.
 
 Expected high-level counts are recorded in `data/DATASET_PROFILE.json`. Counts are fixed for customers and products; policy, claim and beneficiary counts are recorded there too.
 

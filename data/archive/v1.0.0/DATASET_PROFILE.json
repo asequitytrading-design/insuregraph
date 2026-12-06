@@ -1,0 +1,16 @@
+{
+  "dataset_name": "InsureGraph Synthetic Insurance Dataset",
+  "version": "1.0.0",
+  "seed": 742026,
+  "synthetic": true,
+  "counts": {
+    "customers": 350,
+    "products": 6,
+    "policies": 430,
+    "beneficiaries": 558,
+    "claims": 189
+  },
+  "currency": "INR",
+  "date_range": "2017-01-01 through 2026-12-28",
+  "notice": "All records are fictional. Email addresses use example.test. Phone numbers are synthetic placeholders."
+}

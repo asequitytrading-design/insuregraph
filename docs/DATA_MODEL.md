@@ -28,7 +28,8 @@ A customer may be policyholder, insured, both, or neither. A beneficiary row ref
 
 ### products.csv
 - `product_id` (string, primary key)
-- `product_name`, `product_type`, `description` (string)
+- `product_name`, `description` (string)
+- `product_type` (LIFE, CRITICAL_ILLNESS, DISABILITY)
 
 ### policies.csv
 - `policy_id` (string, primary key)
@@ -42,9 +43,9 @@ A customer may be policyholder, insured, both, or neither. A beneficiary row ref
 ### claims.csv
 - `claim_id` (string, primary key)
 - `policy_id` (foreign key to policies)
-- `claim_type` (controlled vocabulary in source data)
+- `claim_type` (ACCIDENTAL, CRITICAL_ILLNESS, DEATH, DISABILITY)
 - `claim_status` (SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, PAID)
-- `submitted_date` (ISO date)
+- `submitted_date` (ISO date; `issue_date` ≤ value ≤ snapshot date)
 - `requested_amount`, `paid_amount` (decimal text, INR)
 - `currency` (INR)
 
@@ -52,8 +53,35 @@ A customer may be policyholder, insured, both, or neither. A beneficiary row ref
 - `beneficiary_id` (string, primary key)
 - `policy_id` (foreign key to policies)
 - `customer_id` (foreign key to customers)
-- `beneficiary_name`, `relationship_to_insured` (string)
+- `beneficiary_name` (string; matches the referenced customer's name)
+- `relationship_to_insured` (Spouse, Child, Parent, Sibling, Other)
 - `allocation_pct` (decimal text, 0–100)
+
+## Business rules (dataset v1.1.0)
+
+Enforced as `ERROR`s by `python -m insuregraph.profiling` and by `tests/test_dataset_rules.py`.
+Rationale and future enhancements: [ADR-0001](decisions/ADR-0001-claim-and-policyholder-rules.md).
+
+| Rule | Definition |
+|---|---|
+| Snapshot | `snapshot_date` = 2026-12-31 (in `DATASET_PROFILE.json`); no policy or claim date after it |
+| Claim date window | `policy.issue_date ≤ claim.submitted_date ≤ snapshot_date` |
+| Claim amounts | `0 ≤ paid_amount ≤ requested_amount` |
+| Claim payment status | `PAID` ⇒ `paid_amount > 0`; `SUBMITTED`, `UNDER_REVIEW`, `APPROVED`, `REJECTED` ⇒ `paid_amount = 0` |
+| Policyholder age | Policyholder has completed ≥ 18 years on `issue_date` (birthday reached, not year difference) |
+| Insured / beneficiary age | No age restriction — the insured and beneficiaries may be minors |
+| Beneficiary allocation | Per policy, `Σ allocation_pct = 100` (±0.01); each allocation in (0, 100] |
+
+**Simplified claim lifecycle.** `APPROVED` means approved but awaiting payment; `PAID` means
+payment disbursed. Decision status and payment status are merged into one field, and only a
+single full payment is represented. See ADR-0001 for the planned separation.
+
+## Dataset versions
+
+| Version | Location | Notes |
+|---|---|---|
+| 1.0.0 | `data/archive/v1.0.0/` | Original; violates the rules above. Do not load. |
+| 1.1.0 | `data/raw/` | Current. Produced by `python -m insuregraph.dataset.corrections`; changes in `data/CORRECTIONS_v1.1.0.csv` |
 
 ## Data semantics
 

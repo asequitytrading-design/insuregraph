@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import csv
 import json
+from collections import Counter
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -17,8 +18,10 @@ from pathlib import Path
 import pytest
 
 from insuregraph.profiling import (
+    ERROR,
     SPECS,
     Tables,
+    age_on,
     build_summary,
     main,
     parse_decimal,
@@ -172,7 +175,7 @@ def test_clean_dataset_has_no_findings() -> None:
         ("claims", 0, "paid_amount", "1000000.01", "paid_exceeds_requested"),
         ("claims", 0, "submitted_date", "2019-12-31", "claim_before_issue"),
         ("claims", 0, "submitted_date", "2027-01-01", "future_date"),
-        ("claims", 0, "claim_status", "UNDER_REVIEW", "status_amount_consistency"),
+        ("claims", 0, "claim_status", "UNDER_REVIEW", "claim_payment_status"),
         ("beneficiaries", 0, "beneficiary_name", "Someone Else", "beneficiary_name_mismatch"),
     ],
 )
@@ -209,10 +212,81 @@ def test_policy_without_beneficiary() -> None:
     assert "policy_without_beneficiary" in checks_fired(tables)
 
 
-def test_minor_policyholder() -> None:
+# ---- business rules agreed in ADR-0001 -------------------------------------------------
+
+
+def errors(tables: Tables) -> dict[str, int]:
+    """ERROR findings by check name."""
+    found = run_checks(headers(), tables, AS_OF)
+    return dict(Counter(f.check for f in found if f.severity == ERROR))
+
+
+@pytest.mark.parametrize(
+    ("born", "on", "expected"),
+    [
+        ("2002-01-01", "2020-01-01", 18),  # 18th birthday on the issue date
+        ("2002-01-02", "2020-01-01", 17),  # one day short — not a plain year difference
+        ("2004-02-29", "2022-02-28", 17),  # leap-day birthday not yet reached...
+        ("2004-02-29", "2022-03-01", 18),  # ...reached on 1 March in a non-leap year
+    ],
+)
+def test_age_on_counts_completed_years(born: str, on: str, expected: int) -> None:
+    assert age_on(date.fromisoformat(born), date.fromisoformat(on)) == expected
+
+
+@pytest.mark.parametrize(
+    ("holder_dob", "is_error"),
+    [("2002-01-01", False), ("2002-01-02", True), ("2005-01-02", True)],
+)
+def test_policyholder_must_be_adult_on_issue_date(holder_dob: str, is_error: bool) -> None:
+    tables = clean_tables()  # policy issued 2020-01-01, CUST0001 is holder and insured
+    tables["customers"][0]["date_of_birth"] = holder_dob
+    assert ("minor_policyholder" in errors(tables)) is is_error
+
+
+def test_minor_insured_with_adult_policyholder_is_allowed() -> None:
     tables = clean_tables()
-    tables["customers"][0]["date_of_birth"] = "2005-01-02"  # 14 at 2020-01-01 issue
-    assert "minor_policyholder" in checks_fired(tables)
+    tables["customers"][1]["date_of_birth"] = "2012-03-01"  # CUST0002 is 7 at issue
+    tables["policies"][0]["insured_customer_id"] = "CUST0002"
+    tables["beneficiaries"] = [
+        dict(b, customer_id="CUST0001", beneficiary_name="Asha Rao")
+        for b in tables["beneficiaries"]
+    ]
+    assert errors(tables) == {}
+
+
+def test_minor_beneficiary_is_allowed() -> None:
+    tables = clean_tables()
+    tables["customers"][1]["date_of_birth"] = "2015-06-01"  # beneficiary CUST0002 is a child
+    assert errors(tables) == {}
+
+
+@pytest.mark.parametrize("status", ["SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED"])
+def test_non_paid_status_requires_zero_paid_amount(status: str) -> None:
+    tables = clean_tables()
+    tables["claims"][0].update(claim_status=status, paid_amount="0.00")
+    assert errors(tables) == {}
+    tables["claims"][0]["paid_amount"] = "0.01"
+    assert errors(tables) == {"claim_payment_status": 1}
+
+
+def test_paid_status_requires_positive_paid_amount() -> None:
+    tables = clean_tables()
+    tables["claims"][0]["paid_amount"] = "0.00"
+    assert errors(tables) == {"claim_payment_status": 1}
+
+
+def test_claim_on_issue_date_and_on_snapshot_date_are_valid() -> None:
+    tables = clean_tables()
+    for submitted in ("2020-01-01", AS_OF.isoformat()):
+        tables["claims"][0]["submitted_date"] = submitted
+        assert errors(tables) == {}
+
+
+def test_claim_after_snapshot_is_an_error() -> None:
+    tables = clean_tables()
+    tables["claims"][0]["submitted_date"] = "2026-12-07"
+    assert errors(tables) == {"future_date": 1}
 
 
 def test_beneficiary_is_insured() -> None:

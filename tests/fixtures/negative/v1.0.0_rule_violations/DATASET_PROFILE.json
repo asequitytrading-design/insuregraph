@@ -1,0 +1,6 @@
+{
+  "dataset_name": "Negative fixture: v1.0.0 rule violations",
+  "version": "1.0.0-fixture",
+  "snapshot_date": "2026-12-31",
+  "counts": {"customers": 8, "products": 2, "policies": 3, "beneficiaries": 5, "claims": 2}
+}

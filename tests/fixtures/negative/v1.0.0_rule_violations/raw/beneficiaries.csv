@@ -1,0 +1,6 @@
+beneficiary_id,policy_id,customer_id,beneficiary_name,relationship_to_insured,allocation_pct
+BEN00009,POL00007,CUST0140,Arjun Mehta,Spouse,100.00
+BEN00033,POL00025,CUST0316,Amit Reddy,Parent,50.05
+BEN00034,POL00025,CUST0155,Aarohi Mishra,Spouse,49.95
+BEN00411,POL00319,CUST0112,Ira Kapoor,Spouse,61.57
+BEN00412,POL00319,CUST0057,Rohan Pillai,Child,38.43

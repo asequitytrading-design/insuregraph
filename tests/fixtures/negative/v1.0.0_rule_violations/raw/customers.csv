@@ -1,0 +1,9 @@
+customer_id,first_name,last_name,date_of_birth,email,phone,city,state,country,occupation,annual_income,customer_status,consent_marketing
+CUST0031,Ayaan,Mehta,1962-04-14,customer0031@example.test,+91-9000000031,Chandigarh,Chandigarh,India,Architect,375000,ACTIVE,true
+CUST0057,Rohan,Pillai,1991-08-11,customer0057@example.test,+91-9000000057,Noida,Uttar Pradesh,India,Civil Engineer,2525000,ACTIVE,false
+CUST0112,Ira,Kapoor,2002-11-04,customer0112@example.test,+91-9000000112,Kochi,Kerala,India,Doctor,2850000,INACTIVE,false
+CUST0140,Arjun,Mehta,1989-03-12,customer0140@example.test,+91-9000000140,Kolkata,West Bengal,India,Data Analyst,1050000,ACTIVE,true
+CUST0155,Aarohi,Mishra,1977-07-15,customer0155@example.test,+91-9000000155,Gurugram,Haryana,India,Data Analyst,3600000,ACTIVE,false
+CUST0290,Anika,Gupta,2002-05-25,customer0290@example.test,+91-9000000290,Indore,Madhya Pradesh,India,Data Analyst,3975000,ACTIVE,false
+CUST0316,Amit,Reddy,2000-06-13,customer0316@example.test,+91-9000000316,Chandigarh,Chandigarh,India,Doctor,1950000,ACTIVE,false
+CUST0323,Rahul,Shah,1980-12-27,customer0323@example.test,+91-9000000323,Mumbai,Maharashtra,India,Sales Manager,1975000,ACTIVE,false
