@@ -3,16 +3,23 @@
 | Stage | Main concept | Practical output | What you should be able to explain |
 |---|---|---|---|
 | 0 | Data profiling and contracts | Quality report | Keys, nulls, referential integrity, domain checks |
-| 1 | Python project structure | Installable package and tests | Modules, config, CLI, test boundaries |
-| 2 | Ontology mapping | Mapping document | Classes, properties, domains, ranges, roles |
+| 1 | Python project structure | Typed models, readers, CLI, tests | Boundaries, strict validation, config, CLI |
+| 2 | Ontology mapping | Mapping document + document-concept gap list | Classes, properties, domains, ranges, roles |
 | 3 | RDF | RDF graph and Turtle file | Triples, IRIs, literals, namespaces, datatypes |
 | 4 | SHACL | Shapes and validation report | Targets, paths, cardinality, datatype, severity |
 | 5 | Neo4j ingestion | Idempotent loader | Nodes, relationships, MERGE, constraints, transactions |
-| 6 | Cypher | Query pack | Pattern matching, traversal, aggregation |
-| 7 | Documents | Chunked corpus and entity links | Provenance, chunking, entity resolution |
-| 8 | RAG | Baseline retrieval assistant | Embeddings, top-k, context, citations |
-| 9 | GraphRAG | Hybrid retrieval | Graph traversal + vector retrieval |
-| 10 | Evaluation | Benchmark report | Recall, precision, faithfulness, latency, cost |
+| 6 | Cypher | Structured query pack (GQ-001…014) | Pattern matching, traversal, aggregation |
+| 7 | Synthetic corpus | Versioned PDF/DOCX/HTML documents + gold labels | Ground truth by construction, versioning, effective dates |
+| 8 | Document parsing | Normalised document model in Neo4j | Text/table/section/page extraction, provenance |
+| 9 | Chunking and embeddings | Vector index with provenance | Chunking strategies, embeddings, vector similarity |
+| 10 | Baseline RAG + evaluation | Baseline report | Top-k, context, citations, recall@k, faithfulness, abstention |
+| 11 | Extraction and resolution | Extracted entities/relations + review list | NER, relation extraction, entity resolution, confidence |
+| 12 | Semantic linking | Document ↔ graph ↔ ontology links | Version-aware linking, ontology extension, PROV-O |
+| 13 | Hybrid GraphRAG | Hybrid retrieval assistant | Graph traversal + vector retrieval, evidence paths |
+| 14 | Comparison and hardening | Benchmark comparison report | Regression analysis, authorization, latency, cost |
+
+Structured foundation = stages 0–6. Unstructured pipeline = stages 7–9 and 11–12. Stage 10
+establishes the baseline before graph enhancement; stage 13 requires 7–12 to be complete.
 
 ## Session format
 

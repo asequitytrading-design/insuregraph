@@ -108,7 +108,8 @@ The Beneficiary record also references a Customer via `customer_id`. Decide and 
 
 ## RAG / GraphRAG rules
 
-- Do not begin GraphRAG until graph ingestion, ontology mapping and golden questions are verified.
+- Do not begin GraphRAG until graph ingestion, ontology mapping and golden questions are verified, and document ingestion and semantic linking (HANDOVER_SPEC M7–M12) are complete.
+- InsureGraph integrates structured CSV data and unstructured documents (PDF/DOCX/HTML) in one knowledge graph; see HANDOVER_SPEC §6a. Preserve document provenance (doc, version, section/clause, page) everywhere.
 - Build a simple text RAG baseline first.
 - Then implement graph-enhanced retrieval and compare results on the same question set.
 - Distinguish entity resolution, graph traversal, vector retrieval, context assembly and answer generation.

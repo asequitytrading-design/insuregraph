@@ -7,7 +7,8 @@
 **RDF validation:** RDFLib + pySHACL  
 **Application language:** Python  
 **Future retrieval:** Vector RAG + GraphRAG  
-**Dataset:** 350 synthetic customers plus related entities
+**Dataset:** 350 synthetic customers plus related entities  
+**Amended:** 2026-12-06 — structured + unstructured knowledge graph (see §6a and §8, M7–M14)
 
 ---
 
@@ -44,7 +45,13 @@ InsureGraph is a fictional insurer's knowledge intelligence platform. It will he
 - beneficiaries;
 - claims;
 - disability definitions (own occupation / any occupation);
-- policy documents and clauses.
+- policy documents and clauses;
+- product brochures, terms and conditions, exclusions and coverage clauses;
+- claim assessment guidelines and medical/disability definitions.
+
+InsureGraph integrates **structured** data (CSV records of customers, policies, products,
+claims, beneficiaries) with **unstructured** data (synthetic insurance documents) in one
+knowledge graph. It is not a CSV-to-Neo4j exercise. See §6a.
 
 The future assistant may answer questions such as:
 - Which policies are held by a customer?
@@ -54,6 +61,8 @@ The future assistant may answer questions such as:
 - Which beneficiaries are designated and what are their allocations?
 - Which policy clauses describe a particular coverage or exclusion?
 - What evidence supports an answer?
+- Which disability definition applies to a given policy, according to the wording version in force at its issue date?
+- Which exclusions or waiting periods apply to a policy's product, and where is that stated?
 
 The assistant must distinguish data facts from interpretation and must cite source records/documents.
 
@@ -68,6 +77,13 @@ The assistant must distinguish data facts from interpretation and must cite sour
 - HermiT selected and successfully classified the ontology. Protégé log reported processing in 88 ms.
 - User switched between Asserted and Inferred class hierarchy views. The visible class hierarchy was the same, which is an acceptable result for the current axioms.
 - Next learning topic is SHACL.
+
+### Completed in Claude Code sessions (2026-12-06)
+- **M0** dataset reconnaissance: profiler and quality report (PR #1).
+- **Dataset v1.1.0**: deterministic, logged corrections per ADR-0001 (PR #2).
+- **M1a** strict typed domain models and contract-validating readers (PR #3).
+- GitHub repository with protected `main`/`dev`; all changes merge by PR into `dev`.
+- Lab 02 ontology imported to `ontology/`; rest of Lab 02 archived in `labs/lab02/`.
 
 ### Existing ontology
 The corrected ontology file was created in a previous working session and is not bundled in this handover because the actual file was not available in the current packaging runtime. The learner must copy the validated files into:
@@ -161,6 +177,99 @@ The diagram is a target-state concept, not a claim that all connectors already e
 7. **Generation layer:** LLM with grounded prompts and citations.
 8. **Evaluation layer:** golden questions, retrieval metrics, answer quality, latency and cost.
 
+## 6a. Structured + unstructured knowledge graph (amendment)
+
+### Two kinds of source data
+
+| | Structured | Unstructured |
+|---|---|---|
+| Examples | Customers, policies, products, claims, beneficiaries | Policy wording, product brochures, terms & conditions, exclusions, claim guidelines, disability definitions |
+| Source formats | CSV (later: databases, enterprise systems) | PDF, DOCX, HTML |
+| Identity | Business keys (`POL00001`) | Document ID + version + section/clause ID + page |
+| Typical question | "Who is insured under POL00001?" | "What does own-occupation disability mean?" |
+
+The value of the knowledge graph comes from **connecting the two**: a structured policy points
+to its product, the product version in force at issue date is governed by a specific document
+version, and that document's clauses define the concepts that apply.
+
+```mermaid
+flowchart LR
+  C[Customer CUST0001]:::s -->|OWNS| P[Policy POL00001]:::s
+  P -->|ISSUED_AS| PR[Product PR_DIS_OWN]:::s
+  PR -->|GOVERNED_BY<br/>effective at issue_date| D[Policy wording v2]:::u
+  D -->|HAS_SECTION| S[Section 4 Definitions]:::u
+  S -->|CONTAINS_CLAUSE| CL[Clause 4.2 Own occupation]:::u
+  CL -->|DEFINES| DD[OwnOccupation<br/>ontology concept]:::o
+  CL -->|HAS_CHUNK| CH[Chunk + embedding]:::u
+  classDef s fill:#dbeafe,stroke:#1e40af
+  classDef u fill:#fef3c7,stroke:#92400e
+  classDef o fill:#dcfce7,stroke:#166534
+```
+
+Relationship names above are illustrative; final names are decided in M2/M12 and recorded in
+`docs/ONTOLOGY_MAPPING.md`.
+
+### Document engineering pipeline
+
+```mermaid
+flowchart TD
+  SRC[Authored synthetic source<br/>clause IDs = ground truth] --> REN[Render: PDF / DOCX / HTML]
+  REN --> PARSE[Parse: text, tables, sections, pages, metadata]
+  PARSE --> NORM[Normalised document model<br/>doc_id, version, effective dates, section, clause, page]
+  NORM --> CHUNK[Chunking with provenance]
+  CHUNK --> EMB[Embeddings -> vector index]
+  NORM --> EXT[Entity + relation extraction]
+  EXT --> ER[Entity resolution against ontology + Neo4j entities]
+  ER --> LINK[Semantic links in Neo4j]
+  EMB --> HYB[Hybrid GraphRAG retrieval]
+  LINK --> HYB
+```
+
+### Requirements
+
+The implementation must eventually support:
+
+1. Document ingestion from PDF, DOCX and HTML.
+2. Text **and table** extraction with document metadata.
+3. Document **versioning** (with effective dates) and **provenance**: every chunk, clause and
+   extracted fact traces to document ID, version, section/clause and page.
+4. Semantic chunking and embedding generation.
+5. Entity **and relationship** extraction from document content.
+6. Entity resolution against ontology concepts and existing Neo4j entities, with confidence and
+   explicit handling of ambiguity (no silent best guess).
+7. Linking chunks and clauses to policies, products, provisions and ontology concepts.
+8. Hybrid retrieval combining vector search and graph traversal.
+9. Evidence-grounded answers with document **and section** citations; abstain when evidence is
+   missing.
+
+### Design principles
+
+- **Ground truth by construction.** Author the synthetic corpus as structured source (with
+  stable clause IDs, versions, cross-references) and *render* it to PDF/DOCX/HTML. Parsing,
+  extraction and retrieval can then be scored against known answers.
+- **Version-aware linking.** A policy's applicable wording is the product's document version
+  in force at the policy `issue_date`. This needs product/document effective dates, which the
+  current CSVs do not have — introduce them deliberately (data contract change + ADR), not
+  implicitly.
+- **Separate document structure from domain semantics.** Document/section/clause/chunk are
+  information-artifact concepts; `OwnOccupation`, `Rider`, `PolicyProvision` are domain
+  concepts. Prefer reusing W3C PROV-O for provenance over inventing provenance terms. Extend
+  the domain ontology only with backup and learner approval.
+- **Structured foundation first.** Milestones 0–6 build and verify the structured graph and a
+  Cypher query pack. Document ingestion and semantic linking (M7–M12) must be complete before
+  the final hybrid GraphRAG (M13).
+- **Measure before improving.** The baseline vector RAG and the evaluation harness are built
+  *before* graph enhancement, and both systems are compared on the same golden set.
+- **Local-first, configurable models.** Embedding, extraction and generation models are
+  configurable; a local option (e.g. Ollama) is preferred. Paid APIs or sending data externally
+  require learner approval.
+
+### Out of scope for the core path (optional stretch)
+
+- Customer correspondence and claim narratives (per-claim unstructured text). Valuable for
+  entity linking to `Claim` records, but adds PII-handling patterns; revisit after M14.
+- OCR of scanned documents.
+
 ## 7. Technology choices and rationale
 
 Start small; do not add infrastructure without need.
@@ -177,6 +286,10 @@ Start small; do not add infrastructure without need.
 | Configuration | environment variables / python-dotenv | Keep secrets out of source |
 | RAG baseline | Choose only after graph stage | Avoid premature framework complexity |
 | LLM provider | Configurable, learner-approved | Avoid hard dependency or unapproved external data transfer |
+| Document rendering (corpus) | Decide in M7 (e.g. python-docx, an HTML→PDF renderer) | Needed only to produce realistic multi-format inputs |
+| Document parsing | Decide in M8 (e.g. pypdf/pdfplumber, python-docx, an HTML parser; compare with Docling) | Prefer small, inspectable libraries; justify any heavy framework |
+| Vector index | Decide in M9 (Neo4j native vector index vs separate store) | Neo4j vector index keeps vectors next to graph entities |
+| Extraction | Decide in M11 (rules + dictionary from ontology labels vs local LLM) | Start explainable; measure precision/recall on gold labels |
 
 Do not introduce LangChain/LlamaIndex/vector database/agent framework until a clear milestone requires it. Explain the trade-off before recommending.
 
@@ -213,7 +326,8 @@ Tasks:
 - inspect actual OWL classes, object properties, data properties, domain/range, inverse properties, restrictions and annotations;
 - extract ontology IRI and namespace;
 - map CSV fields and graph relationships to ontology terms;
-- identify mismatches and unresolved modelling questions.
+- identify mismatches and unresolved modelling questions;
+- record which document/provenance concepts (Document, Section, Clause, Chunk, version, effective dates) the ontology lacks — gap analysis only, no extension yet.
 
 Acceptance:
 - `docs/ONTOLOGY_MAPPING.md` completed;
@@ -262,63 +376,103 @@ Acceptance:
 - sample Cypher queries return expected records;
 - no destructive database operations.
 
-### Milestone 6 — Graph exploration and semantic queries
+### Milestone 6 — Structured graph exploration and query pack
 Tasks:
-- customer 360;
-- policy 360;
-- claim traceability;
-- beneficiary allocations;
-- product and coverage exploration;
+- customer 360, policy 360, claim traceability, beneficiary allocations, product exploration;
+- answer golden questions GQ-001…GQ-014 from the graph alone, with expected results;
 - explain query plans only when useful.
 
 Acceptance:
-- query pack with expected results;
+- query pack with expected results — the verified **structured-graph foundation**;
 - learner can explain MATCH, OPTIONAL MATCH, WITH, aggregation and variable-length traversal as used.
 
-### Milestone 7 — Synthetic document corpus and entity linking
+### Milestone 7 — Synthetic document corpus (multi-format, versioned)
 Tasks:
-- create fictional policy wording, product brochures and claim procedure documents;
-- preserve document ID, version, section and page/paragraph provenance;
-- chunk and link terms to ontology/graph entities.
+- author fictional policy wording, product brochures, terms & exclusions, claim guidelines and
+  disability definitions for the six products;
+- include at least two versions of some documents with effective dates, cross-references,
+  tables (e.g. benefit schedules) and deliberately similar-but-different clauses;
+- render to PDF, DOCX and HTML; keep the authored source as ground truth (clause IDs);
+- add product/document effective-date data needed for version-aware linking (contract change + ADR).
 
 Acceptance:
-- document corpus clearly synthetic;
-- chunks trace to source sections;
-- entity-linking confidence and ambiguity handled explicitly.
+- corpus clearly synthetic; every clause has a stable ID, version and section;
+- gold annotations exist for clause→concept and clause→product links;
+- learner approves any new rendering dependency.
 
-### Milestone 8 — Baseline RAG
+### Milestone 8 — Document ingestion and parsing
 Tasks:
-- implement chunking, embeddings, retrieval and grounded answer generation;
-- keep model/embedding provider configurable;
-- include evidence citations.
+- parse PDF, DOCX and HTML into one normalised document model (text, tables, headings/sections,
+  page numbers, metadata, version, checksum);
+- load Document / Section / Clause structure into Neo4j idempotently with provenance.
 
 Acceptance:
-- baseline runs on golden questions;
-- no answer without evidence for unsupported facts;
-- retrieval and generation evaluated separately.
+- parsed structure matches the authored source (section/clause recall reported per format);
+- tables extracted as tables, not flattened text;
+- re-ingesting the same version creates no duplicates; a new version is a new node.
 
-### Milestone 9 — GraphRAG
+### Milestone 9 — Chunking, embeddings and vector index
 Tasks:
-- add entity resolution and graph neighborhood retrieval;
-- combine vector and graph evidence;
-- compare baseline RAG with GraphRAG.
+- chunk along document structure (clause/section aware) with size limits;
+- attach provenance (doc, version, section, clause, page) to each chunk;
+- generate embeddings with a configurable model; build a vector index.
 
 Acceptance:
-- same golden question set used for comparison;
-- retrieval improvements and regressions documented;
-- evidence paths and source chunks visible.
+- every chunk traces to its source location; chunk statistics reported;
+- deterministic chunk IDs; re-runs are idempotent;
+- embedding model choice and data-transfer implications approved by learner.
 
-### Milestone 10 — Evaluation and hardening
+### Milestone 10 — Baseline vector RAG and evaluation harness
 Tasks:
-- retrieval metrics (precision@k, recall@k, MRR where labels exist);
-- answer correctness and faithfulness rubric;
-- latency/cost tracking;
-- error handling, logging, configuration and security review.
+- retrieval (top-k), context assembly and grounded answer generation with citations;
+- evaluation harness: retrieval metrics (precision@k, recall@k, MRR) against gold evidence,
+  answer correctness, faithfulness, citation correctness, abstention, latency and cost.
 
 Acceptance:
-- repeatable evaluation report;
-- limitations and failure cases documented;
-- no production readiness claims.
+- baseline runs on the full golden set; results stored as a reproducible report;
+- unsupported questions are abstained on, not answered from model memory.
+
+### Milestone 11 — Entity and relationship extraction, entity resolution
+Tasks:
+- extract domain entities (products, conditions, benefits, waiting periods, exclusions,
+  definitions) and relations (DEFINES, EXCLUDES, APPLIES_TO, REFERS_TO …) from clauses;
+- resolve mentions to ontology concepts and existing Neo4j entities with confidence scores;
+- route ambiguous or low-confidence matches to an explicit review list.
+
+Acceptance:
+- extraction precision/recall measured against gold annotations;
+- no silent best-guess resolution; ambiguity is visible.
+
+### Milestone 12 — Semantic linking into the knowledge graph
+Tasks:
+- link clauses/chunks to products, provisions, policies (via version in force at issue date)
+  and ontology concepts in Neo4j;
+- decide and document any ontology extension (document vs domain concepts; PROV-O reuse);
+- extend SHACL/validation to the new link types where appropriate.
+
+Acceptance:
+- `docs/ONTOLOGY_MAPPING.md` covers document and link concepts;
+- sample traversal Customer → Policy → Product → Document version → Clause → Concept works;
+- ontology changes backed up and approved.
+
+### Milestone 13 — Hybrid GraphRAG
+Tasks:
+- query-time entity resolution; graph neighbourhood and version-aware traversal;
+- combine graph evidence with vector-retrieved chunks; assemble cited context.
+
+Acceptance:
+- same golden set and harness as M10;
+- evidence paths and source chunks visible for every answer.
+
+### Milestone 14 — Comparison, evaluation and hardening
+Tasks:
+- compare baseline vs hybrid per question category; analyse regressions;
+- authorization before retrieval, temporal status handling, error handling, logging,
+  configuration and security review.
+
+Acceptance:
+- repeatable comparison report with improvements and regressions documented;
+- limitations and failure cases documented; no production-readiness claims.
 
 ## 9. Golden question starter set
 
@@ -340,7 +494,16 @@ Use these as initial graph/RAG test questions. Expand them with expected entitie
 14. Which customer records have no policy relationship?
 15. What evidence in the policy wording describes own-occupation disability?
 
-For questions 1–14, answers should be grounded in structured graph facts. Question 15 requires the future synthetic document corpus and citations.
+16. Which disability definition applies to policy X (a PR_DIS_OWN policy), per the wording in force at its issue date? *(hybrid: graph + version-aware document)*
+17. What waiting period applies to policy Y, and which clause states it? *(hybrid)*
+18. Which exclusions in the critical-illness wording changed between versions 1 and 2? *(document versions)*
+19. A question whose answer is not in any source — the system must abstain. *(negative)*
+20. A question about a policy the user is not authorised to see — retrieval must not return it. *(access control)*
+
+For questions 1–14, answers should be grounded in structured graph facts. Question 15 requires
+the synthetic document corpus and citations. Questions 16–18 require **both** structured graph
+facts and document evidence, and are the main test of hybrid GraphRAG. Questions 19–20 test
+abstention and authorization. Concrete IDs for 16–20 are fixed in M7 when the corpus exists.
 
 ## 10. Non-functional requirements
 
@@ -365,6 +528,8 @@ A milestone is complete only when:
 6. known limitations are recorded;
 7. learner explicitly agrees to proceed.
 
-## 12. Claude's first task
+## 12. Current position and next task
 
-Begin with Milestone 0 only. Inspect the dataset, produce a quality report, explain every check, and pause. Do not build the Python ingestion pipeline, SHACL shapes, Neo4j loader or RAG components until the learner has reviewed the findings.
+M0 and dataset v1.1.0 are merged; M1a is in review (PR #3). Next: **M1b** — configuration,
+logging and the `insuregraph` CLI. Then continue with M2 in order. Do not start document work
+(M7+) before the structured foundation (M0–M6) is verified.
