@@ -21,14 +21,15 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
+
+from insuregraph.domain.types import decimal_places, parse_decimal, parse_iso_date
 
 ERROR = "ERROR"  # violates the declared data contract — must be resolved before loading
 WARNING = "WARNING"  # plausible-but-suspicious; needs a human decision, not an automatic fix
 
 ALLOCATION_TOLERANCE = Decimal("0.01")  # allowed |sum - 100| per policy, in percentage points
-ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ADULT_AGE = 18
 
 
@@ -191,35 +192,6 @@ class Finding:
 
 Row = dict[str, str]
 Tables = dict[str, list[Row]]
-
-
-# --------------------------------------------------------------------------------------
-# Strict parsers — return None instead of guessing
-# --------------------------------------------------------------------------------------
-
-
-def parse_iso_date(value: str) -> date | None:
-    """Parse strictly as YYYY-MM-DD. Rejects '2024-1-5', '05/01/2024', timestamps, etc."""
-    if not ISO_DATE_RE.match(value):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:  # e.g. 2024-02-30
-        return None
-
-
-def parse_decimal(value: str) -> Decimal | None:
-    """Parse a finite decimal using Decimal (never float). Returns None if invalid."""
-    try:
-        d = Decimal(value)
-    except InvalidOperation:
-        return None
-    return d if d.is_finite() else None
-
-
-def decimal_places(d: Decimal) -> int:
-    exponent = d.as_tuple().exponent
-    return -exponent if isinstance(exponent, int) and exponent < 0 else 0
 
 
 # --------------------------------------------------------------------------------------

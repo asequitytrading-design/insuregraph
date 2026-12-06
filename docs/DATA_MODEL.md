@@ -83,6 +83,20 @@ single full payment is represented. See ADR-0001 for the planned separation.
 | 1.0.0 | `data/archive/v1.0.0/` | Original; violates the rules above. Do not load. |
 | 1.1.0 | `data/raw/` | Current. Produced by `python -m insuregraph.dataset.corrections`; changes in `data/CORRECTIONS_v1.1.0.csv` |
 
+## Where each rule is enforced
+
+| Layer | Module | Scope | On violation |
+|---|---|---|---|
+| Field types | `insuregraph.domain.types` | One value: ID pattern, ISO date, plain-decimal money (≤ 2 dp), strict `true`/`false`, exact vocabulary | `ValidationError` |
+| Record models | `insuregraph.domain.models` | One row: `paid ≤ requested`, payment matches claim status, allocation > 0 | `ValidationError` |
+| Readers | `insuregraph.ingestion.readers` | One file: exact header, no ragged rows, unique primary keys; collects all errors with file:line | `DataContractError` |
+| Profiling | `insuregraph.profiling` | Whole dataset: foreign keys, claim vs issue date, snapshot date, policyholder age, allocation totals | Report findings (`--fail-on-error` exits 1) |
+
+Models run in Pydantic **strict mode**; all string→type conversion happens in our own
+validators. Pydantic's default lax mode would silently accept e.g. `"1704412800"` as a date
+and `"yes"` as `true`. `tests/test_domain.py` asserts that models and `profiling.SPECS` describe
+the same columns, keys and vocabularies.
+
 ## Data semantics
 
 - IDs are strings even when they contain digits.
