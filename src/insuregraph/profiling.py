@@ -456,7 +456,13 @@ def check_foreign_keys(tables: Tables) -> list[Finding]:
 
 
 def check_claim_amounts(tables: Tables) -> list[Finding]:
-    """paid_amount must not exceed requested_amount; status/amount consistency is a warning."""
+    """Claim payment rules (simplified lifecycle, see ADR-0001).
+
+    - paid_amount must never exceed requested_amount.
+    - PAID means payment disbursed: paid_amount > 0.
+    - Every other status (SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED): paid_amount == 0.
+      APPROVED means "approved, awaiting payment".
+    """
     findings = []
     for row in tables["claims"]:
         requested = parse_decimal(row.get("requested_amount", ""))
@@ -478,19 +484,19 @@ def check_claim_amounts(tables: Tables) -> list[Finding]:
         if status == "PAID" and paid == 0:
             findings.append(
                 Finding(
-                    "status_amount_consistency",
-                    WARNING,
+                    "claim_payment_status",
+                    ERROR,
                     "claims",
                     cid,
                     "paid_amount",
                     "Status PAID but paid_amount is 0",
                 )
             )
-        if status != "PAID" and paid > 0:
+        if status != "PAID" and paid != 0:
             findings.append(
                 Finding(
-                    "status_amount_consistency",
-                    WARNING,
+                    "claim_payment_status",
+                    ERROR,
                     "claims",
                     cid,
                     "paid_amount",
@@ -548,12 +554,21 @@ def check_beneficiary_allocations(tables: Tables) -> list[Finding]:
     return findings
 
 
-def _age_on(born: date, on: date) -> int:
+def age_on(born: date, on: date) -> int:
+    """Completed years of age on a date (not a plain year difference).
+
+    The birthday must have been reached: someone born 2008-06-15 is 17 on 2026-06-14 and
+    18 on 2026-06-15. A 29 February birthday is reached on 1 March in non-leap years.
+    """
     return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
 
 
 def check_temporal_rules(tables: Tables, as_of: date) -> list[Finding]:
-    """Future dates, claims before policy issue, and minor policyholders at issue."""
+    """Dates after the snapshot, claims before policy issue, and minor policyholders.
+
+    Only the *policyholder* must be an adult at issue. The insured and beneficiaries may be
+    minors (e.g. a parent-arranged policy on a child) — see ADR-0001.
+    """
     findings = []
     dob = {
         r["customer_id"]: parse_iso_date(r.get("date_of_birth", "")) for r in tables["customers"]
@@ -570,7 +585,7 @@ def check_temporal_rules(tables: Tables, as_of: date) -> list[Finding]:
                     "customers",
                     row["customer_id"],
                     "date_of_birth",
-                    f"{born} is after as-of date {as_of}",
+                    f"{born} is after snapshot date {as_of}",
                 )
             )
     for row in tables["policies"]:
@@ -581,23 +596,23 @@ def check_temporal_rules(tables: Tables, as_of: date) -> list[Finding]:
             findings.append(
                 Finding(
                     "future_date",
-                    WARNING,
+                    ERROR,
                     "policies",
                     pid,
                     "issue_date",
-                    f"{issue} is after as-of date {as_of}",
+                    f"{issue} is after snapshot date {as_of}",
                 )
             )
         holder_dob = dob.get(row.get("policyholder_customer_id", ""))
-        if holder_dob and _age_on(holder_dob, issue) < ADULT_AGE:
+        if holder_dob and age_on(holder_dob, issue) < ADULT_AGE:
             findings.append(
                 Finding(
                     "minor_policyholder",
-                    WARNING,
+                    ERROR,
                     "policies",
                     pid,
                     "policyholder_customer_id",
-                    f"Policyholder aged {_age_on(holder_dob, issue)} at issue",
+                    f"Policyholder aged {age_on(holder_dob, issue)} at issue",
                 )
             )
     for row in tables["claims"]:
@@ -608,11 +623,11 @@ def check_temporal_rules(tables: Tables, as_of: date) -> list[Finding]:
             findings.append(
                 Finding(
                     "future_date",
-                    WARNING,
+                    ERROR,
                     "claims",
                     row["claim_id"],
                     "submitted_date",
-                    f"{submitted} is after as-of date {as_of}",
+                    f"{submitted} is after snapshot date {as_of}",
                 )
             )
         issue = issued.get(row.get("policy_id", ""))
@@ -749,12 +764,34 @@ def run_checks(headers: dict[str, list[str]], tables: Tables, as_of: date) -> li
     return sorted(findings, key=lambda f: (f.severity, f.check, f.table, f.record_id, f.column))
 
 
-def build_summary(data_dir: Path, as_of: date) -> dict[str, object]:
+def load_profile(data_dir: Path) -> dict[str, object]:
+    profile = json.loads((data_dir / "DATASET_PROFILE.json").read_text(encoding="utf-8"))
+    assert isinstance(profile, dict)
+    return profile
+
+
+def snapshot_date(profile: dict[str, object]) -> date | None:
+    """The dataset's declared snapshot date, if the profile defines one."""
+    value = profile.get("snapshot_date")
+    return date.fromisoformat(value) if isinstance(value, str) else None
+
+
+def build_summary(data_dir: Path, as_of: date | None = None) -> dict[str, object]:
+    """Profile ``data_dir/raw``. ``as_of`` defaults to the profile's ``snapshot_date``."""
     headers, tables = load_tables(data_dir / "raw")
-    expected = json.loads((data_dir / "DATASET_PROFILE.json").read_text())["counts"]
+    profile = load_profile(data_dir)
+    as_of = as_of or snapshot_date(profile)
+    if as_of is None:
+        raise ValueError(
+            "No reference date: pass --as-of YYYY-MM-DD or set snapshot_date in "
+            f"{data_dir / 'DATASET_PROFILE.json'}"
+        )
+    expected = profile["counts"]
+    assert isinstance(expected, dict)
     findings = run_checks(headers, tables, as_of)
     actual = {name: len(rows) for name, rows in tables.items()}
     return {
+        "dataset_version": profile.get("version"),
         "as_of": as_of.isoformat(),
         "allocation_tolerance": str(ALLOCATION_TOLERANCE),
         "row_counts": {
@@ -790,11 +827,11 @@ CHECK_DESCRIPTIONS = {
     "vocabulary": "Status/type values belong to the declared vocabulary.",
     "foreign_key": "Every reference resolves to an existing parent record.",
     "paid_exceeds_requested": "paid_amount <= requested_amount.",
-    "status_amount_consistency": "PAID claims have a paid amount; other statuses do not.",
+    "claim_payment_status": "PAID => paid_amount > 0; any other status => paid_amount = 0.",
     "allocation_range": "Each beneficiary allocation is in (0, 100].",
     "allocation_total": "Allocations per policy sum to 100 within tolerance.",
     "policy_without_beneficiary": "Every policy designates at least one beneficiary.",
-    "future_date": "Dates are not after the as-of date.",
+    "future_date": "Dates are not after the dataset snapshot date.",
     "claim_before_issue": "Claims are not submitted before the policy issue date.",
     "minor_policyholder": f"Policyholder is at least {ADULT_AGE} at issue date.",
     "beneficiary_name_mismatch": "Denormalised beneficiary_name matches the referenced customer.",
@@ -816,7 +853,8 @@ def render_markdown(summary: dict[str, object], examples_per_check: int = 5) -> 
         "",
         "Generated by `python -m insuregraph.profiling`. Do not edit by hand; regenerate instead.",
         "",
-        f"- **As-of date:** {summary['as_of']}",
+        f"- **Dataset version:** {summary['dataset_version']}",
+        f"- **As-of (snapshot) date:** {summary['as_of']}",
         f"- **Allocation tolerance:** ±{summary['allocation_tolerance']} percentage points",
         f"- **Errors:** {fc['ERROR']}  |  **Warnings:** {fc['WARNING']}",
         "- **Source data modified:** no (read-only profiling)",
@@ -887,8 +925,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--as-of",
         type=date.fromisoformat,
-        default=date.today(),
-        help="Reference date for future-date checks (YYYY-MM-DD).",
+        default=None,
+        help="Reference date for future-date checks (YYYY-MM-DD). "
+        "Defaults to snapshot_date in DATASET_PROFILE.json.",
     )
     parser.add_argument(
         "--fail-on-error",

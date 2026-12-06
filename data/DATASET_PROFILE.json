@@ -1,8 +1,9 @@
 {
   "dataset_name": "InsureGraph Synthetic Insurance Dataset",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "seed": 742026,
   "synthetic": true,
+  "snapshot_date": "2026-12-31",
   "counts": {
     "customers": 350,
     "products": 6,
@@ -11,6 +12,18 @@
     "claims": 189
   },
   "currency": "INR",
-  "date_range": "2017-01-01 through 2026-12-28",
+  "date_range": "2017-01-05 through 2026-12-31 (policy issue and claim submitted dates)",
+  "derived_from": {
+    "version": "1.0.0",
+    "archive": "data/archive/v1.0.0/",
+    "method": "python -m insuregraph.dataset.corrections (deterministic, seed 742026)",
+    "correction_log": "data/CORRECTIONS_v1.1.0.csv",
+    "corrections": {
+      "claim_date_window": 76,
+      "claim_payment_status": 26,
+      "policyholder_adult": 8
+    },
+    "decision_record": "docs/decisions/ADR-0001-claim-and-policyholder-rules.md"
+  },
   "notice": "All records are fictional. Email addresses use example.test. Phone numbers are synthetic placeholders."
 }

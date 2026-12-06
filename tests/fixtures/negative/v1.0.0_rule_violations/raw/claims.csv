@@ -1,0 +1,3 @@
+claim_id,policy_id,claim_type,claim_status,submitted_date,requested_amount,paid_amount,currency
+CLM00002,POL00007,ACCIDENTAL,UNDER_REVIEW,2020-08-13,2315247.44,0.00,INR
+CLM00013,POL00025,DISABILITY,APPROVED,2025-04-13,1981001.75,1769495.63,INR

@@ -1,0 +1,351 @@
+customer_id,first_name,last_name,date_of_birth,email,phone,city,state,country,occupation,annual_income,customer_status,consent_marketing
+CUST0001,Aadhya,Verma,1960-10-27,customer0001@example.test,+91-9000000001,Hyderabad,Telangana,India,Product Manager,1600000,ACTIVE,false
+CUST0002,Diya,Chopra,1997-05-20,customer0002@example.test,+91-9000000002,Chennai,Tamil Nadu,India,Product Manager,1400000,ACTIVE,true
+CUST0003,Riya,Pillai,1969-12-26,customer0003@example.test,+91-9000000003,Coimbatore,Tamil Nadu,India,Software Engineer,3600000,ACTIVE,true
+CUST0004,Ishita,Banerjee,1990-09-04,customer0004@example.test,+91-9000000004,Noida,Uttar Pradesh,India,Product Manager,1850000,ACTIVE,false
+CUST0005,Sai,Kapoor,2001-08-12,customer0005@example.test,+91-9000000005,Bengaluru,Karnataka,India,Data Analyst,1650000,ACTIVE,true
+CUST0006,Priya,Sharma,1959-01-01,customer0006@example.test,+91-9000000006,Pune,Maharashtra,India,Data Analyst,2575000,INACTIVE,true
+CUST0007,Kavya,Chopra,1971-12-02,customer0007@example.test,+91-9000000007,Hyderabad,Telangana,India,Entrepreneur,1600000,ACTIVE,true
+CUST0008,Aditya,Mishra,1983-03-05,customer0008@example.test,+91-9000000008,Delhi,Delhi,India,Teacher,2850000,ACTIVE,true
+CUST0009,Vihaan,Mehta,1960-06-27,customer0009@example.test,+91-9000000009,Pune,Maharashtra,India,Business Owner,3500000,ACTIVE,false
+CUST0010,Diya,Verma,1976-04-09,customer0010@example.test,+91-9000000010,Ahmedabad,Gujarat,India,Government Employee,1725000,ACTIVE,false
+CUST0011,Meera,Pillai,1992-04-05,customer0011@example.test,+91-9000000011,Jaipur,Rajasthan,India,Doctor,1175000,ACTIVE,true
+CUST0012,Reyansh,Shah,1973-04-20,customer0012@example.test,+91-9000000012,Coimbatore,Tamil Nadu,India,Civil Engineer,1800000,ACTIVE,true
+CUST0013,Dev,Chopra,1994-05-23,customer0013@example.test,+91-9000000013,Coimbatore,Tamil Nadu,India,Civil Engineer,3900000,ACTIVE,false
+CUST0014,Ayaan,Patel,1957-06-03,customer0014@example.test,+91-9000000014,Chandigarh,Chandigarh,India,Data Analyst,3050000,ACTIVE,false
+CUST0015,Rahul,Nair,1993-01-27,customer0015@example.test,+91-9000000015,Chennai,Tamil Nadu,India,Software Engineer,350000,ACTIVE,false
+CUST0016,Krishna,Mishra,1994-09-25,customer0016@example.test,+91-9000000016,Ahmedabad,Gujarat,India,Civil Engineer,2900000,ACTIVE,false
+CUST0017,Ira,Shah,1980-02-07,customer0017@example.test,+91-9000000017,Hyderabad,Telangana,India,Sales Manager,2500000,ACTIVE,true
+CUST0018,Anika,Pillai,1972-06-18,customer0018@example.test,+91-9000000018,Mumbai,Maharashtra,India,Doctor,3600000,ACTIVE,false
+CUST0019,Ira,Gupta,1960-05-14,customer0019@example.test,+91-9000000019,Coimbatore,Tamil Nadu,India,Software Engineer,2350000,ACTIVE,true
+CUST0020,Rohan,Verma,1971-11-13,customer0020@example.test,+91-9000000020,Ahmedabad,Gujarat,India,Entrepreneur,3250000,ACTIVE,true
+CUST0021,Ishita,Mehta,2002-08-22,customer0021@example.test,+91-9000000021,Bengaluru,Karnataka,India,Business Owner,3625000,ACTIVE,false
+CUST0022,Reyansh,Sharma,1999-01-19,customer0022@example.test,+91-9000000022,Mumbai,Maharashtra,India,Civil Engineer,600000,ACTIVE,false
+CUST0023,Anika,Iyer,1983-10-21,customer0023@example.test,+91-9000000023,Chennai,Tamil Nadu,India,Architect,300000,ACTIVE,true
+CUST0024,Neha,Singh,1959-01-11,customer0024@example.test,+91-9000000024,Ahmedabad,Gujarat,India,Accountant,300000,ACTIVE,true
+CUST0025,Anika,Chopra,1997-11-22,customer0025@example.test,+91-9000000025,Chandigarh,Chandigarh,India,Product Manager,1200000,ACTIVE,false
+CUST0026,Aditya,Kapoor,1966-05-27,customer0026@example.test,+91-9000000026,Chandigarh,Chandigarh,India,Accountant,575000,ACTIVE,false
+CUST0027,Ira,Chopra,1972-12-09,customer0027@example.test,+91-9000000027,Gurugram,Haryana,India,Entrepreneur,375000,ACTIVE,false
+CUST0028,Diya,Shah,2002-07-10,customer0028@example.test,+91-9000000028,Hyderabad,Telangana,India,Consultant,2200000,INACTIVE,false
+CUST0029,Priya,Reddy,1991-04-28,customer0029@example.test,+91-9000000029,Kolkata,West Bengal,India,Teacher,525000,ACTIVE,false
+CUST0030,Vivaan,Shah,1990-07-19,customer0030@example.test,+91-9000000030,Chennai,Tamil Nadu,India,Product Manager,3850000,ACTIVE,false
+CUST0031,Ayaan,Mehta,1962-04-14,customer0031@example.test,+91-9000000031,Chandigarh,Chandigarh,India,Architect,375000,ACTIVE,true
+CUST0032,Krishna,Patel,1974-03-08,customer0032@example.test,+91-9000000032,Noida,Uttar Pradesh,India,Product Manager,1125000,ACTIVE,true
+CUST0033,Aarav,Mishra,1970-04-08,customer0033@example.test,+91-9000000033,Bengaluru,Karnataka,India,Entrepreneur,1775000,INACTIVE,false
+CUST0034,Aarohi,Patel,1967-01-18,customer0034@example.test,+91-9000000034,Kolkata,West Bengal,India,Software Engineer,3175000,ACTIVE,false
+CUST0035,Aarohi,Singh,1962-02-24,customer0035@example.test,+91-9000000035,Kolkata,West Bengal,India,Architect,600000,ACTIVE,true
+CUST0036,Meera,Iyer,1966-06-09,customer0036@example.test,+91-9000000036,Bengaluru,Karnataka,India,Data Analyst,1975000,ACTIVE,true
+CUST0037,Aarav,Banerjee,2001-04-04,customer0037@example.test,+91-9000000037,Noida,Uttar Pradesh,India,Data Analyst,2300000,ACTIVE,true
+CUST0038,Aarav,Chopra,1983-07-12,customer0038@example.test,+91-9000000038,Jaipur,Rajasthan,India,Doctor,725000,ACTIVE,false
+CUST0039,Anika,Gupta,1981-08-07,customer0039@example.test,+91-9000000039,Jaipur,Rajasthan,India,Doctor,3175000,ACTIVE,false
+CUST0040,Aarav,Patel,2000-06-17,customer0040@example.test,+91-9000000040,Pune,Maharashtra,India,Consultant,3025000,ACTIVE,false
+CUST0041,Dev,Das,1979-02-11,customer0041@example.test,+91-9000000041,Kolkata,West Bengal,India,Doctor,2350000,ACTIVE,true
+CUST0042,Dev,Kumar,1995-07-17,customer0042@example.test,+91-9000000042,Hyderabad,Telangana,India,Software Engineer,375000,ACTIVE,false
+CUST0043,Aadhya,Patel,1959-08-03,customer0043@example.test,+91-9000000043,Bengaluru,Karnataka,India,Entrepreneur,3175000,ACTIVE,true
+CUST0044,Kavya,Reddy,1972-05-24,customer0044@example.test,+91-9000000044,Indore,Madhya Pradesh,India,Nurse,3150000,ACTIVE,true
+CUST0045,Kavya,Kapoor,2002-11-16,customer0045@example.test,+91-9000000045,Kochi,Kerala,India,Data Analyst,1150000,ACTIVE,false
+CUST0046,Karan,Banerjee,1960-10-08,customer0046@example.test,+91-9000000046,Pune,Maharashtra,India,Data Analyst,2800000,ACTIVE,false
+CUST0047,Diya,Banerjee,1968-04-05,customer0047@example.test,+91-9000000047,Bengaluru,Karnataka,India,Doctor,3500000,ACTIVE,false
+CUST0048,Riya,Verma,1958-08-01,customer0048@example.test,+91-9000000048,Chandigarh,Chandigarh,India,Civil Engineer,3650000,ACTIVE,false
+CUST0049,Meera,Sharma,1966-09-14,customer0049@example.test,+91-9000000049,Hyderabad,Telangana,India,Software Engineer,2750000,ACTIVE,true
+CUST0050,Myra,Shah,2000-04-17,customer0050@example.test,+91-9000000050,Coimbatore,Tamil Nadu,India,Accountant,2550000,ACTIVE,true
+CUST0051,Ananya,Shah,1998-12-09,customer0051@example.test,+91-9000000051,Mumbai,Maharashtra,India,Nurse,1650000,ACTIVE,false
+CUST0052,Reyansh,Das,1981-09-01,customer0052@example.test,+91-9000000052,Kolkata,West Bengal,India,Civil Engineer,1650000,ACTIVE,false
+CUST0053,Nisha,Kapoor,2002-07-03,customer0053@example.test,+91-9000000053,Chennai,Tamil Nadu,India,Accountant,975000,ACTIVE,true
+CUST0054,Sai,Mehta,1960-10-16,customer0054@example.test,+91-9000000054,Delhi,Delhi,India,Entrepreneur,2125000,ACTIVE,true
+CUST0055,Dev,Pillai,1961-07-27,customer0055@example.test,+91-9000000055,Ahmedabad,Gujarat,India,Nurse,3225000,INACTIVE,true
+CUST0056,Ishita,Iyer,1961-11-28,customer0056@example.test,+91-9000000056,Chennai,Tamil Nadu,India,Civil Engineer,3800000,ACTIVE,true
+CUST0057,Rohan,Pillai,1991-08-11,customer0057@example.test,+91-9000000057,Noida,Uttar Pradesh,India,Civil Engineer,2525000,ACTIVE,false
+CUST0058,Arjun,Kumar,1977-06-18,customer0058@example.test,+91-9000000058,Kolkata,West Bengal,India,Data Analyst,2800000,ACTIVE,true
+CUST0059,Arjun,Nair,1993-10-07,customer0059@example.test,+91-9000000059,Ahmedabad,Gujarat,India,Civil Engineer,1850000,ACTIVE,false
+CUST0060,Reyansh,Malhotra,1962-08-07,customer0060@example.test,+91-9000000060,Hyderabad,Telangana,India,Civil Engineer,2350000,ACTIVE,false
+CUST0061,Aadhya,Kapoor,1996-04-21,customer0061@example.test,+91-9000000061,Pune,Maharashtra,India,Government Employee,725000,ACTIVE,false
+CUST0062,Saanvi,Chopra,1989-11-04,customer0062@example.test,+91-9000000062,Indore,Madhya Pradesh,India,Government Employee,1700000,ACTIVE,true
+CUST0063,Kavya,Rao,1974-06-01,customer0063@example.test,+91-9000000063,Kochi,Kerala,India,Business Owner,625000,ACTIVE,false
+CUST0064,Aarohi,Singh,1992-09-18,customer0064@example.test,+91-9000000064,Jaipur,Rajasthan,India,Product Manager,3600000,ACTIVE,true
+CUST0065,Aarav,Sharma,1964-08-02,customer0065@example.test,+91-9000000065,Ahmedabad,Gujarat,India,Sales Manager,925000,INACTIVE,false
+CUST0066,Vihaan,Chopra,1981-07-26,customer0066@example.test,+91-9000000066,Chandigarh,Chandigarh,India,Nurse,2850000,INACTIVE,false
+CUST0067,Rohan,Singh,1986-02-27,customer0067@example.test,+91-9000000067,Jaipur,Rajasthan,India,Entrepreneur,3600000,ACTIVE,false
+CUST0068,Aarohi,Patel,1982-02-10,customer0068@example.test,+91-9000000068,Chennai,Tamil Nadu,India,Business Owner,475000,ACTIVE,true
+CUST0069,Ira,Banerjee,1995-04-02,customer0069@example.test,+91-9000000069,Mumbai,Maharashtra,India,Software Engineer,2325000,ACTIVE,true
+CUST0070,Priya,Mishra,1982-10-22,customer0070@example.test,+91-9000000070,Jaipur,Rajasthan,India,Consultant,1275000,ACTIVE,false
+CUST0071,Aarav,Patel,1969-01-08,customer0071@example.test,+91-9000000071,Chandigarh,Chandigarh,India,Government Employee,1075000,ACTIVE,false
+CUST0072,Ayaan,Iyer,1959-08-08,customer0072@example.test,+91-9000000072,Indore,Madhya Pradesh,India,Consultant,3525000,ACTIVE,true
+CUST0073,Anika,Shah,1991-03-13,customer0073@example.test,+91-9000000073,Coimbatore,Tamil Nadu,India,Architect,1200000,ACTIVE,false
+CUST0074,Nisha,Das,1984-11-16,customer0074@example.test,+91-9000000074,Gurugram,Haryana,India,Accountant,625000,ACTIVE,true
+CUST0075,Reyansh,Patel,1960-06-19,customer0075@example.test,+91-9000000075,Noida,Uttar Pradesh,India,Accountant,2850000,ACTIVE,false
+CUST0076,Neha,Reddy,1981-11-19,customer0076@example.test,+91-9000000076,Coimbatore,Tamil Nadu,India,Business Owner,975000,ACTIVE,false
+CUST0077,Priya,Mishra,1961-02-25,customer0077@example.test,+91-9000000077,Delhi,Delhi,India,Entrepreneur,1950000,INACTIVE,false
+CUST0078,Rohan,Shah,1962-08-21,customer0078@example.test,+91-9000000078,Noida,Uttar Pradesh,India,Consultant,750000,ACTIVE,true
+CUST0079,Ishaan,Rao,1994-04-11,customer0079@example.test,+91-9000000079,Kolkata,West Bengal,India,Sales Manager,600000,ACTIVE,false
+CUST0080,Rahul,Malhotra,1967-06-19,customer0080@example.test,+91-9000000080,Indore,Madhya Pradesh,India,Accountant,2450000,ACTIVE,false
+CUST0081,Rohan,Verma,1996-11-03,customer0081@example.test,+91-9000000081,Ahmedabad,Gujarat,India,Nurse,1350000,ACTIVE,false
+CUST0082,Vihaan,Das,1975-06-04,customer0082@example.test,+91-9000000082,Chandigarh,Chandigarh,India,Product Manager,850000,ACTIVE,true
+CUST0083,Reyansh,Kapoor,1996-11-09,customer0083@example.test,+91-9000000083,Chennai,Tamil Nadu,India,Government Employee,1450000,ACTIVE,true
+CUST0084,Krishna,Patel,1965-07-17,customer0084@example.test,+91-9000000084,Indore,Madhya Pradesh,India,Data Analyst,2800000,ACTIVE,true
+CUST0085,Diya,Joshi,1959-06-18,customer0085@example.test,+91-9000000085,Noida,Uttar Pradesh,India,Software Engineer,3675000,ACTIVE,true
+CUST0086,Meera,Banerjee,1987-08-25,customer0086@example.test,+91-9000000086,Chandigarh,Chandigarh,India,Data Analyst,2150000,ACTIVE,false
+CUST0087,Kavya,Pillai,1985-12-22,customer0087@example.test,+91-9000000087,Noida,Uttar Pradesh,India,Data Analyst,1975000,ACTIVE,false
+CUST0088,Aadhya,Rao,1979-07-24,customer0088@example.test,+91-9000000088,Noida,Uttar Pradesh,India,Nurse,700000,ACTIVE,true
+CUST0089,Ishita,Verma,1974-10-24,customer0089@example.test,+91-9000000089,Delhi,Delhi,India,Sales Manager,1125000,INACTIVE,true
+CUST0090,Ayaan,Kumar,1982-04-22,customer0090@example.test,+91-9000000090,Pune,Maharashtra,India,Doctor,1675000,ACTIVE,true
+CUST0091,Arjun,Malhotra,1994-10-21,customer0091@example.test,+91-9000000091,Ahmedabad,Gujarat,India,Government Employee,2300000,ACTIVE,false
+CUST0092,Aarav,Shah,1977-01-19,customer0092@example.test,+91-9000000092,Kolkata,West Bengal,India,Doctor,1500000,INACTIVE,true
+CUST0093,Saanvi,Joshi,1984-11-09,customer0093@example.test,+91-9000000093,Mumbai,Maharashtra,India,Teacher,2975000,ACTIVE,true
+CUST0094,Aditya,Mishra,1995-04-21,customer0094@example.test,+91-9000000094,Gurugram,Haryana,India,Sales Manager,2775000,ACTIVE,false
+CUST0095,Vihaan,Kapoor,1985-03-05,customer0095@example.test,+91-9000000095,Coimbatore,Tamil Nadu,India,Data Analyst,2550000,ACTIVE,false
+CUST0096,Reyansh,Rao,1976-10-02,customer0096@example.test,+91-9000000096,Coimbatore,Tamil Nadu,India,Data Analyst,3975000,ACTIVE,true
+CUST0097,Rohan,Rao,1971-09-18,customer0097@example.test,+91-9000000097,Gurugram,Haryana,India,Data Analyst,825000,ACTIVE,false
+CUST0098,Amit,Pillai,1986-11-25,customer0098@example.test,+91-9000000098,Gurugram,Haryana,India,Software Engineer,1950000,ACTIVE,false
+CUST0099,Ananya,Nair,1988-02-06,customer0099@example.test,+91-9000000099,Hyderabad,Telangana,India,Accountant,3875000,ACTIVE,false
+CUST0100,Anika,Shah,1999-12-06,customer0100@example.test,+91-9000000100,Indore,Madhya Pradesh,India,Government Employee,2875000,ACTIVE,true
+CUST0101,Karan,Kapoor,1957-07-16,customer0101@example.test,+91-9000000101,Hyderabad,Telangana,India,Product Manager,3950000,ACTIVE,false
+CUST0102,Ishaan,Singh,1980-06-21,customer0102@example.test,+91-9000000102,Coimbatore,Tamil Nadu,India,Accountant,350000,ACTIVE,true
+CUST0103,Rohan,Sharma,1974-11-11,customer0103@example.test,+91-9000000103,Bengaluru,Karnataka,India,Accountant,3900000,ACTIVE,true
+CUST0104,Amit,Kumar,1959-08-13,customer0104@example.test,+91-9000000104,Hyderabad,Telangana,India,Data Analyst,2750000,ACTIVE,true
+CUST0105,Rahul,Verma,1986-12-07,customer0105@example.test,+91-9000000105,Ahmedabad,Gujarat,India,Business Owner,750000,INACTIVE,true
+CUST0106,Ishita,Mishra,1999-11-15,customer0106@example.test,+91-9000000106,Chennai,Tamil Nadu,India,Civil Engineer,2900000,ACTIVE,false
+CUST0107,Aarav,Rao,1987-07-17,customer0107@example.test,+91-9000000107,Hyderabad,Telangana,India,Software Engineer,2875000,ACTIVE,true
+CUST0108,Priya,Joshi,1993-01-03,customer0108@example.test,+91-9000000108,Delhi,Delhi,India,Business Owner,2525000,ACTIVE,true
+CUST0109,Amit,Gupta,1964-11-27,customer0109@example.test,+91-9000000109,Jaipur,Rajasthan,India,Architect,2675000,ACTIVE,false
+CUST0110,Anika,Mehta,1988-05-02,customer0110@example.test,+91-9000000110,Pune,Maharashtra,India,Software Engineer,475000,ACTIVE,true
+CUST0111,Myra,Singh,1960-10-16,customer0111@example.test,+91-9000000111,Noida,Uttar Pradesh,India,Entrepreneur,3375000,ACTIVE,true
+CUST0112,Ira,Kapoor,2002-11-04,customer0112@example.test,+91-9000000112,Kochi,Kerala,India,Doctor,2850000,INACTIVE,false
+CUST0113,Diya,Iyer,1997-08-28,customer0113@example.test,+91-9000000113,Kolkata,West Bengal,India,Architect,2175000,ACTIVE,true
+CUST0114,Neha,Joshi,1984-02-02,customer0114@example.test,+91-9000000114,Hyderabad,Telangana,India,Accountant,1800000,ACTIVE,false
+CUST0115,Saanvi,Gupta,1984-07-24,customer0115@example.test,+91-9000000115,Hyderabad,Telangana,India,Entrepreneur,550000,ACTIVE,false
+CUST0116,Neha,Iyer,1958-01-01,customer0116@example.test,+91-9000000116,Pune,Maharashtra,India,Government Employee,475000,ACTIVE,false
+CUST0117,Meera,Gupta,1967-03-19,customer0117@example.test,+91-9000000117,Bengaluru,Karnataka,India,Software Engineer,3175000,ACTIVE,false
+CUST0118,Aarav,Banerjee,1956-05-03,customer0118@example.test,+91-9000000118,Kochi,Kerala,India,Sales Manager,3725000,ACTIVE,true
+CUST0119,Dev,Nair,1975-09-13,customer0119@example.test,+91-9000000119,Kochi,Kerala,India,Doctor,2550000,ACTIVE,true
+CUST0120,Anika,Kumar,1972-09-05,customer0120@example.test,+91-9000000120,Hyderabad,Telangana,India,Software Engineer,1475000,ACTIVE,true
+CUST0121,Vivaan,Gupta,2002-02-23,customer0121@example.test,+91-9000000121,Pune,Maharashtra,India,Government Employee,2525000,ACTIVE,true
+CUST0122,Neha,Sharma,1962-09-28,customer0122@example.test,+91-9000000122,Chandigarh,Chandigarh,India,Sales Manager,2650000,ACTIVE,true
+CUST0123,Sai,Chopra,1985-12-09,customer0123@example.test,+91-9000000123,Chandigarh,Chandigarh,India,Architect,575000,ACTIVE,true
+CUST0124,Ira,Verma,1976-02-26,customer0124@example.test,+91-9000000124,Kochi,Kerala,India,Business Owner,525000,ACTIVE,true
+CUST0125,Vihaan,Iyer,1987-06-17,customer0125@example.test,+91-9000000125,Mumbai,Maharashtra,India,Business Owner,1600000,ACTIVE,false
+CUST0126,Nisha,Pillai,1984-02-13,customer0126@example.test,+91-9000000126,Gurugram,Haryana,India,Product Manager,650000,ACTIVE,false
+CUST0127,Priya,Malhotra,2000-09-22,customer0127@example.test,+91-9000000127,Noida,Uttar Pradesh,India,Civil Engineer,3125000,ACTIVE,false
+CUST0128,Rahul,Chopra,1984-07-24,customer0128@example.test,+91-9000000128,Kochi,Kerala,India,Entrepreneur,1175000,ACTIVE,false
+CUST0129,Kavya,Pillai,1955-02-18,customer0129@example.test,+91-9000000129,Kolkata,West Bengal,India,Business Owner,1950000,ACTIVE,true
+CUST0130,Neha,Kapoor,1965-09-22,customer0130@example.test,+91-9000000130,Chandigarh,Chandigarh,India,Government Employee,1000000,ACTIVE,false
+CUST0131,Ishita,Patel,1986-11-13,customer0131@example.test,+91-9000000131,Pune,Maharashtra,India,Product Manager,3875000,INACTIVE,true
+CUST0132,Arjun,Sharma,1964-02-05,customer0132@example.test,+91-9000000132,Pune,Maharashtra,India,Teacher,1575000,ACTIVE,false
+CUST0133,Vihaan,Rao,1966-08-09,customer0133@example.test,+91-9000000133,Indore,Madhya Pradesh,India,Data Analyst,775000,ACTIVE,false
+CUST0134,Diya,Mishra,1983-03-26,customer0134@example.test,+91-9000000134,Jaipur,Rajasthan,India,Architect,3275000,ACTIVE,true
+CUST0135,Reyansh,Nair,1986-06-24,customer0135@example.test,+91-9000000135,Chandigarh,Chandigarh,India,Business Owner,700000,INACTIVE,true
+CUST0136,Neha,Chopra,1961-05-01,customer0136@example.test,+91-9000000136,Jaipur,Rajasthan,India,Software Engineer,325000,ACTIVE,false
+CUST0137,Anika,Banerjee,1965-08-13,customer0137@example.test,+91-9000000137,Kolkata,West Bengal,India,Doctor,1675000,ACTIVE,false
+CUST0138,Priya,Das,1974-04-06,customer0138@example.test,+91-9000000138,Indore,Madhya Pradesh,India,Nurse,2250000,ACTIVE,true
+CUST0139,Reyansh,Das,1998-02-07,customer0139@example.test,+91-9000000139,Hyderabad,Telangana,India,Civil Engineer,1275000,ACTIVE,true
+CUST0140,Arjun,Mehta,1989-03-12,customer0140@example.test,+91-9000000140,Kolkata,West Bengal,India,Data Analyst,1050000,ACTIVE,true
+CUST0141,Vihaan,Banerjee,1995-06-05,customer0141@example.test,+91-9000000141,Gurugram,Haryana,India,Doctor,2950000,ACTIVE,false
+CUST0142,Nisha,Joshi,2002-11-04,customer0142@example.test,+91-9000000142,Coimbatore,Tamil Nadu,India,Software Engineer,600000,ACTIVE,false
+CUST0143,Meera,Rao,1975-08-26,customer0143@example.test,+91-9000000143,Bengaluru,Karnataka,India,Government Employee,1800000,ACTIVE,false
+CUST0144,Diya,Mehta,1955-04-13,customer0144@example.test,+91-9000000144,Kolkata,West Bengal,India,Business Owner,2075000,ACTIVE,false
+CUST0145,Arjun,Chopra,1996-05-11,customer0145@example.test,+91-9000000145,Chandigarh,Chandigarh,India,Accountant,3125000,ACTIVE,false
+CUST0146,Aarav,Sharma,1979-08-21,customer0146@example.test,+91-9000000146,Chennai,Tamil Nadu,India,Government Employee,975000,ACTIVE,false
+CUST0147,Riya,Mishra,1962-04-03,customer0147@example.test,+91-9000000147,Jaipur,Rajasthan,India,Teacher,2325000,ACTIVE,false
+CUST0148,Sai,Patel,1962-12-27,customer0148@example.test,+91-9000000148,Kolkata,West Bengal,India,Civil Engineer,3050000,ACTIVE,true
+CUST0149,Rahul,Singh,1981-09-07,customer0149@example.test,+91-9000000149,Noida,Uttar Pradesh,India,Business Owner,2350000,ACTIVE,true
+CUST0150,Vihaan,Shah,1991-11-25,customer0150@example.test,+91-9000000150,Noida,Uttar Pradesh,India,Architect,1675000,ACTIVE,false
+CUST0151,Rohan,Shah,1977-07-22,customer0151@example.test,+91-9000000151,Noida,Uttar Pradesh,India,Data Analyst,850000,ACTIVE,true
+CUST0152,Aadhya,Chopra,1958-08-04,customer0152@example.test,+91-9000000152,Mumbai,Maharashtra,India,Civil Engineer,775000,INACTIVE,true
+CUST0153,Ananya,Malhotra,1955-11-12,customer0153@example.test,+91-9000000153,Kolkata,West Bengal,India,Business Owner,1875000,ACTIVE,false
+CUST0154,Meera,Reddy,1996-11-13,customer0154@example.test,+91-9000000154,Indore,Madhya Pradesh,India,Civil Engineer,1650000,INACTIVE,true
+CUST0155,Aarohi,Mishra,1977-07-15,customer0155@example.test,+91-9000000155,Gurugram,Haryana,India,Data Analyst,3600000,ACTIVE,false
+CUST0156,Aarohi,Mishra,2001-06-08,customer0156@example.test,+91-9000000156,Jaipur,Rajasthan,India,Doctor,750000,ACTIVE,true
+CUST0157,Aarohi,Iyer,1977-04-23,customer0157@example.test,+91-9000000157,Chennai,Tamil Nadu,India,Doctor,300000,ACTIVE,false
+CUST0158,Vivaan,Mehta,1960-10-13,customer0158@example.test,+91-9000000158,Kolkata,West Bengal,India,Entrepreneur,1850000,ACTIVE,true
+CUST0159,Ananya,Singh,1976-10-28,customer0159@example.test,+91-9000000159,Jaipur,Rajasthan,India,Civil Engineer,550000,ACTIVE,false
+CUST0160,Karan,Nair,1976-05-03,customer0160@example.test,+91-9000000160,Pune,Maharashtra,India,Consultant,1750000,ACTIVE,true
+CUST0161,Anika,Das,1998-09-03,customer0161@example.test,+91-9000000161,Kolkata,West Bengal,India,Entrepreneur,1525000,ACTIVE,true
+CUST0162,Karan,Chopra,1979-08-08,customer0162@example.test,+91-9000000162,Chandigarh,Chandigarh,India,Sales Manager,3750000,ACTIVE,false
+CUST0163,Karan,Mehta,1980-05-09,customer0163@example.test,+91-9000000163,Indore,Madhya Pradesh,India,Software Engineer,3650000,ACTIVE,false
+CUST0164,Krishna,Verma,1990-02-18,customer0164@example.test,+91-9000000164,Pune,Maharashtra,India,Product Manager,3500000,ACTIVE,true
+CUST0165,Aadhya,Joshi,1998-03-06,customer0165@example.test,+91-9000000165,Noida,Uttar Pradesh,India,Software Engineer,3000000,ACTIVE,false
+CUST0166,Reyansh,Reddy,1996-10-09,customer0166@example.test,+91-9000000166,Kolkata,West Bengal,India,Software Engineer,1200000,ACTIVE,false
+CUST0167,Priya,Mehta,1960-10-02,customer0167@example.test,+91-9000000167,Coimbatore,Tamil Nadu,India,Data Analyst,2475000,ACTIVE,true
+CUST0168,Rahul,Kumar,2000-07-03,customer0168@example.test,+91-9000000168,Bengaluru,Karnataka,India,Accountant,1100000,ACTIVE,true
+CUST0169,Arjun,Kumar,1970-09-01,customer0169@example.test,+91-9000000169,Mumbai,Maharashtra,India,Architect,1125000,ACTIVE,false
+CUST0170,Saanvi,Iyer,1965-09-28,customer0170@example.test,+91-9000000170,Ahmedabad,Gujarat,India,Doctor,1625000,ACTIVE,true
+CUST0171,Ishita,Mehta,1969-01-17,customer0171@example.test,+91-9000000171,Gurugram,Haryana,India,Software Engineer,3825000,ACTIVE,false
+CUST0172,Rohan,Reddy,1995-10-04,customer0172@example.test,+91-9000000172,Pune,Maharashtra,India,Teacher,3750000,ACTIVE,false
+CUST0173,Vihaan,Joshi,1993-12-10,customer0173@example.test,+91-9000000173,Coimbatore,Tamil Nadu,India,Sales Manager,3900000,ACTIVE,false
+CUST0174,Nisha,Verma,1984-11-26,customer0174@example.test,+91-9000000174,Mumbai,Maharashtra,India,Civil Engineer,1475000,ACTIVE,true
+CUST0175,Arjun,Das,1963-01-27,customer0175@example.test,+91-9000000175,Hyderabad,Telangana,India,Doctor,2450000,ACTIVE,false
+CUST0176,Nisha,Malhotra,1988-07-21,customer0176@example.test,+91-9000000176,Bengaluru,Karnataka,India,Entrepreneur,2650000,ACTIVE,false
+CUST0177,Neha,Reddy,2001-09-09,customer0177@example.test,+91-9000000177,Mumbai,Maharashtra,India,Software Engineer,3375000,ACTIVE,true
+CUST0178,Priya,Kapoor,1965-11-13,customer0178@example.test,+91-9000000178,Coimbatore,Tamil Nadu,India,Doctor,2575000,ACTIVE,false
+CUST0179,Ira,Kapoor,1977-04-27,customer0179@example.test,+91-9000000179,Kolkata,West Bengal,India,Entrepreneur,1100000,ACTIVE,true
+CUST0180,Karan,Malhotra,1958-01-15,customer0180@example.test,+91-9000000180,Noida,Uttar Pradesh,India,Doctor,1950000,ACTIVE,true
+CUST0181,Rahul,Banerjee,1968-04-17,customer0181@example.test,+91-9000000181,Pune,Maharashtra,India,Teacher,1800000,ACTIVE,true
+CUST0182,Nisha,Rao,1968-08-01,customer0182@example.test,+91-9000000182,Jaipur,Rajasthan,India,Teacher,1375000,ACTIVE,false
+CUST0183,Ayaan,Banerjee,1996-05-22,customer0183@example.test,+91-9000000183,Kolkata,West Bengal,India,Civil Engineer,925000,ACTIVE,true
+CUST0184,Arjun,Kapoor,1978-07-18,customer0184@example.test,+91-9000000184,Indore,Madhya Pradesh,India,Doctor,1900000,ACTIVE,false
+CUST0185,Vivaan,Joshi,1969-08-27,customer0185@example.test,+91-9000000185,Jaipur,Rajasthan,India,Product Manager,3975000,ACTIVE,false
+CUST0186,Myra,Pillai,1998-08-09,customer0186@example.test,+91-9000000186,Coimbatore,Tamil Nadu,India,Consultant,1000000,ACTIVE,false
+CUST0187,Anika,Shah,1963-07-05,customer0187@example.test,+91-9000000187,Hyderabad,Telangana,India,Data Analyst,3375000,ACTIVE,false
+CUST0188,Saanvi,Kapoor,1970-11-05,customer0188@example.test,+91-9000000188,Indore,Madhya Pradesh,India,Accountant,3400000,ACTIVE,true
+CUST0189,Ananya,Nair,1995-11-05,customer0189@example.test,+91-9000000189,Hyderabad,Telangana,India,Product Manager,1700000,ACTIVE,true
+CUST0190,Ira,Joshi,1960-09-13,customer0190@example.test,+91-9000000190,Kochi,Kerala,India,Business Owner,325000,ACTIVE,false
+CUST0191,Aarav,Mehta,1963-05-25,customer0191@example.test,+91-9000000191,Delhi,Delhi,India,Accountant,3375000,ACTIVE,true
+CUST0192,Amit,Banerjee,1957-07-14,customer0192@example.test,+91-9000000192,Indore,Madhya Pradesh,India,Sales Manager,1275000,ACTIVE,true
+CUST0193,Diya,Shah,1974-03-17,customer0193@example.test,+91-9000000193,Bengaluru,Karnataka,India,Software Engineer,2600000,ACTIVE,true
+CUST0194,Meera,Patel,1986-06-18,customer0194@example.test,+91-9000000194,Indore,Madhya Pradesh,India,Consultant,350000,ACTIVE,true
+CUST0195,Myra,Gupta,1957-03-28,customer0195@example.test,+91-9000000195,Kolkata,West Bengal,India,Product Manager,2650000,ACTIVE,false
+CUST0196,Rohan,Malhotra,1970-08-17,customer0196@example.test,+91-9000000196,Hyderabad,Telangana,India,Teacher,2900000,ACTIVE,false
+CUST0197,Meera,Rao,1986-07-02,customer0197@example.test,+91-9000000197,Coimbatore,Tamil Nadu,India,Data Analyst,1100000,ACTIVE,true
+CUST0198,Rohan,Chopra,1967-05-14,customer0198@example.test,+91-9000000198,Coimbatore,Tamil Nadu,India,Sales Manager,2275000,ACTIVE,false
+CUST0199,Aarohi,Chopra,1973-09-24,customer0199@example.test,+91-9000000199,Chennai,Tamil Nadu,India,Government Employee,650000,ACTIVE,true
+CUST0200,Amit,Iyer,1964-11-10,customer0200@example.test,+91-9000000200,Kolkata,West Bengal,India,Architect,425000,ACTIVE,true
+CUST0201,Vivaan,Verma,1961-07-06,customer0201@example.test,+91-9000000201,Chandigarh,Chandigarh,India,Entrepreneur,3025000,ACTIVE,false
+CUST0202,Aadhya,Kumar,1980-05-04,customer0202@example.test,+91-9000000202,Hyderabad,Telangana,India,Architect,1300000,ACTIVE,true
+CUST0203,Ira,Banerjee,1986-07-24,customer0203@example.test,+91-9000000203,Chennai,Tamil Nadu,India,Civil Engineer,3900000,ACTIVE,true
+CUST0204,Aarohi,Joshi,1967-09-19,customer0204@example.test,+91-9000000204,Mumbai,Maharashtra,India,Data Analyst,1675000,ACTIVE,true
+CUST0205,Neha,Rao,1959-04-04,customer0205@example.test,+91-9000000205,Ahmedabad,Gujarat,India,Entrepreneur,3375000,ACTIVE,false
+CUST0206,Riya,Reddy,2002-12-21,customer0206@example.test,+91-9000000206,Jaipur,Rajasthan,India,Consultant,475000,ACTIVE,false
+CUST0207,Anika,Nair,1995-09-22,customer0207@example.test,+91-9000000207,Bengaluru,Karnataka,India,Teacher,3850000,ACTIVE,true
+CUST0208,Ira,Kapoor,1961-12-08,customer0208@example.test,+91-9000000208,Hyderabad,Telangana,India,Teacher,1825000,ACTIVE,false
+CUST0209,Meera,Rao,1972-04-27,customer0209@example.test,+91-9000000209,Pune,Maharashtra,India,Teacher,600000,ACTIVE,false
+CUST0210,Karan,Nair,1990-07-28,customer0210@example.test,+91-9000000210,Noida,Uttar Pradesh,India,Civil Engineer,700000,ACTIVE,true
+CUST0211,Reyansh,Sharma,1991-11-21,customer0211@example.test,+91-9000000211,Kochi,Kerala,India,Entrepreneur,2750000,ACTIVE,true
+CUST0212,Diya,Nair,1960-03-04,customer0212@example.test,+91-9000000212,Ahmedabad,Gujarat,India,Sales Manager,1825000,ACTIVE,true
+CUST0213,Aadhya,Das,2002-06-07,customer0213@example.test,+91-9000000213,Chandigarh,Chandigarh,India,Teacher,2175000,ACTIVE,true
+CUST0214,Myra,Das,1979-08-09,customer0214@example.test,+91-9000000214,Gurugram,Haryana,India,Government Employee,1375000,ACTIVE,true
+CUST0215,Riya,Banerjee,1980-01-10,customer0215@example.test,+91-9000000215,Bengaluru,Karnataka,India,Nurse,2375000,ACTIVE,true
+CUST0216,Sai,Gupta,1991-06-25,customer0216@example.test,+91-9000000216,Ahmedabad,Gujarat,India,Entrepreneur,3550000,ACTIVE,true
+CUST0217,Sai,Patel,1987-11-28,customer0217@example.test,+91-9000000217,Chennai,Tamil Nadu,India,Civil Engineer,1250000,ACTIVE,true
+CUST0218,Rohan,Nair,1994-06-10,customer0218@example.test,+91-9000000218,Mumbai,Maharashtra,India,Civil Engineer,3800000,ACTIVE,true
+CUST0219,Neha,Banerjee,1988-07-18,customer0219@example.test,+91-9000000219,Kolkata,West Bengal,India,Consultant,1650000,ACTIVE,true
+CUST0220,Kavya,Patel,1984-05-20,customer0220@example.test,+91-9000000220,Ahmedabad,Gujarat,India,Sales Manager,3325000,ACTIVE,false
+CUST0221,Aditya,Chopra,1959-05-20,customer0221@example.test,+91-9000000221,Delhi,Delhi,India,Business Owner,825000,ACTIVE,false
+CUST0222,Priya,Patel,1984-12-20,customer0222@example.test,+91-9000000222,Gurugram,Haryana,India,Entrepreneur,375000,INACTIVE,false
+CUST0223,Aarav,Iyer,1974-03-04,customer0223@example.test,+91-9000000223,Chennai,Tamil Nadu,India,Accountant,3775000,ACTIVE,true
+CUST0224,Aadhya,Nair,1973-04-12,customer0224@example.test,+91-9000000224,Chennai,Tamil Nadu,India,Business Owner,3075000,ACTIVE,false
+CUST0225,Aarohi,Mishra,2000-08-10,customer0225@example.test,+91-9000000225,Kochi,Kerala,India,Software Engineer,3900000,ACTIVE,false
+CUST0226,Sai,Nair,1981-07-24,customer0226@example.test,+91-9000000226,Noida,Uttar Pradesh,India,Business Owner,1775000,ACTIVE,false
+CUST0227,Reyansh,Das,1956-10-16,customer0227@example.test,+91-9000000227,Ahmedabad,Gujarat,India,Architect,3250000,ACTIVE,true
+CUST0228,Reyansh,Gupta,1991-10-13,customer0228@example.test,+91-9000000228,Hyderabad,Telangana,India,Software Engineer,1750000,ACTIVE,true
+CUST0229,Reyansh,Patel,1987-11-22,customer0229@example.test,+91-9000000229,Delhi,Delhi,India,Government Employee,2625000,ACTIVE,true
+CUST0230,Myra,Sharma,1981-09-11,customer0230@example.test,+91-9000000230,Jaipur,Rajasthan,India,Architect,975000,ACTIVE,true
+CUST0231,Priya,Das,1967-10-10,customer0231@example.test,+91-9000000231,Bengaluru,Karnataka,India,Architect,1550000,ACTIVE,false
+CUST0232,Sai,Mehta,1973-08-02,customer0232@example.test,+91-9000000232,Gurugram,Haryana,India,Consultant,3125000,ACTIVE,true
+CUST0233,Saanvi,Kumar,1986-05-09,customer0233@example.test,+91-9000000233,Coimbatore,Tamil Nadu,India,Entrepreneur,450000,ACTIVE,true
+CUST0234,Vihaan,Nair,1967-12-26,customer0234@example.test,+91-9000000234,Indore,Madhya Pradesh,India,Government Employee,650000,ACTIVE,false
+CUST0235,Krishna,Banerjee,1965-10-09,customer0235@example.test,+91-9000000235,Delhi,Delhi,India,Nurse,1000000,ACTIVE,false
+CUST0236,Dev,Pillai,1978-03-17,customer0236@example.test,+91-9000000236,Delhi,Delhi,India,Consultant,1150000,ACTIVE,false
+CUST0237,Myra,Singh,1968-01-20,customer0237@example.test,+91-9000000237,Ahmedabad,Gujarat,India,Entrepreneur,500000,ACTIVE,true
+CUST0238,Ishita,Mishra,1984-05-09,customer0238@example.test,+91-9000000238,Kochi,Kerala,India,Business Owner,1825000,INACTIVE,true
+CUST0239,Riya,Nair,1962-02-03,customer0239@example.test,+91-9000000239,Delhi,Delhi,India,Product Manager,3775000,ACTIVE,false
+CUST0240,Ishaan,Sharma,1985-01-03,customer0240@example.test,+91-9000000240,Hyderabad,Telangana,India,Doctor,1350000,ACTIVE,true
+CUST0241,Aditya,Pillai,1961-08-10,customer0241@example.test,+91-9000000241,Kolkata,West Bengal,India,Doctor,2150000,ACTIVE,false
+CUST0242,Reyansh,Mehta,1975-11-15,customer0242@example.test,+91-9000000242,Chandigarh,Chandigarh,India,Sales Manager,1875000,ACTIVE,false
+CUST0243,Ishaan,Kumar,1962-03-09,customer0243@example.test,+91-9000000243,Chennai,Tamil Nadu,India,Doctor,3425000,ACTIVE,false
+CUST0244,Amit,Banerjee,1994-02-13,customer0244@example.test,+91-9000000244,Pune,Maharashtra,India,Accountant,1750000,ACTIVE,false
+CUST0245,Aarav,Shah,1984-04-19,customer0245@example.test,+91-9000000245,Pune,Maharashtra,India,Data Analyst,2025000,ACTIVE,true
+CUST0246,Amit,Rao,1997-05-07,customer0246@example.test,+91-9000000246,Coimbatore,Tamil Nadu,India,Sales Manager,1875000,ACTIVE,false
+CUST0247,Diya,Gupta,2000-02-07,customer0247@example.test,+91-9000000247,Mumbai,Maharashtra,India,Data Analyst,3000000,ACTIVE,false
+CUST0248,Ayaan,Gupta,1965-05-26,customer0248@example.test,+91-9000000248,Bengaluru,Karnataka,India,Entrepreneur,2575000,ACTIVE,false
+CUST0249,Vivaan,Gupta,1983-02-09,customer0249@example.test,+91-9000000249,Kochi,Kerala,India,Product Manager,2875000,ACTIVE,false
+CUST0250,Anika,Mehta,1993-02-09,customer0250@example.test,+91-9000000250,Chandigarh,Chandigarh,India,Government Employee,2625000,ACTIVE,true
+CUST0251,Ananya,Rao,1962-11-12,customer0251@example.test,+91-9000000251,Coimbatore,Tamil Nadu,India,Teacher,1925000,ACTIVE,false
+CUST0252,Karan,Iyer,1980-03-05,customer0252@example.test,+91-9000000252,Pune,Maharashtra,India,Data Analyst,2150000,ACTIVE,true
+CUST0253,Rahul,Das,1960-07-15,customer0253@example.test,+91-9000000253,Pune,Maharashtra,India,Consultant,1075000,ACTIVE,true
+CUST0254,Arjun,Kumar,1970-08-23,customer0254@example.test,+91-9000000254,Bengaluru,Karnataka,India,Data Analyst,2525000,ACTIVE,false
+CUST0255,Rohan,Kumar,2002-12-03,customer0255@example.test,+91-9000000255,Chandigarh,Chandigarh,India,Doctor,3775000,ACTIVE,false
+CUST0256,Saanvi,Kapoor,1966-04-05,customer0256@example.test,+91-9000000256,Noida,Uttar Pradesh,India,Sales Manager,400000,ACTIVE,false
+CUST0257,Rahul,Kapoor,1981-05-11,customer0257@example.test,+91-9000000257,Jaipur,Rajasthan,India,Consultant,3050000,INACTIVE,true
+CUST0258,Ishita,Das,1973-10-11,customer0258@example.test,+91-9000000258,Kolkata,West Bengal,India,Government Employee,2925000,ACTIVE,false
+CUST0259,Diya,Mishra,1959-01-26,customer0259@example.test,+91-9000000259,Noida,Uttar Pradesh,India,Civil Engineer,1100000,ACTIVE,true
+CUST0260,Amit,Pillai,1961-07-05,customer0260@example.test,+91-9000000260,Kochi,Kerala,India,Government Employee,550000,ACTIVE,true
+CUST0261,Nisha,Pillai,1999-02-25,customer0261@example.test,+91-9000000261,Gurugram,Haryana,India,Entrepreneur,450000,ACTIVE,false
+CUST0262,Ishita,Patel,1980-02-04,customer0262@example.test,+91-9000000262,Indore,Madhya Pradesh,India,Civil Engineer,2725000,ACTIVE,false
+CUST0263,Aarav,Iyer,1958-12-21,customer0263@example.test,+91-9000000263,Ahmedabad,Gujarat,India,Entrepreneur,1950000,ACTIVE,true
+CUST0264,Saanvi,Das,1966-11-21,customer0264@example.test,+91-9000000264,Indore,Madhya Pradesh,India,Business Owner,1100000,ACTIVE,false
+CUST0265,Nisha,Verma,1966-06-19,customer0265@example.test,+91-9000000265,Hyderabad,Telangana,India,Civil Engineer,1150000,ACTIVE,true
+CUST0266,Ishaan,Patel,1961-09-17,customer0266@example.test,+91-9000000266,Mumbai,Maharashtra,India,Accountant,3750000,ACTIVE,true
+CUST0267,Diya,Pillai,1968-12-22,customer0267@example.test,+91-9000000267,Noida,Uttar Pradesh,India,Business Owner,1475000,ACTIVE,false
+CUST0268,Aadhya,Shah,1988-09-11,customer0268@example.test,+91-9000000268,Pune,Maharashtra,India,Entrepreneur,1325000,ACTIVE,true
+CUST0269,Ira,Mishra,1994-04-23,customer0269@example.test,+91-9000000269,Jaipur,Rajasthan,India,Consultant,2575000,ACTIVE,true
+CUST0270,Saanvi,Singh,1983-10-05,customer0270@example.test,+91-9000000270,Pune,Maharashtra,India,Business Owner,3300000,ACTIVE,true
+CUST0271,Krishna,Malhotra,1957-10-02,customer0271@example.test,+91-9000000271,Coimbatore,Tamil Nadu,India,Civil Engineer,2400000,ACTIVE,false
+CUST0272,Karan,Sharma,1991-10-12,customer0272@example.test,+91-9000000272,Ahmedabad,Gujarat,India,Doctor,550000,ACTIVE,true
+CUST0273,Aadhya,Nair,1993-12-19,customer0273@example.test,+91-9000000273,Kochi,Kerala,India,Doctor,2650000,ACTIVE,true
+CUST0274,Nisha,Iyer,1991-11-26,customer0274@example.test,+91-9000000274,Jaipur,Rajasthan,India,Architect,2450000,ACTIVE,true
+CUST0275,Ishaan,Iyer,1999-09-11,customer0275@example.test,+91-9000000275,Ahmedabad,Gujarat,India,Accountant,2475000,ACTIVE,true
+CUST0276,Anika,Pillai,1996-07-19,customer0276@example.test,+91-9000000276,Delhi,Delhi,India,Business Owner,925000,ACTIVE,false
+CUST0277,Neha,Patel,1984-03-20,customer0277@example.test,+91-9000000277,Ahmedabad,Gujarat,India,Product Manager,3000000,ACTIVE,false
+CUST0278,Kavya,Joshi,1984-12-14,customer0278@example.test,+91-9000000278,Chandigarh,Chandigarh,India,Teacher,2525000,ACTIVE,false
+CUST0279,Aarohi,Joshi,1984-09-01,customer0279@example.test,+91-9000000279,Ahmedabad,Gujarat,India,Consultant,1200000,INACTIVE,true
+CUST0280,Karan,Patel,1987-10-24,customer0280@example.test,+91-9000000280,Ahmedabad,Gujarat,India,Software Engineer,3550000,ACTIVE,false
+CUST0281,Amit,Rao,1960-03-12,customer0281@example.test,+91-9000000281,Pune,Maharashtra,India,Product Manager,600000,ACTIVE,true
+CUST0282,Reyansh,Chopra,1974-06-04,customer0282@example.test,+91-9000000282,Ahmedabad,Gujarat,India,Data Analyst,1750000,ACTIVE,true
+CUST0283,Ayaan,Mehta,1971-07-16,customer0283@example.test,+91-9000000283,Chennai,Tamil Nadu,India,Nurse,2400000,ACTIVE,false
+CUST0284,Aadhya,Mehta,1968-11-05,customer0284@example.test,+91-9000000284,Coimbatore,Tamil Nadu,India,Business Owner,2075000,ACTIVE,false
+CUST0285,Anika,Kapoor,1986-04-03,customer0285@example.test,+91-9000000285,Ahmedabad,Gujarat,India,Nurse,2725000,ACTIVE,false
+CUST0286,Kavya,Shah,1961-11-20,customer0286@example.test,+91-9000000286,Indore,Madhya Pradesh,India,Entrepreneur,3625000,ACTIVE,true
+CUST0287,Anika,Gupta,1968-02-20,customer0287@example.test,+91-9000000287,Delhi,Delhi,India,Data Analyst,2725000,ACTIVE,false
+CUST0288,Arjun,Banerjee,1973-02-08,customer0288@example.test,+91-9000000288,Kolkata,West Bengal,India,Civil Engineer,2750000,ACTIVE,true
+CUST0289,Arjun,Rao,1956-02-14,customer0289@example.test,+91-9000000289,Ahmedabad,Gujarat,India,Government Employee,3050000,ACTIVE,false
+CUST0290,Anika,Gupta,2002-05-25,customer0290@example.test,+91-9000000290,Indore,Madhya Pradesh,India,Data Analyst,3975000,ACTIVE,false
+CUST0291,Aarav,Verma,1959-03-16,customer0291@example.test,+91-9000000291,Kochi,Kerala,India,Sales Manager,2200000,ACTIVE,true
+CUST0292,Arjun,Chopra,1964-12-14,customer0292@example.test,+91-9000000292,Mumbai,Maharashtra,India,Entrepreneur,2525000,ACTIVE,true
+CUST0293,Meera,Nair,1963-02-09,customer0293@example.test,+91-9000000293,Gurugram,Haryana,India,Entrepreneur,2350000,ACTIVE,false
+CUST0294,Arjun,Chopra,1980-09-14,customer0294@example.test,+91-9000000294,Ahmedabad,Gujarat,India,Nurse,2475000,ACTIVE,true
+CUST0295,Anika,Rao,1961-11-26,customer0295@example.test,+91-9000000295,Noida,Uttar Pradesh,India,Sales Manager,975000,ACTIVE,false
+CUST0296,Priya,Pillai,1979-08-17,customer0296@example.test,+91-9000000296,Mumbai,Maharashtra,India,Nurse,1450000,ACTIVE,false
+CUST0297,Nisha,Malhotra,1986-12-23,customer0297@example.test,+91-9000000297,Kochi,Kerala,India,Consultant,3475000,INACTIVE,true
+CUST0298,Rohan,Reddy,1995-03-15,customer0298@example.test,+91-9000000298,Coimbatore,Tamil Nadu,India,Architect,3700000,ACTIVE,false
+CUST0299,Aarohi,Gupta,1998-08-16,customer0299@example.test,+91-9000000299,Indore,Madhya Pradesh,India,Data Analyst,3500000,ACTIVE,true
+CUST0300,Saanvi,Sharma,1970-10-06,customer0300@example.test,+91-9000000300,Noida,Uttar Pradesh,India,Doctor,1000000,ACTIVE,false
+CUST0301,Arjun,Sharma,1958-07-16,customer0301@example.test,+91-9000000301,Pune,Maharashtra,India,Government Employee,2375000,ACTIVE,true
+CUST0302,Aarohi,Das,1998-10-02,customer0302@example.test,+91-9000000302,Coimbatore,Tamil Nadu,India,Entrepreneur,2325000,INACTIVE,true
+CUST0303,Arjun,Kumar,1973-05-27,customer0303@example.test,+91-9000000303,Delhi,Delhi,India,Government Employee,3900000,ACTIVE,true
+CUST0304,Aarohi,Das,1971-04-16,customer0304@example.test,+91-9000000304,Indore,Madhya Pradesh,India,Software Engineer,2450000,ACTIVE,true
+CUST0305,Aditya,Gupta,1963-06-25,customer0305@example.test,+91-9000000305,Mumbai,Maharashtra,India,Architect,1325000,ACTIVE,false
+CUST0306,Aadhya,Patel,1966-08-23,customer0306@example.test,+91-9000000306,Coimbatore,Tamil Nadu,India,Business Owner,2400000,ACTIVE,false
+CUST0307,Aarohi,Kumar,1982-06-02,customer0307@example.test,+91-9000000307,Ahmedabad,Gujarat,India,Architect,1775000,ACTIVE,true
+CUST0308,Karan,Mehta,1959-01-24,customer0308@example.test,+91-9000000308,Mumbai,Maharashtra,India,Accountant,2275000,ACTIVE,true
+CUST0309,Rohan,Reddy,2000-02-17,customer0309@example.test,+91-9000000309,Bengaluru,Karnataka,India,Doctor,3400000,ACTIVE,true
+CUST0310,Amit,Nair,1991-12-03,customer0310@example.test,+91-9000000310,Ahmedabad,Gujarat,India,Software Engineer,3150000,INACTIVE,true
+CUST0311,Aarav,Banerjee,1975-12-04,customer0311@example.test,+91-9000000311,Bengaluru,Karnataka,India,Architect,1825000,ACTIVE,true
+CUST0312,Ira,Kapoor,1985-09-27,customer0312@example.test,+91-9000000312,Mumbai,Maharashtra,India,Consultant,675000,ACTIVE,true
+CUST0313,Reyansh,Chopra,1959-10-04,customer0313@example.test,+91-9000000313,Pune,Maharashtra,India,Nurse,2925000,ACTIVE,false
+CUST0314,Sai,Iyer,1979-03-15,customer0314@example.test,+91-9000000314,Kolkata,West Bengal,India,Civil Engineer,2850000,ACTIVE,true
+CUST0315,Diya,Nair,1976-05-16,customer0315@example.test,+91-9000000315,Chandigarh,Chandigarh,India,Business Owner,2075000,ACTIVE,true
+CUST0316,Amit,Reddy,2000-06-13,customer0316@example.test,+91-9000000316,Chandigarh,Chandigarh,India,Doctor,1950000,ACTIVE,false
+CUST0317,Ishaan,Mishra,1981-04-08,customer0317@example.test,+91-9000000317,Jaipur,Rajasthan,India,Nurse,1100000,ACTIVE,false
+CUST0318,Aditya,Gupta,1993-03-17,customer0318@example.test,+91-9000000318,Noida,Uttar Pradesh,India,Nurse,1450000,ACTIVE,false
+CUST0319,Riya,Pillai,1978-09-11,customer0319@example.test,+91-9000000319,Ahmedabad,Gujarat,India,Product Manager,1625000,ACTIVE,false
+CUST0320,Neha,Banerjee,2002-05-04,customer0320@example.test,+91-9000000320,Hyderabad,Telangana,India,Nurse,2875000,ACTIVE,true
+CUST0321,Priya,Mehta,1981-01-14,customer0321@example.test,+91-9000000321,Kolkata,West Bengal,India,Software Engineer,1700000,ACTIVE,false
+CUST0322,Ishita,Nair,1987-08-03,customer0322@example.test,+91-9000000322,Chennai,Tamil Nadu,India,Entrepreneur,3975000,ACTIVE,false
+CUST0323,Rahul,Shah,1980-12-27,customer0323@example.test,+91-9000000323,Mumbai,Maharashtra,India,Sales Manager,1975000,ACTIVE,false
+CUST0324,Anika,Patel,1979-07-12,customer0324@example.test,+91-9000000324,Chandigarh,Chandigarh,India,Teacher,3275000,ACTIVE,true
+CUST0325,Amit,Singh,1969-03-28,customer0325@example.test,+91-9000000325,Chennai,Tamil Nadu,India,Entrepreneur,3025000,ACTIVE,true
+CUST0326,Sai,Rao,1987-09-17,customer0326@example.test,+91-9000000326,Indore,Madhya Pradesh,India,Data Analyst,2450000,ACTIVE,false
+CUST0327,Arjun,Shah,2001-06-21,customer0327@example.test,+91-9000000327,Coimbatore,Tamil Nadu,India,Sales Manager,3350000,ACTIVE,true
+CUST0328,Kavya,Banerjee,1981-07-15,customer0328@example.test,+91-9000000328,Gurugram,Haryana,India,Data Analyst,2575000,ACTIVE,false
+CUST0329,Rahul,Kumar,1955-06-19,customer0329@example.test,+91-9000000329,Chennai,Tamil Nadu,India,Sales Manager,3875000,ACTIVE,false
+CUST0330,Kavya,Mehta,1964-05-03,customer0330@example.test,+91-9000000330,Pune,Maharashtra,India,Entrepreneur,2775000,ACTIVE,false
+CUST0331,Aarav,Das,1974-09-04,customer0331@example.test,+91-9000000331,Hyderabad,Telangana,India,Entrepreneur,3175000,ACTIVE,false
+CUST0332,Ishita,Nair,1968-10-28,customer0332@example.test,+91-9000000332,Noida,Uttar Pradesh,India,Nurse,2975000,ACTIVE,true
+CUST0333,Dev,Chopra,1957-12-13,customer0333@example.test,+91-9000000333,Coimbatore,Tamil Nadu,India,Architect,2125000,ACTIVE,false
+CUST0334,Meera,Mehta,1995-09-07,customer0334@example.test,+91-9000000334,Ahmedabad,Gujarat,India,Teacher,325000,ACTIVE,false
+CUST0335,Ishita,Malhotra,2001-11-17,customer0335@example.test,+91-9000000335,Coimbatore,Tamil Nadu,India,Doctor,3075000,ACTIVE,false
+CUST0336,Aarav,Malhotra,1999-07-04,customer0336@example.test,+91-9000000336,Bengaluru,Karnataka,India,Entrepreneur,3800000,ACTIVE,false
+CUST0337,Meera,Joshi,1961-05-28,customer0337@example.test,+91-9000000337,Ahmedabad,Gujarat,India,Doctor,1700000,ACTIVE,false
+CUST0338,Priya,Rao,2000-12-05,customer0338@example.test,+91-9000000338,Delhi,Delhi,India,Product Manager,2425000,ACTIVE,false
+CUST0339,Rahul,Kapoor,1965-07-05,customer0339@example.test,+91-9000000339,Pune,Maharashtra,India,Product Manager,3525000,ACTIVE,false
+CUST0340,Aditya,Sharma,1958-06-17,customer0340@example.test,+91-9000000340,Mumbai,Maharashtra,India,Entrepreneur,1625000,ACTIVE,false
+CUST0341,Aditya,Kapoor,1995-04-26,customer0341@example.test,+91-9000000341,Chandigarh,Chandigarh,India,Doctor,1300000,ACTIVE,false
+CUST0342,Saanvi,Nair,1968-12-12,customer0342@example.test,+91-9000000342,Mumbai,Maharashtra,India,Business Owner,2875000,ACTIVE,false
+CUST0343,Ayaan,Banerjee,1995-07-10,customer0343@example.test,+91-9000000343,Chandigarh,Chandigarh,India,Entrepreneur,1350000,INACTIVE,false
+CUST0344,Krishna,Reddy,1992-03-05,customer0344@example.test,+91-9000000344,Jaipur,Rajasthan,India,Government Employee,850000,ACTIVE,true
+CUST0345,Aadhya,Nair,2000-03-13,customer0345@example.test,+91-9000000345,Gurugram,Haryana,India,Architect,825000,ACTIVE,true
+CUST0346,Rahul,Nair,2000-08-19,customer0346@example.test,+91-9000000346,Noida,Uttar Pradesh,India,Civil Engineer,3425000,ACTIVE,true
+CUST0347,Rohan,Shah,1970-02-22,customer0347@example.test,+91-9000000347,Pune,Maharashtra,India,Consultant,3725000,ACTIVE,true
+CUST0348,Sai,Joshi,1987-01-26,customer0348@example.test,+91-9000000348,Mumbai,Maharashtra,India,Accountant,2950000,ACTIVE,false
+CUST0349,Riya,Das,1992-07-16,customer0349@example.test,+91-9000000349,Mumbai,Maharashtra,India,Software Engineer,3875000,ACTIVE,false
+CUST0350,Priya,Sharma,1962-07-20,customer0350@example.test,+91-9000000350,Coimbatore,Tamil Nadu,India,Product Manager,475000,ACTIVE,false
