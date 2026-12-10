@@ -4,6 +4,8 @@ Commands:
     insuregraph profile        Write the data-quality report (reports/*.md, *.json).
     insuregraph validate       Run the quality gate; exit 1 if the source data must not be loaded.
     insuregraph config show    Show effective settings and where each came from (secrets masked).
+    insuregraph ontology inventory   Write reports/ontology_inventory.md from the OWL file.
+    insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
 
 Exit codes:
     0  success / data passed
@@ -24,6 +26,13 @@ from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
 from insuregraph.ingestion.gate import run_quality_gate
 from insuregraph.log import configure_logging
+from insuregraph.ontology.inventory import (
+    DEFAULT_ONTOLOGY,
+    build_inventory,
+    load_ontology,
+    render_markdown,
+)
+from insuregraph.ontology.mapping import DEFAULT_MAPPING, coverage, load_mapping, validate_mapping
 
 EXIT_OK, EXIT_DATA_INVALID, EXIT_USAGE = 0, 1, 2
 MAX_LISTED = 10
@@ -98,6 +107,40 @@ def cmd_config_show(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_ontology_inventory(args: argparse.Namespace, settings: Settings) -> int:
+    inv = build_inventory(load_ontology(args.ontology))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(render_markdown(inv), encoding="utf-8")
+    n_obj = sum(p.kind == "object" for p in inv.properties)
+    print(
+        f"Ontology {inv.ontology_iri}: {len(inv.classes)} classes, {n_obj} object properties, "
+        f"{len(inv.properties) - n_obj} datatype properties, {inv.triple_count} triples"
+    )
+    print(f"Wrote {args.out}")
+    return EXIT_OK
+
+
+def cmd_ontology_mapping(args: argparse.Namespace, settings: Settings) -> int:
+    inv = build_inventory(load_ontology(args.ontology))
+    rows = load_mapping(args.mapping)
+    problems = validate_mapping(rows, inv)
+    print(f"Mapping {args.mapping} vs ontology {inv.ontology_iri}")
+    print(f"  {'table':<14} {'mapped':>6} {'gap':>5} {'excluded':>8}")
+    totals = {"mapped": 0, "gap": 0, "excluded": 0}
+    for table, counts in coverage(rows).items():
+        print(f"  {table:<14} {counts['mapped']:>6} {counts['gap']:>5} {counts['excluded']:>8}")
+        for k in totals:
+            totals[k] += counts[k]
+    print(f"  {'total':<14} {totals['mapped']:>6} {totals['gap']:>5} {totals['excluded']:>8}")
+    if problems:
+        print(f"Problems ({len(problems)}):")
+        for problem in problems:
+            print(f"  {problem}")
+        return EXIT_DATA_INVALID
+    print("Mapping is consistent with the ontology and the data contract.")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -135,6 +178,17 @@ def build_parser() -> argparse.ArgumentParser:
     config_sub = p_config.add_subparsers(dest="config_command", required=True, metavar="ACTION")
     p_show = config_sub.add_parser("show", help="Show effective settings (secrets masked)")
     p_show.set_defaults(handler=cmd_config_show)
+
+    p_ont = sub.add_parser("ontology", help="Inspect the OWL ontology and the data mapping")
+    ont_sub = p_ont.add_subparsers(dest="ontology_command", required=True, metavar="ACTION")
+    p_inv = ont_sub.add_parser("inventory", help="Write the ontology inventory report")
+    p_inv.add_argument("--out", type=Path, default=Path("reports/ontology_inventory.md"))
+    p_inv.set_defaults(handler=cmd_ontology_inventory)
+    p_map = ont_sub.add_parser("mapping", help="Validate the source-to-ontology mapping")
+    p_map.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
+    p_map.set_defaults(handler=cmd_ontology_mapping)
+    for p in (p_inv, p_map):
+        p.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
     return parser
 
 

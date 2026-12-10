@@ -19,8 +19,8 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 0 | Repository and dataset reconnaissance | ✅ Done | PR #1, `reports/dataset_quality_report.md` |
 | 0b | Dataset v1.1.0 business-rule corrections | ✅ Done | PR #2, ADR-0001, `data/CORRECTIONS_v1.1.0.csv` |
 | 1a | Typed domain models and CSV readers | ✅ Done | PR #3 |
-| 1b | Config, logging, CLI | 🔍 In review | PR #5 |
-| 2 | OWL ontology inspection and mapping | ⏭ Next | — |
+| 1b | Config, logging, CLI | ✅ Done | PR #5 |
+| 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
 | 3 | RDF graph construction | ⬜ | — |
 | 4 | SHACL validation — *start GPT sync* | ⬜ | — |
 | 5 | Neo4j structured ingestion | ⬜ | — |
@@ -131,6 +131,43 @@ properties, domains/ranges, inverses, namespace; complete `docs/ONTOLOGY_MAPPING
 concept gap list).
 
 ---
+
+### 2026-12-10 — Session 2b: Milestone 2 ontology inspection
+
+**Built**
+- Ontology inventory tool and report; machine-readable `source_to_ontology.csv` mapping with a
+  validator; CLI `insuregraph ontology inventory|mapping`; completed `docs/ONTOLOGY_MAPPING.md`.
+
+**Findings**
+- `.owl` (RDF/XML) and `.ttl` are the same graph (isomorphic, 180 triples).
+- 16 classes, 13 object + 9 datatype properties, no restrictions/individuals.
+- `Customer` is not connected to any role or property in the ontology.
+- Only 17 of 42 CSV columns have an ontology term; 21 gaps (customers: all 11).
+- 160 of 278 beneficiary persons appear on several policies → allocation belongs to the
+  designation, not the person.
+- `taxonomy.csv` says `PolicyPartyRole`; ontology says `PolicyParty`.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Serialisation vs graph | RDF/XML and Turtle are syntaxes; graph isomorphism proves they say the same thing |
+| Open-world assumption | Missing facts are unknown, not false; OWL does not flag a missing `issueDate` |
+| Domain/range = inference | `ownedBy` range `Policyholder` makes the reasoner *conclude* the customer is a Policyholder |
+| Misused property re-types data | `:policyId` on a claim ⇒ the claim is inferred to be a `Policy` |
+| Inverse properties | Asserting one direction implies the other; Neo4j edge direction can differ from OWL |
+| Functional ≠ unique | At most one value per subject; says nothing about uniqueness across subjects |
+| Honest mapping | Proposed terms are tracked as gaps and tested to not exist; no invented IRIs |
+
+**Decisions (all adopted as recommended, 2026-12-10):** D1 roles inferred via `ownedBy`/`covers`
+edges · D2 Beneficiary = designation record + new `designatedPerson` property · D4 extend the
+ontology for the 21 gaps at the start of M3 (backup + `owl:versionInfo`; learner re-checks in
+Protégé/HermiT) · D5 data IRIs `https://example.org/insuregraph/data/<type>/<id>` · D6 exclude
+email/phone from RDF. (D3, D7 already adopted.)
+
+**Next:** M3 — ontology extension (D4), then the RDF builder from `source_to_ontology.csv`.
+
+**Open questions (new):** a person is "Child" on one policy and "Spouse"/"Parent" on others —
+synthetic-data plausibility issue to log.
 
 ## GPT sync template (from Milestone 4 onward)
 

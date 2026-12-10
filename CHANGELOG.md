@@ -6,6 +6,18 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
+## Unreleased — Milestone 2: OWL ontology inspection and mapping
+- `insuregraph.ontology.inventory`: reads the OWL file and lists classes, properties, domains,
+  ranges, inverses and functional characteristics; `reports/ontology_inventory.md`.
+- `ontology/mapping/source_to_ontology.csv`: machine-readable mapping, one row per CSV column,
+  status mapped / gap / excluded (17 / 21 / 2).
+- `insuregraph.ontology.mapping.validate_mapping`: mapped terms must exist with the right kind,
+  domain and datatype; gap terms must not exist; every contract column covered once.
+- CLI: `insuregraph ontology inventory`, `insuregraph ontology mapping`.
+- `docs/ONTOLOGY_MAPPING.md` completed: entity/relationship mapping, OWL vs schema, decisions
+  D1–D7 (all adopted), mismatches, document-concept gap analysis.
+- Tests: 171 → 193, including executable OWL-RL inference examples.
+
 ## 0.3.0 — Milestone 1: Python project foundation
 
 ### M1b — configuration, logging and CLI
