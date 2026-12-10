@@ -1,0 +1,224 @@
+@prefix : <https://example.org/insuregraph/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+: a owl:Ontology ;
+    rdfs:label "InsureGraph Insurance Ontology" ;
+    rdfs:comment "A learning ontology for fictional life, disability and critical illness insurance. It defines the domain vocabulary and relationships; instance data is maintained separately." .
+
+:AnyOccupation a owl:Class ;
+    rdfs:label "AnyOccupation" ;
+    rdfs:comment "A disability definition assessed with reference to ability to perform suitable work, as specified by the contract." ;
+    rdfs:subClassOf :DisabilityDefinition .
+
+:CriticalIllnessProduct a owl:Class ;
+    rdfs:label "CriticalIllnessProduct" ;
+    rdfs:comment "An insurance product providing benefits for specified critical illnesses under its contract." ;
+    rdfs:subClassOf :InsuranceProduct .
+
+:Customer a owl:Class ;
+    rdfs:label "Customer" ;
+    rdfs:comment "A person represented as a customer in the source learning dataset." .
+
+:LifeInsuranceProduct a owl:Class ;
+    rdfs:label "LifeInsuranceProduct" ;
+    rdfs:comment "An insurance product providing life-related benefits under its contract." ;
+    rdfs:subClassOf :InsuranceProduct .
+
+:OwnOccupation a owl:Class ;
+    rdfs:label "OwnOccupation" ;
+    rdfs:comment "A disability definition assessed with reference to the insured person’s own occupation, as specified by the contract." ;
+    rdfs:subClassOf :DisabilityDefinition .
+
+:assessedAgainst a owl:ObjectProperty ;
+    rdfs:label "assessedAgainst" ;
+    rdfs:comment "The claim is assessed against the specified policy provision." ;
+    rdfs:domain :Claim ;
+    rdfs:range :PolicyProvision .
+
+:beneficiaryName a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "beneficiaryName" ;
+    rdfs:comment "Display name of the beneficiary." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:string .
+
+:claimId a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "claimId" ;
+    rdfs:comment "Stable claim identifier; represented as a string." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:covers a owl:ObjectProperty ;
+    rdfs:label "covers" ;
+    rdfs:comment "The policy provides coverage for the specified insured party." ;
+    rdfs:domain :Policy ;
+    rdfs:range :Insured ;
+    owl:inverseOf :insuredUnder .
+
+:designates a owl:ObjectProperty ;
+    rdfs:label "designates" ;
+    rdfs:comment "The policy designates the specified beneficiary." ;
+    rdfs:domain :Policy ;
+    rdfs:range :Beneficiary ;
+    owl:inverseOf :beneficiaryOf .
+
+:extendsCoverageOf a owl:ObjectProperty ;
+    rdfs:label "extendsCoverageOf" ;
+    rdfs:comment "The rider extends or modifies coverage of the specified policy." ;
+    rdfs:domain :Rider ;
+    rdfs:range :Policy .
+
+:faceAmount a owl:DatatypeProperty ;
+    rdfs:label "faceAmount" ;
+    rdfs:comment "Face amount or insured benefit amount represented as a decimal." ;
+    rdfs:domain :Policy ;
+    rdfs:range xsd:decimal .
+
+:hasClaim a owl:ObjectProperty ;
+    rdfs:label "hasClaim" ;
+    rdfs:comment "The policy has the specified claim." ;
+    rdfs:domain :Policy ;
+    rdfs:range :Claim ;
+    owl:inverseOf :madeUnder .
+
+:hasDisabilityDefinition a owl:ObjectProperty ;
+    rdfs:label "hasDisabilityDefinition" ;
+    rdfs:comment "The disability product uses the specified disability definition." ;
+    rdfs:domain :DisabilityInsuranceProduct ;
+    rdfs:range :DisabilityDefinition .
+
+:issueDate a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "issueDate" ;
+    rdfs:comment "Date on which the policy was issued." ;
+    rdfs:domain :Policy ;
+    rdfs:range xsd:date .
+
+:issuedAs a owl:ObjectProperty ;
+    rdfs:label "issuedAs" ;
+    rdfs:comment "The policy was issued as the specified insurance product." ;
+    rdfs:domain :Policy ;
+    rdfs:range :InsuranceProduct ;
+    owl:inverseOf :hasPolicy .
+
+:ownedBy a owl:ObjectProperty ;
+    rdfs:label "ownedBy" ;
+    rdfs:comment "The policy is held by the specified policyholder." ;
+    rdfs:domain :Policy ;
+    rdfs:range :Policyholder ;
+    owl:inverseOf :owns .
+
+:paidAmount a owl:DatatypeProperty ;
+    rdfs:label "paidAmount" ;
+    rdfs:comment "Amount paid against the claim. Multiple payment transactions may require a separate Payment class." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:decimal .
+
+:policyId a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "policyId" ;
+    rdfs:comment "Stable policy identifier. Stored as a string because identifiers may contain letters, prefixes or leading zeros." ;
+    rdfs:domain :Policy ;
+    rdfs:range xsd:string .
+
+:policyStatus a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "policyStatus" ;
+    rdfs:comment "Current policy status in a current-state snapshot. Historical status changes should be represented as events." ;
+    rdfs:domain :Policy ;
+    rdfs:range xsd:string .
+
+:productId a owl:DatatypeProperty,
+        owl:FunctionalProperty ;
+    rdfs:label "productId" ;
+    rdfs:comment "Stable product identifier; represented as a string." ;
+    rdfs:domain :InsuranceProduct ;
+    rdfs:range xsd:string .
+
+:requestedAmount a owl:DatatypeProperty ;
+    rdfs:label "requestedAmount" ;
+    rdfs:comment "Amount requested in the claim." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:decimal .
+
+:DisabilityInsuranceProduct a owl:Class ;
+    rdfs:label "DisabilityInsuranceProduct" ;
+    rdfs:comment "An insurance product providing disability-related benefits under its contract." ;
+    rdfs:subClassOf :InsuranceProduct .
+
+:Rider a owl:Class ;
+    rdfs:label "Rider" ;
+    rdfs:comment "An additional contractual provision attached to and extending or modifying a policy." ;
+    rdfs:subClassOf :PolicyProvision .
+
+:beneficiaryOf a owl:ObjectProperty ;
+    rdfs:label "beneficiaryOf" ;
+    rdfs:comment "The beneficiary is designated by the specified policy." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range :Policy .
+
+:hasPolicy a owl:ObjectProperty ;
+    rdfs:label "hasPolicy" ;
+    rdfs:comment "The product has the specified issued policy." ;
+    rdfs:domain :InsuranceProduct ;
+    rdfs:range :Policy .
+
+:insuredUnder a owl:ObjectProperty ;
+    rdfs:label "insuredUnder" ;
+    rdfs:comment "The insured party is covered under the specified policy." ;
+    rdfs:domain :Insured ;
+    rdfs:range :Policy .
+
+:madeUnder a owl:ObjectProperty ;
+    rdfs:label "madeUnder" ;
+    rdfs:comment "The claim was made under the specified policy." ;
+    rdfs:domain :Claim ;
+    rdfs:range :Policy .
+
+:owns a owl:ObjectProperty ;
+    rdfs:label "owns" ;
+    rdfs:comment "The policyholder holds the specified policy." ;
+    rdfs:domain :Policyholder ;
+    rdfs:range :Policy .
+
+:Insured a owl:Class ;
+    rdfs:label "Insured" ;
+    rdfs:comment "The person whose life, health or ability to work is covered by the policy." ;
+    rdfs:subClassOf :PolicyParty .
+
+:PolicyParty a owl:Class ;
+    rdfs:label "PolicyParty" ;
+    rdfs:comment "A role played by a person or entity in relation to a policy." .
+
+:PolicyProvision a owl:Class ;
+    rdfs:label "PolicyProvision" ;
+    rdfs:comment "A contractual provision that defines coverage, exclusions, conditions or limitations." .
+
+:Policyholder a owl:Class ;
+    rdfs:label "Policyholder" ;
+    rdfs:comment "The person or entity that owns or holds the insurance contract." ;
+    rdfs:subClassOf :PolicyParty .
+
+:Beneficiary a owl:Class ;
+    rdfs:label "Beneficiary" ;
+    rdfs:comment "A person or entity designated to receive policy benefits, subject to contract terms and applicable rules." .
+
+:DisabilityDefinition a owl:Class ;
+    rdfs:label "DisabilityDefinition" ;
+    rdfs:comment "A contractual definition used to assess disability coverage eligibility." .
+
+:Claim a owl:Class ;
+    rdfs:label "Claim" ;
+    rdfs:comment "A request for benefits made under an insurance policy. The ontology does not determine claim approval." .
+
+:InsuranceProduct a owl:Class ;
+    rdfs:label "InsuranceProduct" ;
+    rdfs:comment "A product design or offering that may be issued as one or more policies." .
+
+:Policy a owl:Class ;
+    rdfs:label "Policy" ;
+    rdfs:comment "An insurance contract. A policy may have a policyholder, one or more insured parties, a product, beneficiaries and claims." .
+

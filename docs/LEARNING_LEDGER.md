@@ -21,7 +21,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 1a | Typed domain models and CSV readers | ✅ Done | PR #3 |
 | 1b | Config, logging, CLI | ✅ Done | PR #5 |
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
-| 3 | RDF graph construction | ⬜ | — |
+| 3 | RDF graph construction | 🚧 M3a ontology 1.1.0 done (PR #7); M3b RDF builder next | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
 | 4 | SHACL validation — *start GPT sync* | ⬜ | — |
 | 5 | Neo4j structured ingestion | ⬜ | — |
 | 6 | Structured graph query pack | ⬜ | — |
@@ -168,6 +168,36 @@ email/phone from RDF. (D3, D7 already adopted.)
 
 **Open questions (new):** a person is "Child" on one policy and "Spouse"/"Parent" on others —
 synthetic-data plausibility issue to log.
+
+### 2026-12-10 — Session 2c: Milestone 3a ontology extension (1.1.0)
+
+**Built**
+- `ontology/archive/v1.0.0/` (frozen original), `ontology/changes/v1.1.0-additions.ttl`
+  (20 new properties), regenerated `insuregraph.owl(.ttl)` at `owl:versionInfo "1.1.0"`.
+- `insuregraph.ontology.release` + CLI `insuregraph ontology release [--check]`.
+- Mapping now 38 mapped / 0 gap / 2 excluded; validator accepts domain-less properties.
+
+**Findings**
+- The gap-honesty check fired on all 21 rows as soon as the terms existed — the mapping is
+  forced to follow the ontology.
+- rdflib's RDF/XML writer orders subjects differently in each process; `.owl` output is now
+  sorted so it is byte-for-byte reproducible.
+- A hand edit to the `.ttl` is caught by two tests (graph isomorphism, release regeneration).
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Ontology versioning | Freeze the old version, ship additions as a reviewable change, regenerate |
+| Additive change | Adding terms cannot break existing data; redefining a term can |
+| Domain-less property | Makes no class claim, so it is safe to share across classes |
+| Functional vs `sh:maxCount` | Functional changes inference; `sh:maxCount` only reports — keep them separate |
+| Serialisation determinism | Same graph ≠ same bytes; canonical order is needed for clean diffs |
+
+**Decisions:** `currency` without domain; no new functional axioms (both in §5a).
+
+**Learner check:** opened 1.1.0 in Protégé — HermiT reports consistent (2026-12-10).
+
+**Next:** M3b — RDF data graph builder from `source_to_ontology.csv` (D5 IRIs, typed literals).
 
 ## GPT sync template (from Milestone 4 onward)
 

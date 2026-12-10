@@ -1,0 +1,146 @@
+# InsureGraph ontology 1.0.0 -> 1.1.0: additions only (no term removed or redefined).
+#
+# Source: decision D4 in docs/ONTOLOGY_MAPPING.md — fill the 21 mapping gaps (20 new properties;
+# `currency` serves two gap rows). Decision D2 adds :designatedPerson.
+#
+# Deliberately NOT added here:
+# - owl:FunctionalProperty on any new property. Cardinality is checked in SHACL (M4) with
+#   sh:maxCount; functional axioms change inference (see ONTOLOGY_MAPPING.md §2) and are a
+#   separate, explicit decision.
+# - an rdfs:domain on :currency. It is used on both Policy and Claim; a single domain would make
+#   the reasoner re-type one of them. A domain-less property makes no class claim at all.
+#
+# ontology/insuregraph.owl.ttl == ontology/archive/v1.0.0/insuregraph.owl.ttl + this file
+# (checked by tests/test_ontology.py).
+
+@prefix : <https://example.org/insuregraph/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+: owl:versionInfo "1.1.0" .
+
+# ---- Customer ---------------------------------------------------------------------------------
+
+:customerId a owl:DatatypeProperty ;
+    rdfs:label "customerId" ;
+    rdfs:comment "Source-system identifier of the customer, e.g. CUST0001. An identifier string, not a number." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:firstName a owl:DatatypeProperty ;
+    rdfs:label "firstName" ;
+    rdfs:comment "Given name of the customer." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:lastName a owl:DatatypeProperty ;
+    rdfs:label "lastName" ;
+    rdfs:comment "Family name of the customer." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:dateOfBirth a owl:DatatypeProperty ;
+    rdfs:label "dateOfBirth" ;
+    rdfs:comment "Date of birth of the customer. Used to check that a policyholder is at least 18 on the policy issue date." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:date .
+
+:city a owl:DatatypeProperty ;
+    rdfs:label "city" ;
+    rdfs:comment "City of the customer's address." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:state a owl:DatatypeProperty ;
+    rdfs:label "state" ;
+    rdfs:comment "State or region of the customer's address." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:country a owl:DatatypeProperty ;
+    rdfs:label "country" ;
+    rdfs:comment "Country of the customer's address." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:occupation a owl:DatatypeProperty ;
+    rdfs:label "occupation" ;
+    rdfs:comment "Occupation of the customer as recorded in the source data. Relevant to own-occupation disability definitions." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:annualIncome a owl:DatatypeProperty ;
+    rdfs:label "annualIncome" ;
+    rdfs:comment "Declared annual income of the customer, in whole currency units." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:integer .
+
+:customerStatus a owl:DatatypeProperty ;
+    rdfs:label "customerStatus" ;
+    rdfs:comment "Lifecycle status of the customer record in the source system." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:consentMarketing a owl:DatatypeProperty ;
+    rdfs:label "consentMarketing" ;
+    rdfs:comment "Whether the customer has consented to marketing communication." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:boolean .
+
+# ---- Policy and Claim -------------------------------------------------------------------------
+
+:annualPremium a owl:DatatypeProperty ;
+    rdfs:label "annualPremium" ;
+    rdfs:comment "Annual premium payable for the policy." ;
+    rdfs:domain :Policy ;
+    rdfs:range xsd:decimal .
+
+:currency a owl:DatatypeProperty ;
+    rdfs:label "currency" ;
+    rdfs:comment "ISO 4217 currency code of the monetary amounts on the subject (policy or claim). No domain is declared because the property is shared." ;
+    rdfs:range xsd:string .
+
+:claimType a owl:DatatypeProperty ;
+    rdfs:label "claimType" ;
+    rdfs:comment "Kind of claim, e.g. death, critical illness or disability." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:claimStatus a owl:DatatypeProperty ;
+    rdfs:label "claimStatus" ;
+    rdfs:comment "Status of the claim in the simplified lifecycle of ADR-0001. Status alone does not imply that payment is legally due." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:submittedDate a owl:DatatypeProperty ;
+    rdfs:label "submittedDate" ;
+    rdfs:comment "Date on which the claim was submitted." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:date .
+
+# ---- Beneficiary (a designation record, decision D2) ------------------------------------------
+
+:beneficiaryId a owl:DatatypeProperty ;
+    rdfs:label "beneficiaryId" ;
+    rdfs:comment "Source-system identifier of the beneficiary designation, e.g. BEN00001." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:string .
+
+:relationshipToInsured a owl:DatatypeProperty ;
+    rdfs:label "relationshipToInsured" ;
+    rdfs:comment "Relationship of the designated person to the insured, as stated on this designation." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:string .
+
+:allocationPct a owl:DatatypeProperty ;
+    rdfs:label "allocationPct" ;
+    rdfs:comment "Percentage of the benefit allocated by this designation. Designations of one policy are expected to sum to 100; that is checked by validation, not by OWL." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:decimal .
+
+:designatedPerson a owl:ObjectProperty ;
+    rdfs:label "designatedPerson" ;
+    rdfs:comment "The customer who is named by this beneficiary designation. One person may be designated on several policies, each with its own designation." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range :Customer .

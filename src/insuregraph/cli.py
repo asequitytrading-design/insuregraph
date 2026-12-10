@@ -6,6 +6,7 @@ Commands:
     insuregraph config show    Show effective settings and where each came from (secrets masked).
     insuregraph ontology inventory   Write reports/ontology_inventory.md from the OWL file.
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
+    insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
 
 Exit codes:
     0  success / data passed
@@ -33,6 +34,14 @@ from insuregraph.ontology.inventory import (
     render_markdown,
 )
 from insuregraph.ontology.mapping import DEFAULT_MAPPING, coverage, load_mapping, validate_mapping
+from insuregraph.ontology.release import (
+    ARCHIVE,
+    CHANGES,
+    build_release,
+    canonical_rdfxml,
+    canonical_turtle,
+    write_release,
+)
 
 EXIT_OK, EXIT_DATA_INVALID, EXIT_USAGE = 0, 1, 2
 MAX_LISTED = 10
@@ -141,6 +150,25 @@ def cmd_ontology_mapping(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_ontology_release(args: argparse.Namespace, settings: Settings) -> int:
+    g = build_release(args.base, *args.additions)
+    ttl, owl = args.out_dir / "insuregraph.owl.ttl", args.out_dir / "insuregraph.owl"
+    print(f"Release: {args.base} + {', '.join(map(str, args.additions))} -> {len(g)} triples")
+    if args.check:
+        stale = [
+            path
+            for path, text in ((ttl, canonical_turtle(g)), (owl, canonical_rdfxml(g)))
+            if not path.is_file() or path.read_text(encoding="utf-8") != text
+        ]
+        for path in stale:
+            print(f"  out of date: {path}")
+        print("Ontology files are current." if not stale else "Run without --check to rebuild.")
+        return EXIT_DATA_INVALID if stale else EXIT_OK
+    write_release(g, ttl, owl)
+    print(f"Wrote {ttl} and {owl}")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -189,6 +217,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_map.set_defaults(handler=cmd_ontology_mapping)
     for p in (p_inv, p_map):
         p.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
+    p_rel = ont_sub.add_parser("release", help="Rebuild the ontology files from base + additions")
+    p_rel.add_argument("--base", type=Path, default=ARCHIVE / "v1.0.0" / "insuregraph.owl.ttl")
+    p_rel.add_argument(
+        "--additions", type=Path, nargs="+", default=[CHANGES / "v1.1.0-additions.ttl"]
+    )
+    p_rel.add_argument("--out-dir", type=Path, default=Path("ontology"))
+    p_rel.add_argument("--check", action="store_true", help="Only report whether files are current")
+    p_rel.set_defaults(handler=cmd_ontology_release)
     return parser
 
 
