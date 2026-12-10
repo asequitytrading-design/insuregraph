@@ -1,26 +1,159 @@
-# Ontology-to-Data Mapping — To be completed after OWL inspection
+# Ontology-to-Data Mapping
 
-> Do not fill ontology IRIs by guessing. Claude must inspect the actual Protégé file copied into this folder.
+Milestone 2. Built from the **actual** ontology file — no class or property names are assumed.
 
-| Source entity / field | Candidate ontology term | Datatype | Notes / mapping decision |
+| Source of truth | File | Check |
+|---|---|---|
+| Ontology | `ontology/insuregraph.owl` (RDF/XML); `insuregraph.owl.ttl` is the same graph | `test_owl_and_turtle_files_are_the_same_graph` |
+| Ontology inventory | `reports/ontology_inventory.md` (generated) | `insuregraph ontology inventory` |
+| Column-level mapping (machine-readable) | `ontology/mapping/source_to_ontology.csv` | `insuregraph ontology mapping` |
+| Data contract | `insuregraph.profiling.SPECS`, `insuregraph.domain.models` | mapping must cover every column exactly once |
+
+## 1. What the ontology contains
+
+- **IRI / namespace:** `https://example.org/insuregraph/ontology#` (no `owl:versionIRI`, no
+  `owl:versionInfo`, no imports). `example.org` is a reserved example domain — fine for learning.
+- **180 triples · 16 classes · 13 object properties · 9 datatype properties.**
+- **Axiom style:** `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`,
+  `owl:FunctionalProperty`, labels and comments on every term. **No** restrictions, disjointness,
+  equivalences or individuals.
+
+```mermaid
+classDiagram
+  class Customer
+  class PolicyParty
+  PolicyParty <|-- Policyholder
+  PolicyParty <|-- Insured
+  class Beneficiary
+  InsuranceProduct <|-- LifeInsuranceProduct
+  InsuranceProduct <|-- CriticalIllnessProduct
+  InsuranceProduct <|-- DisabilityInsuranceProduct
+  PolicyProvision <|-- Rider
+  DisabilityDefinition <|-- OwnOccupation
+  DisabilityDefinition <|-- AnyOccupation
+  Policy --> Policyholder : ownedBy / owns
+  Policy --> Insured : covers / insuredUnder
+  Policy --> InsuranceProduct : issuedAs / hasPolicy
+  Policy --> Claim : hasClaim / madeUnder
+  Policy --> Beneficiary : designates / beneficiaryOf
+  Claim --> PolicyProvision : assessedAgainst
+  Rider --> Policy : extendsCoverageOf
+  DisabilityInsuranceProduct --> DisabilityDefinition : hasDisabilityDefinition
+```
+
+Note that **`Customer` has no edges**: nothing in the ontology connects a customer to the
+policyholder, insured or beneficiary roles.
+
+## 2. OWL is not a database schema
+
+| | Database schema / SHACL | OWL ontology |
+|---|---|---|
+| World assumption | Closed: what is not stated is false/missing | **Open**: what is not stated is *unknown* |
+| `rdfs:domain` / `rdfs:range` | Constraint: wrong type → reject | **Inference**: subject/object are *concluded* to have that type |
+| Missing required value | Violation | Not an error (could exist elsewhere) |
+| `owl:FunctionalProperty` | — | At most one value; two different values make the data **inconsistent** (or, for object properties, the two objects are inferred to be the same individual) |
+| Uniqueness of IDs across records | Unique constraint | Not expressible by Functional; needs SHACL / DB constraint |
+
+Demonstrated with the OWL-RL reasoner in `tests/test_ontology.py`:
+
+1. Asserting only `POL00001 ownedBy CUST0074` makes the reasoner conclude that `CUST0074` is a
+   `Policyholder` (and a `PolicyParty`), that `POL00001` is a `Policy`, and that
+   `CUST0074 owns POL00001`.
+2. Using `:policyId` on a claim makes the reasoner conclude **the claim is a Policy** — so
+   `claims.policy_id` must map to the object property `:madeUnder`.
+3. A `Policy` without `issueDate` raises no error in OWL. Required-ness is SHACL's job (M4).
+
+## 3. Entity mapping
+
+| CSV | Neo4j (current plan) | OWL | Status |
 |---|---|---|---|
-| Customer | Customer | TBD | Inspect actual class IRI |
-| Policy | Policy | TBD | Inspect actual class IRI |
-| Product | InsuranceProduct subclasses | TBD | Product type may map to subclass |
-| Claim | Claim | TBD | Inspect actual class IRI |
-| Beneficiary | Beneficiary | TBD | Decide role/entity modelling |
-| policies.policy_id | policyId | xsd:string expected | Verify exact property IRI |
-| policies.issue_date | issueDate | xsd:date expected | Verify exact property IRI |
-| policies.face_amount | faceAmount | xsd:decimal expected | Verify exact property IRI |
-| policies.policy_status | policyStatus | xsd:string expected | Verify exact property IRI |
+| `customers` | `(:Customer)` | `:Customer` | mapped; roles **inferred** from `ownedBy`/`covers` (D1) |
+| `products` | `(:Product)` | `:InsuranceProduct` + subclass by `product_type` | mapped; label name differs |
+| `policies` | `(:Policy)` | `:Policy` | mapped |
+| `claims` | `(:Claim)` | `:Claim` | mapped |
+| `beneficiaries` | `(:Beneficiary)` | `:Beneficiary` | mapped as **designation record** — decision D2 |
 
-## Questions to resolve
+`product_type` → class: `LIFE` → `:LifeInsuranceProduct`, `CRITICAL_ILLNESS` →
+`:CriticalIllnessProduct`, `DISABILITY` → `:DisabilityInsuranceProduct`.
 
-1. Is Customer equivalent to Person, or is it a business/customer record?
-2. Are Policyholder and Insured classes of role, or should they be role values on policy-party participation?
-3. Is Beneficiary a person, a role, or a designation record?
-4. Does the ontology define inverse properties for all important relationships?
-5. Are product categories modelled as subclasses or values?
-6. Which constraints belong in OWL, SHACL, application validation and Neo4j constraints respectively?
+## 4. Relationship mapping (direction matters)
 
-Record each decision with rationale and impact.
+| CSV column | Neo4j edge | OWL property (as asserted) | Inverse in OWL | Note |
+|---|---|---|---|---|
+| `policies.product_id` | `(Policy)-[:ISSUED_AS]->(Product)` | `:issuedAs` | `:hasPolicy` | same direction |
+| `policies.policyholder_customer_id` | `(Policy)-[:OWNED_BY]->(Customer)` | `:ownedBy` | `:owns` | range ⇒ `Policyholder` |
+| `policies.insured_customer_id` | `(Policy)-[:COVERS]->(Customer)` | `:covers` | `:insuredUnder` | range ⇒ `Insured` |
+| `claims.policy_id` | `(Policy)-[:HAS_CLAIM]->(Claim)` | `:madeUnder` (Claim → Policy) | `:hasClaim` | Neo4j stores the inverse direction |
+| `beneficiaries.policy_id` | `(Policy)-[:DESIGNATES]->(Beneficiary)` | `:beneficiaryOf` | `:designates` | Neo4j stores the inverse direction |
+| `beneficiaries.customer_id` | *(proposed)* `(Beneficiary)-[:IS_PERSON]->(Customer)` | **gap** (`designatedPerson` proposed) | — | D2 |
+
+A Neo4j edge in the inverse direction is fine: the OWL inverse axioms make both directions
+equivalent, so the RDF export can assert either one.
+
+## 5. Column coverage
+
+From `insuregraph ontology mapping`:
+
+| Table | Mapped | Gap | Excluded |
+|---|---:|---:|---:|
+| customers | 0 | 11 | 2 |
+| products | 4 | 0 | 0 |
+| policies | 7 | 2 | 0 |
+| claims | 4 | 4 | 0 |
+| beneficiaries | 2 | 4 | 0 |
+| **total** | **17** | **21** | **2** |
+
+Gap columns (proposed property names, **not** in the ontology yet):
+
+- **customers:** `customerId`, `firstName`, `lastName`, `dateOfBirth`, `city`, `state`,
+  `country`, `occupation`, `annualIncome`, `customerStatus`, `consentMarketing`
+- **policies:** `annualPremium`, `currency`
+- **claims:** `claimType`, `claimStatus`, `submittedDate`, `currency`
+- **beneficiaries:** `beneficiaryId`, `relationshipToInsured`, `allocationPct`, `designatedPerson`
+
+Several gaps block planned SHACL rules: `dateOfBirth` (policyholder ≥ 18), `submittedDate`
+(claim date window), `claimStatus` (payment semantics), `allocationPct` (sum to 100).
+
+Excluded: `customers.email`, `customers.phone` — not needed for graph semantics or validation
+(data minimisation). They remain available in the Neo4j load if wanted.
+
+## 6. Decisions
+
+| # | Question | Evidence | Recommendation | Status |
+|---|---|---|---|---|
+| D1 | Customer vs Policyholder/Insured roles | Ontology has role classes but no Customer link; `ownedBy`/`covers` ranges infer roles | Keep `Customer` individuals; link with `:ownedBy`/`:covers`; let the reasoner infer `Policyholder`/`Insured`. Per-policy role facts live on the edge. Revisit participation nodes when roles need attributes (dates, guardian) | **Adopted** (2026-12-10) |
+| D2 | Is `Beneficiary` a person or a designation? | 160 of 278 beneficiary persons appear on several policies with different allocations/relationships | Model `:Beneficiary` individuals as **designation records** (one per `beneficiary_id`), linked to the person via a new `designatedPerson` property. Ontology comment says "person or entity designated" — consider renaming to `BeneficiaryDesignation` in a later ontology version | **Adopted** (2026-12-10) |
+| D3 | Product categories: subclasses or values? | Subclasses already exist | Subclass typing from `product_type` | **Adopted** (matches ontology) |
+| D4 | How to fill the 21 gaps | SHACL needs ≥ 4 of them | Extend the ontology with the missing datatype/object properties at the start of M3 — backup first, learner approval, versioned (`owl:versionInfo`) | **Approved** (2026-12-10) — executes at start of M3 |
+| D5 | IRI pattern for data individuals | Ontology namespace is for terms only | `https://example.org/insuregraph/data/<type>/<id>`, e.g. `…/data/policy/POL00001` | **Adopted** (2026-12-10) |
+| D6 | Contact data in RDF | Not used by any rule or question | Exclude `email`, `phone` from RDF | **Adopted** (2026-12-10) |
+| D7 | Where constraints live | — | OWL: meaning + inference; SHACL: required fields, datatypes, cardinality, cross-entity rules; Pydantic/profiling: source contract; Neo4j: uniqueness constraints | **Adopted** |
+
+## 7. Other mismatches found
+
+- `data/reference/taxonomy.csv` uses `PolicyPartyRole`; the ontology uses `PolicyParty`.
+  The taxonomy places `Beneficiary` at top level; so does the ontology, but the taxonomy calls
+  it a "person or entity", supporting the tension in D2. Treat the ontology as authoritative.
+- `labs/lab02/mapping/ontology-to-neo4j.csv` described the Lab 01 graph; superseded by §3–4.
+- `:hasDisabilityDefinition` has range `:DisabilityDefinition` (a class), but linking
+  `PR_DIS_OWN` → own-occupation needs an **individual** of `:OwnOccupation`. Defer to M7/M12,
+  where the definition comes from the policy wording.
+- `:PolicyProvision`, `:Rider`, `:assessedAgainst`, `:extendsCoverageOf` have no structured
+  data — they are anchors for the document side.
+
+## 8. Document and provenance concepts the ontology lacks (gap analysis only)
+
+Needed for HANDOVER_SPEC §6a / M7–M12. **No extension yet.**
+
+| Concept | Purpose | Candidate source |
+|---|---|---|
+| Document, DocumentVersion (effective from/to) | Which wording applies to a policy at its issue date | New terms; versioning via PROV-O / Dublin Core |
+| Section, Clause, Table, Page | Structural provenance and citations | New terms (or DoCO) |
+| Chunk | Retrieval unit with embedding | New term |
+| governedBy (Product → DocumentVersion) | Version-aware linking | New term |
+| containsClause, hasSection | Document structure | New terms |
+| defines / excludes / appliesTo (Clause → concept/product) | Semantic links from text | New terms |
+| wasDerivedFrom, generatedAtTime | Provenance of extracted facts | **W3C PROV-O** (reuse, don't invent) |
+
+Keep document-structure terms separate from domain terms (`OwnOccupation`, `Rider` …), e.g. in a
+separate module/namespace imported by the domain ontology.

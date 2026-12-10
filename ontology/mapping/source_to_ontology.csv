@@ -1,0 +1,46 @@
+source_table,source_column,target_kind,ontology_term,status,xsd_datatype,neo4j,notes
+customers,*,class,Customer,mapped,,(:Customer),One individual per customer_id
+customers,customer_id,datatype_property,customerId,gap,xsd:string,Customer.customer_id,No identifier property for Customer
+customers,first_name,datatype_property,firstName,gap,xsd:string,Customer.first_name,
+customers,last_name,datatype_property,lastName,gap,xsd:string,Customer.last_name,
+customers,date_of_birth,datatype_property,dateOfBirth,gap,xsd:date,Customer.date_of_birth,Needed for the policyholder >= 18 rule in SHACL
+customers,email,none,,excluded,,Customer.email,Data minimisation: contact details are not needed for graph semantics or validation
+customers,phone,none,,excluded,,Customer.phone,Data minimisation: contact details are not needed for graph semantics or validation
+customers,city,datatype_property,city,gap,xsd:string,Customer.city,Used by GQ-008 (customers in Bengaluru)
+customers,state,datatype_property,state,gap,xsd:string,Customer.state,
+customers,country,datatype_property,country,gap,xsd:string,Customer.country,
+customers,occupation,datatype_property,occupation,gap,xsd:string,Customer.occupation,Relevant to own-occupation disability definitions
+customers,annual_income,datatype_property,annualIncome,gap,xsd:integer,Customer.annual_income,
+customers,customer_status,datatype_property,customerStatus,gap,xsd:string,Customer.customer_status,
+customers,consent_marketing,datatype_property,consentMarketing,gap,xsd:boolean,Customer.consent_marketing,
+products,*,class,InsuranceProduct,mapped,,(:Product),Neo4j label Product differs from OWL class name
+products,product_id,datatype_property,productId,mapped,xsd:string,Product.product_id,Functional
+products,product_name,annotation,rdfs:label,mapped,xsd:string,Product.product_name,Standard RDFS annotation; no domain property needed
+products,description,annotation,rdfs:comment,mapped,xsd:string,Product.description,Standard RDFS annotation
+products,product_type,class_by_value,LIFE=LifeInsuranceProduct|CRITICAL_ILLNESS=CriticalIllnessProduct|DISABILITY=DisabilityInsuranceProduct,mapped,,Product.product_type,Value selects the rdf:type subclass; no property
+policies,*,class,Policy,mapped,,(:Policy),
+policies,policy_id,datatype_property,policyId,mapped,xsd:string,Policy.policy_id,Functional
+policies,policy_status,datatype_property,policyStatus,mapped,xsd:string,Policy.policy_status,Functional (current-state snapshot)
+policies,issue_date,datatype_property,issueDate,mapped,xsd:date,Policy.issue_date,Functional
+policies,face_amount,datatype_property,faceAmount,mapped,xsd:decimal,Policy.face_amount,
+policies,annual_premium,datatype_property,annualPremium,gap,xsd:decimal,Policy.annual_premium,
+policies,currency,datatype_property,currency,gap,xsd:string,Policy.currency,All INR; could be a policy-level or amount-level property
+policies,product_id,object_property,issuedAs,mapped,,(:Policy)-[:ISSUED_AS]->(:Product),Inverse hasPolicy
+policies,policyholder_customer_id,object_property,ownedBy,mapped,,(:Policy)-[:OWNED_BY]->(:Customer),Range Policyholder: the customer is INFERRED to be a Policyholder
+policies,insured_customer_id,object_property,covers,mapped,,(:Policy)-[:COVERS]->(:Customer),Range Insured: the customer is INFERRED to be an Insured
+claims,*,class,Claim,mapped,,(:Claim),
+claims,claim_id,datatype_property,claimId,mapped,xsd:string,Claim.claim_id,Functional
+claims,policy_id,object_property,madeUnder,mapped,,(:Policy)-[:HAS_CLAIM]->(:Claim),NOT :policyId (domain Policy would make the claim a Policy). Neo4j edge is the inverse hasClaim
+claims,claim_type,datatype_property,claimType,gap,xsd:string,Claim.claim_type,
+claims,claim_status,datatype_property,claimStatus,gap,xsd:string,Claim.claim_status,Simplified lifecycle (ADR-0001)
+claims,submitted_date,datatype_property,submittedDate,gap,xsd:date,Claim.submitted_date,Needed for claim-date-window rule in SHACL
+claims,requested_amount,datatype_property,requestedAmount,mapped,xsd:decimal,Claim.requested_amount,
+claims,paid_amount,datatype_property,paidAmount,mapped,xsd:decimal,Claim.paid_amount,
+claims,currency,datatype_property,currency,gap,xsd:string,Claim.currency,
+beneficiaries,*,class,Beneficiary,mapped,,(:Beneficiary),Pending decision: designation record vs person (see ONTOLOGY_MAPPING.md D2)
+beneficiaries,beneficiary_id,datatype_property,beneficiaryId,gap,xsd:string,Beneficiary.beneficiary_id,
+beneficiaries,policy_id,object_property,beneficiaryOf,mapped,,(:Policy)-[:DESIGNATES]->(:Beneficiary),Inverse designates
+beneficiaries,customer_id,object_property,designatedPerson,gap,,(:Beneficiary)-[:IS_PERSON]->(:Customer) (proposed),No property links a beneficiary designation to a Customer
+beneficiaries,beneficiary_name,datatype_property,beneficiaryName,mapped,xsd:string,Beneficiary.beneficiary_name,Functional; denormalised copy of the customer name
+beneficiaries,relationship_to_insured,datatype_property,relationshipToInsured,gap,xsd:string,Beneficiary.relationship_to_insured,
+beneficiaries,allocation_pct,datatype_property,allocationPct,gap,xsd:decimal,Beneficiary.allocation_pct,Sum to 100 per policy is a SHACL/SPARQL rule
