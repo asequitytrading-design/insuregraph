@@ -5,7 +5,7 @@ Milestone 4. Closed-world checks on the RDF data graph built in M3.
 | | File |
 |---|---|
 | Shapes graph | `shacl/insuregraph-shapes.ttl` |
-| Fixtures | `shacl/fixtures/policy_valid.ttl`, `shacl/fixtures/policy_invalid.ttl` |
+| Fixtures | `shacl/fixtures/valid.ttl`, `policy_invalid.ttl`, `entities_invalid.ttl` |
 | Validator | `src/insuregraph/validation/shacl.py` |
 | CLI | `insuregraph rdf validate [--data build/rdf/insuregraph-data.ttl] [--shapes …]` |
 
@@ -94,13 +94,98 @@ are reported but do not fail the graph. pySHACL's default would fail on them; a 
 | POL90109 | owner is a product | Class |
 | POL90110 | no beneficiary | MinCount, **Warning** |
 
-## 6. Coming next (M4b)
+## 6. Customer, Product, Claim and Beneficiary shapes (M4b)
 
-Customer, Claim and Beneficiary shapes, plus cross-entity rules as SPARQL-based constraints:
+The same building blocks as the Policy shape, plus a few new ones:
 
-- a policyholder is at least 18 on the issue date;
-- a claim is not submitted before the policy was issued;
-- the claim status and payment amount agree;
-- the beneficiary allocations of each policy sum to 100.
+| Term | Meaning | Used for |
+|---|---|---|
+| `sh:minLength` | Lexical form has at least n characters | names, city, occupation are not empty |
+| `sh:minExclusive` | Strictly greater than | `allocationPct > 0` |
+| `sh:lessThanOrEquals` | Compares **two properties of the same focus node** | `paidAmount ≤ requestedAmount` |
+| `sh:hasValue` | A specific value must be present | `claimStatus "PAID"` |
+| `sh:xone` | The focus node conforms to **exactly one** of a list of shapes | ADR-0001 §2 payment rule |
+| `sh:sparql` | A SPARQL `SELECT`; every row returned is a result | cross-entity rules below |
 
-Then human-readable and machine-readable reports.
+### 6a. Logical constraint: the payment rule without SPARQL
+
+```turtle
+igsh:ClaimPaymentRule sh:targetClass ig:Claim ;
+    sh:xone ( igsh:PaidClaim igsh:UnpaidClaim ) .
+igsh:PaidClaim   = status "PAID"            and paidAmount > 0
+igsh:UnpaidClaim = status in (other four)   and paidAmount ≤ 0
+```
+
+The result points at the claim (`sh:value` = the focus node) and has no path. The two shapes can
+never both match, so `sh:or` would behave the same. `sh:xone` states that they are mutually
+exclusive.
+
+### 6b. SHACL-SPARQL: rules that need other nodes or aggregates
+
+Core SHACL looks at one focus node and its own values. These rules need the **policyholder's**
+birth date, the **policy's** issue date, or a **sum over designations**, so they are SPARQL
+queries with `$this` pre-bound to the focus node. The query returns `?path` and `?value`, and
+these become `sh:resultPath` and `sh:value`. `{?var}` in `sh:message` is filled from the row.
+
+| Shape | Rule | Severity |
+|---|---|---|
+| `igsh:PolicyholderAdultRule` | completed years between `dateOfBirth` and `issueDate` ≥ 18 (ADR-0001 §3; 29 Feb reached on 1 Mar) | Violation |
+| `igsh:ClaimAfterIssueRule` | `submittedDate ≥ madeUnder/issueDate` | Violation |
+| `igsh:AllocationTotalRule` | `|Σ allocationPct − 100| ≤ 0.01` per policy (sub-select with `GROUP BY $this`) | Violation |
+| `igsh:BeneficiaryNameRule` | `beneficiaryName = firstName + " " + lastName` of the designated person | Warning |
+| `igsh:BeneficiaryIsInsuredRule` | designated person ≠ the insured of the same policy | Warning |
+
+The age rule is the plain-language rule written as SPARQL:
+
+```sparql
+BIND (YEAR(?issued) - YEAR(?dob)
+      - IF(MONTH(?issued) < MONTH(?dob)
+           || (MONTH(?issued) = MONTH(?dob) && DAY(?issued) < DAY(?dob)), 1, 0) AS ?age)
+FILTER (?age < 18)
+```
+
+`entities_invalid.ttl` has boundary cases that must **not** fire: an owner who turns 18 on the
+issue date, and a 29 February birthday on 1 March of a non-leap year.
+
+### 6c. Things learned the hard way
+
+- **A SPARQL rule that never fires passes every test that uses valid data.** Each rule has a
+  fixture that must trigger it and a boundary that must not. Mutation runs (a naive year
+  difference, an off-by-one on the birthday, a missing `ABS`, a typo `ig:issueDat`) are all
+  caught.
+- **Terms inside SPARQL text are invisible to RDF tooling.** A typo silently matches nothing.
+  A test scans every `sh:select` for `ig:` terms and checks them against the ontology.
+- **rdflib 7.6 quirk:** a bare `FILTER(false)` does not filter, while `FILTER(1 = 2)` does. Our
+  rules use real comparisons only. This is another reason to test rules in both directions.
+- **Performance.** pySHACL runs a SPARQL constraint once per focus node and passes rdflib the
+  query *text*, which rdflib parses again every time. That cost 14.8 s on the full graph.
+  `PreparedQueryGraph` parses each distinct query once: 0.97 s, identical results (tested).
+  At larger scale, a store-backed engine (Jena, RDF4J, a triplestore's SHACL) would be the
+  next step.
+
+## 7. Parity with the quality gate
+
+Every profiling check is either re-checked on the RDF graph or deliberately left to the source
+contract. `PARITY` in `tests/test_shacl.py` is the executable version of this table.
+
+| Profiling check | SHACL |
+|---|---|
+| required_value, id_format, date_format, decimal_format, integer_format, boolean_format, vocabulary, negative_amount | property shapes (`minCount`, `pattern`, `datatype`, `in`, `minInclusive`) |
+| foreign_key | `sh:class` on every link |
+| paid_exceeds_requested | `sh:lessThanOrEquals` |
+| claim_payment_status | `igsh:ClaimPaymentRule` (`sh:xone`) |
+| allocation_range / allocation_total | `igsh:Beneficiary-allocationPct` / `igsh:AllocationTotalRule` |
+| policy_without_beneficiary | `igsh:Policy-beneficiary` (Warning) |
+| future_date | `sh:maxInclusive "2026-12-31"` on the three dates |
+| claim_before_issue, minor_policyholder | SPARQL rules |
+| beneficiary_name_mismatch, beneficiary_is_insured | SPARQL rules (Warning) |
+| header, whitespace, decimal_precision | **source contract only** (CSV lexical rules) |
+| duplicate_key | **by construction**: one IRI per business key |
+
+On the real data both layers report the same thing: no errors, and the two
+`beneficiary_is_insured` warnings (BEN00490, BEN00510).
+
+## 8. Coming next (M4c)
+
+Human-readable (Markdown) and machine-readable (JSON) validation reports, the CLI writing them,
+and the first GPT sync entry.

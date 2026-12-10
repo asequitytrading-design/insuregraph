@@ -22,7 +22,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 1b | Config, logging, CLI | ✅ Done | PR #5 |
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
 | 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
-| 4 | SHACL validation — *start GPT sync* | 🚧 M4a Policy shape done; M4b other shapes + reports next | `docs/SHACL_VALIDATION.md` |
+| 4 | SHACL validation — *start GPT sync* | 🚧 M4a Policy shape (PR #9), M4b entity + SPARQL rules done; M4c reports + GPT sync next | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ⬜ | — |
 | 6 | Structured graph query pack | ⬜ | — |
 | 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
@@ -255,6 +255,32 @@ first GPT sync entry.
 
 **Next:** M4b — Customer, Claim, Beneficiary shapes; SPARQL constraints (age ≥ 18, claim
 after issue, payment/status, allocation = 100); MD/JSON reports; first GPT sync.
+
+### 2026-12-10 — Session 2f: Milestone 4b SHACL entity shapes and cross-entity rules
+
+**Built**
+- Product, Customer, Claim, Beneficiary shapes; `sh:xone` payment rule; 5 SHACL-SPARQL rules.
+- Fixtures regenerated with complete supporting records; `entities_invalid.ttl`.
+- `PreparedQueryGraph` in the validator; parity table with the quality gate.
+
+**Findings**
+- Real data conforms; SHACL and the quality gate report the same two warnings (BEN00490,
+  BEN00510): the two validation layers agree.
+- pySHACL re-parses SPARQL text per focus node: 14.8 s → 0.97 s by caching prepared queries.
+- rdflib quirk: bare `FILTER(false)` does not filter.
+- All 5 rule mutations caught; `sh:xone` vs `sh:or` is equivalent here (mutually exclusive
+  shapes), detected only by the component name.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Property pair constraints | `sh:lessThanOrEquals` compares two values of the same node |
+| Logical constraints | `sh:xone`/`sh:or` combine shapes; results point at the node, not a path |
+| SHACL-SPARQL | For rules across nodes or aggregates; `$this`, `?path`, `?value`, `{?var}` messages |
+| Boundary fixtures | A rule must be shown to fire AND to stay silent at the edge |
+| Layer parity | Each rule lives in the right layer; the overlap is deliberate and tested |
+
+**Next:** M4c — Markdown + JSON validation reports, CLI writes them; first GPT sync entry.
 
 ## GPT sync template (from Milestone 4 onward)
 

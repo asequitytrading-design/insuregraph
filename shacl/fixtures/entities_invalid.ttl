@@ -1,0 +1,458 @@
+# Deliberately non-conforming customers, claims and designations, and the cross-entity rules
+# (SHACL-SPARQL). One defect per record; boundary cases that must NOT fire are marked.
+# Expected results: tests/test_shacl.py.
+
+@prefix ig: <https://example.org/insuregraph/ontology#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix customer: <https://example.org/insuregraph/data/customer/> .
+@prefix product: <https://example.org/insuregraph/data/product/> .
+@prefix policy: <https://example.org/insuregraph/data/policy/> .
+@prefix claim: <https://example.org/insuregraph/data/claim/> .
+@prefix beneficiary: <https://example.org/insuregraph/data/beneficiary/> .
+
+# ---- Supporting records (complete and valid) ----
+
+product:PR_FIXTURE a ig:InsuranceProduct, ig:LifeInsuranceProduct ;
+    ig:productId "PR_FIXTURE" ;
+    rdfs:label "Fixture Term Life" ;
+    rdfs:comment "A product used only in SHACL fixtures." .
+
+# policyholder
+customer:CUST9001 a ig:Customer ;
+    ig:customerId "CUST9001" ;
+    ig:firstName "Ravi" ;
+    ig:lastName "Kumar" ;
+    ig:dateOfBirth "1980-01-15"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# insured
+customer:CUST9002 a ig:Customer ;
+    ig:customerId "CUST9002" ;
+    ig:firstName "Meera" ;
+    ig:lastName "Kumar" ;
+    ig:dateOfBirth "1985-03-10"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# beneficiary person (a minor: allowed)
+customer:CUST9003 a ig:Customer ;
+    ig:customerId "CUST9003" ;
+    ig:firstName "Asha" ;
+    ig:lastName "Rao" ;
+    ig:dateOfBirth "2010-07-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# ---- Product ----
+
+# productId has the wrong shape (sh:pattern)
+product:PR_BAD a ig:InsuranceProduct, ig:LifeInsuranceProduct ;
+    ig:productId "pr-bad" ;
+    rdfs:label "Fixture Term Life" ;
+    rdfs:comment "A product used only in SHACL fixtures." .
+
+# ---- Customers: one defect each ----
+
+# no dateOfBirth (sh:minCount)
+customer:CUST9101 a ig:Customer ;
+    ig:customerId "CUST9101" ;
+    ig:firstName "Kiran" ;
+    ig:lastName "Shah" ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# customerId has the wrong shape (sh:pattern)
+customer:CUST9102 a ig:Customer ;
+    ig:customerId "C9102" ;
+    ig:firstName "Kiran" ;
+    ig:lastName "Shah" ;
+    ig:dateOfBirth "1990-01-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# income with decimals is not an xsd:integer (sh:datatype)
+customer:CUST9103 a ig:Customer ;
+    ig:customerId "CUST9103" ;
+    ig:firstName "Kiran" ;
+    ig:lastName "Shah" ;
+    ig:dateOfBirth "1990-01-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000.50 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# "yes" is a string, not an xsd:boolean (sh:datatype)
+customer:CUST9104 a ig:Customer ;
+    ig:customerId "CUST9104" ;
+    ig:firstName "Kiran" ;
+    ig:lastName "Shah" ;
+    ig:dateOfBirth "1990-01-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing "yes" .
+
+# empty first name (sh:minLength)
+customer:CUST9105 a ig:Customer ;
+    ig:customerId "CUST9105" ;
+    ig:firstName "" ;
+    ig:lastName "Shah" ;
+    ig:dateOfBirth "1990-01-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# ---- Claims: one defect each, all under the valid policy POL91001 ----
+
+# a valid policy for the claims below
+policy:POL91001 a ig:Policy ;
+    ig:policyId "POL91001" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+beneficiary:BEN91000 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91000" ;
+    ig:beneficiaryOf policy:POL91001 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+# submitted before the policy was issued (SPARQL ClaimAfterIssueRule)
+claim:CLM91001 a ig:Claim ;
+    ig:claimId "CLM91001" ;
+    ig:madeUnder policy:POL91001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "SUBMITTED" ;
+    ig:submittedDate "2020-01-01"^^xsd:date ;
+    ig:requestedAmount 50000.00 ;
+    ig:paidAmount 0.00 ;
+    ig:currency "INR" .
+
+# APPROVED but paid (sh:xone, ADR-0001 §2)
+claim:CLM91002 a ig:Claim ;
+    ig:claimId "CLM91002" ;
+    ig:madeUnder policy:POL91001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "APPROVED" ;
+    ig:submittedDate "2023-02-10"^^xsd:date ;
+    ig:requestedAmount 50000.00 ;
+    ig:paidAmount 5000.00 ;
+    ig:currency "INR" .
+
+# PAID with nothing paid (sh:xone)
+claim:CLM91003 a ig:Claim ;
+    ig:claimId "CLM91003" ;
+    ig:madeUnder policy:POL91001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "PAID" ;
+    ig:submittedDate "2023-02-10"^^xsd:date ;
+    ig:requestedAmount 50000.00 ;
+    ig:paidAmount 0.00 ;
+    ig:currency "INR" .
+
+# paid more than requested (sh:lessThanOrEquals)
+claim:CLM91004 a ig:Claim ;
+    ig:claimId "CLM91004" ;
+    ig:madeUnder policy:POL91001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "PAID" ;
+    ig:submittedDate "2023-02-10"^^xsd:date ;
+    ig:requestedAmount 50000.00 ;
+    ig:paidAmount 60000.00 ;
+    ig:currency "INR" .
+
+# made under a customer, not a policy (sh:class)
+claim:CLM91005 a ig:Claim ;
+    ig:claimId "CLM91005" ;
+    ig:madeUnder customer:CUST9001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "SUBMITTED" ;
+    ig:submittedDate "2023-02-10"^^xsd:date ;
+    ig:requestedAmount 50000.00 ;
+    ig:paidAmount 0.00 ;
+    ig:currency "INR" .
+
+# claim type outside the vocabulary (sh:in)
+claim:CLM91006 a ig:Claim ;
+    ig:claimId "CLM91006" ;
+    ig:madeUnder policy:POL91001 ;
+    ig:claimType "THEFT" ;
+    ig:claimStatus "SUBMITTED" ;
+    ig:submittedDate "2023-02-10"^^xsd:date ;
+    ig:requestedAmount 50000.00 ;
+    ig:paidAmount 0.00 ;
+    ig:currency "INR" .
+
+# ---- Policyholder age: violations AND the boundaries that must stay silent ----
+
+# turns 18 on 2026-06-15
+customer:CUST9106 a ig:Customer ;
+    ig:customerId "CUST9106" ;
+    ig:firstName "Dev" ;
+    ig:lastName "Patel" ;
+    ig:dateOfBirth "2008-06-15"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# 29 Feb birthday: 18 is reached on 2022-03-01 (ADR-0001 §3)
+customer:CUST9107 a ig:Customer ;
+    ig:customerId "CUST9107" ;
+    ig:firstName "Leap" ;
+    ig:lastName "Year" ;
+    ig:dateOfBirth "2004-02-29"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# owner is 17 — one day short (SPARQL PolicyholderAdultRule)
+policy:POL91002 a ig:Policy ;
+    ig:policyId "POL91002" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2026-06-14"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9106 ;
+    ig:covers customer:CUST9002 .
+
+# owner turns 18 that day — must NOT be reported
+policy:POL91003 a ig:Policy ;
+    ig:policyId "POL91003" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2026-06-15"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9106 ;
+    ig:covers customer:CUST9002 .
+
+# owner is 17 — birthday not reached in a non-leap year
+policy:POL91004 a ig:Policy ;
+    ig:policyId "POL91004" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2022-02-28"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9107 ;
+    ig:covers customer:CUST9002 .
+
+# owner is 18 — must NOT be reported
+policy:POL91005 a ig:Policy ;
+    ig:policyId "POL91005" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2022-03-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9107 ;
+    ig:covers customer:CUST9002 .
+
+beneficiary:BEN91102 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91102" ;
+    ig:beneficiaryOf policy:POL91002 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN91103 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91103" ;
+    ig:beneficiaryOf policy:POL91003 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN91104 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91104" ;
+    ig:beneficiaryOf policy:POL91004 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN91105 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91105" ;
+    ig:beneficiaryOf policy:POL91005 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+# ---- Allocation total ----
+
+# designations sum to 90 (SPARQL AllocationTotalRule)
+policy:POL91006 a ig:Policy ;
+    ig:policyId "POL91006" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+beneficiary:BEN91106 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91106" ;
+    ig:beneficiaryOf policy:POL91006 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 60.00 .
+
+beneficiary:BEN91107 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91107" ;
+    ig:beneficiaryOf policy:POL91006 ;
+    ig:designatedPerson customer:CUST9001 ;
+    ig:beneficiaryName "Ravi Kumar" ;
+    ig:relationshipToInsured "Spouse" ;
+    ig:allocationPct 30.00 .
+
+# ---- Designations: one defect each, each on its own policy ----
+
+policy:POL91007 a ig:Policy ;
+    ig:policyId "POL91007" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+# name differs from the customer's (Warning, BeneficiaryNameRule)
+beneficiary:BEN91002 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91002" ;
+    ig:beneficiaryOf policy:POL91007 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Someone Else" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+policy:POL91008 a ig:Policy ;
+    ig:policyId "POL91008" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+# the insured is also the beneficiary (Warning, BeneficiaryIsInsuredRule)
+beneficiary:BEN91003 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91003" ;
+    ig:beneficiaryOf policy:POL91008 ;
+    ig:designatedPerson customer:CUST9002 ;
+    ig:beneficiaryName "Meera Kumar" ;
+    ig:relationshipToInsured "Spouse" ;
+    ig:allocationPct 100.00 .
+
+policy:POL91009 a ig:Policy ;
+    ig:policyId "POL91009" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+beneficiary:BEN91004 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91004" ;
+    ig:beneficiaryOf policy:POL91009 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+# 0% allocation (sh:minExclusive); the policy total is still 100
+beneficiary:BEN91001 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91001" ;
+    ig:beneficiaryOf policy:POL91009 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 0.00 .
+
+policy:POL91010 a ig:Policy ;
+    ig:policyId "POL91010" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+# relationship outside the vocabulary (sh:in)
+beneficiary:BEN91005 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN91005" ;
+    ig:beneficiaryOf policy:POL91010 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Cousin" ;
+    ig:allocationPct 100.00 .
