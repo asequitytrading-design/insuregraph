@@ -7,6 +7,7 @@ Commands:
     insuregraph ontology inventory   Write reports/ontology_inventory.md from the OWL file.
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
+    insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
 
 Exit codes:
     0  success / data passed
@@ -22,6 +23,8 @@ import sys
 from datetime import date
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+
+from rdflib import OWL, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
@@ -42,6 +45,8 @@ from insuregraph.ontology.release import (
     canonical_turtle,
     write_release,
 )
+from insuregraph.rdf.builder import BuildInfo, RdfBuildError, build_graph
+from insuregraph.rdf.report import render_report, serialize
 
 EXIT_OK, EXIT_DATA_INVALID, EXIT_USAGE = 0, 1, 2
 MAX_LISTED = 10
@@ -169,6 +174,39 @@ def cmd_ontology_release(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_rdf_build(args: argparse.Namespace, settings: Settings) -> int:
+    data_dir = args.data_dir or settings.data_dir
+    gate = run_quality_gate(data_dir, args.as_of)
+    if not gate.passed or gate.dataset is None:
+        print(f"Quality gate FAILED for {data_dir / 'raw'}; run `insuregraph validate`. Not built.")
+        return EXIT_DATA_INVALID
+
+    tbox = load_ontology(args.ontology)
+    inv = build_inventory(tbox)
+    info = BuildInfo(
+        dataset_version=str(profiling.load_profile(data_dir).get("version", "unknown")),
+        ontology_version=str(tbox.value(URIRef(inv.ontology_iri), OWL.versionInfo) or "unknown"),
+    )
+    try:
+        g = build_graph(gate.dataset, load_mapping(args.mapping), inv, info)
+    except RdfBuildError as exc:
+        print(f"RDF build failed: {exc}")
+        return EXIT_DATA_INVALID
+
+    turtle = serialize(g)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(turtle, encoding="utf-8")
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(
+        render_report(g, turtle, info.dataset_version, info.ontology_version), encoding="utf-8"
+    )
+    print(
+        f"Built {len(g)} triples (dataset {info.dataset_version}, ontology {info.ontology_version})"
+    )
+    print(f"Wrote {args.out} and {args.report}")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -225,6 +263,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("--out-dir", type=Path, default=Path("ontology"))
     p_rel.add_argument("--check", action="store_true", help="Only report whether files are current")
     p_rel.set_defaults(handler=cmd_ontology_release)
+
+    p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
+    rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
+    p_build = rdf_sub.add_parser("build", help="Gate the data, then build Turtle + report")
+    p_build.add_argument("--data-dir", type=Path, default=None)
+    p_build.add_argument("--as-of", type=date.fromisoformat, default=None)
+    p_build.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
+    p_build.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
+    p_build.add_argument("--out", type=Path, default=Path("build/rdf/insuregraph-data.ttl"))
+    p_build.add_argument("--report", type=Path, default=Path("reports/rdf_build_summary.md"))
+    p_build.set_defaults(handler=cmd_rdf_build)
     return parser
 
 
