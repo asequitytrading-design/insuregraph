@@ -22,7 +22,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 1b | Config, logging, CLI | ✅ Done | PR #5 |
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
 | 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
-| 4 | SHACL validation — *start GPT sync* | ⬜ | — |
+| 4 | SHACL validation — *start GPT sync* | 🚧 M4a Policy shape done; M4b other shapes + reports next | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ⬜ | — |
 | 6 | Structured graph query pack | ⬜ | — |
 | 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
@@ -227,6 +227,34 @@ synthetic-data plausibility issue to log.
 
 **Next:** M4 — SHACL: Policy shape first; conforming and non-conforming RDF fixtures;
 first GPT sync entry.
+
+### 2026-12-10 — Session 2e: Milestone 4a SHACL Policy shape
+
+**Built**
+- `shacl/insuregraph-shapes.ttl` (`igsh:PolicyShape`), valid/invalid fixtures,
+  `insuregraph.validation.shacl`, CLI `insuregraph rdf validate`, `docs/SHACL_VALIDATION.md`.
+
+**Findings**
+- The full 15,688-triple data graph conforms (0.3 s). The invalid fixture gives exactly the
+  11 predicted results (10 Violations, 1 Warning).
+- A plain-string date fails both `sh:datatype` and `sh:maxInclusive`: an incomparable value
+  is reported, not skipped.
+- pySHACL by default reports `conforms = false` for Warnings; we set `allow_warnings=True`.
+- A typo in `sh:path` is the most dangerous shape bug: it is caught by checking every shape
+  term against the ontology inventory.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Closed vs open world | SHACL reports a missing `policyId`; OWL stays silent |
+| Validation vs inference | `sh:class` rejects a product as owner; OWL's range axiom re-types the product instead |
+| Focus node / path / component | The three coordinates of every validation result |
+| Severity | Violation fails conformance; Warning and Info only inform (with `allow_warnings`) |
+| Inverse path | `[ sh:inversePath ig:beneficiaryOf ]` checks incoming edges without a reasoner |
+| meta-SHACL | Shapes are data too, and can be validated |
+
+**Next:** M4b — Customer, Claim, Beneficiary shapes; SPARQL constraints (age ≥ 18, claim
+after issue, payment/status, allocation = 100); MD/JSON reports; first GPT sync.
 
 ## GPT sync template (from Milestone 4 onward)
 
