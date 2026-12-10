@@ -21,7 +21,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 1a | Typed domain models and CSV readers | ✅ Done | PR #3 |
 | 1b | Config, logging, CLI | ✅ Done | PR #5 |
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
-| 3 | RDF graph construction | 🚧 M3a ontology 1.1.0 done (PR #7); M3b RDF builder next | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
+| 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
 | 4 | SHACL validation — *start GPT sync* | ⬜ | — |
 | 5 | Neo4j structured ingestion | ⬜ | — |
 | 6 | Structured graph query pack | ⬜ | — |
@@ -198,6 +198,35 @@ synthetic-data plausibility issue to log.
 **Learner check:** opened 1.1.0 in Protégé — HermiT reports consistent (2026-12-10).
 
 **Next:** M3b — RDF data graph builder from `source_to_ontology.csv` (D5 IRIs, typed literals).
+
+### 2026-12-10 — Session 2d: Milestone 3b RDF data graph
+
+**Built**
+- `insuregraph.rdf.builder` (mapping-driven ABox builder), `insuregraph.rdf.report`,
+  CLI `insuregraph rdf build`, `docs/RDF_MODEL.md`, `reports/rdf_build_summary.md`.
+
+**Findings**
+- 15,688 triples; the count is derivable by hand from rows × mapped columns (RDF_MODEL §6).
+- Same SHA-256 across separate processes, so the build is deterministic.
+- OWL-RL over ontology + data infers exactly the policyholders/insureds in `policies.csv`, and
+  no contradiction (`owl:Nothing` empty).
+- Mutation testing: `Literal(date, datatype=None)` still yields `xsd:date` (rdflib infers it), so
+  that mutation was ineffective. Emitting dates as plain strings broke 4 tests. Swapping
+  ownedBy/covers in the mapping is caught only by the reasoner test: the builder faithfully
+  follows a wrong mapping.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| TBox vs ABox | Terms (ontology) and facts (data) live in separate graphs, combined only when needed |
+| IRI design | Stable, opaque-enough IRIs per entity; keep the business ID as a literal too |
+| Typed literals | `xsd:date`, `xsd:decimal` (lexical form kept), plain strings = `xsd:string` in RDF 1.1 |
+| Asserted vs inferred | Store source facts; roles and inverse edges come from reasoning |
+| PROV-O | `prov:wasDerivedFrom` links each record to its source file and dataset version |
+| Deterministic serialisation | Sorted Turtle + no blank nodes/timestamps ⇒ byte-identical output |
+
+**Next:** M4 — SHACL: Policy shape first; conforming and non-conforming RDF fixtures;
+first GPT sync entry.
 
 ## GPT sync template (from Milestone 4 onward)
 

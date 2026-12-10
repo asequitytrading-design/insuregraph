@@ -6,7 +6,17 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 3a: ontology 1.1.0
+## Unreleased — Milestone 3b: RDF data graph
+- `insuregraph.rdf.builder.build_graph`: mapping-driven CSV → RDF from the validated `Dataset`;
+  IRIs `…/data/<type>/<id>`; typed literals checked against the mapping (no coercion); link
+  integrity; PROV-O source-file provenance; roles and inverse edges left to the reasoner.
+- `insuregraph rdf build`: runs the quality gate first; writes `build/rdf/insuregraph-data.ttl`
+  (git-ignored) and `reports/rdf_build_summary.md` (counts, SHA-256, sample traversal).
+- 15,688 triples; deterministic across processes. `docs/RDF_MODEL.md`.
+- Tests: 200 → 221 (datatypes, FK-to-edge equality, dangling refs, provenance, round trip,
+  OWL-RL role inference over the full graph).
+
+## Milestone 3a: ontology 1.1.0 (PR #7)
 - Ontology 1.0.0 archived in `ontology/archive/v1.0.0/`; 1.1.0 = 1.0.0 +
   `ontology/changes/v1.1.0-additions.ttl` (19 datatype properties + `designatedPerson`,
   `owl:versionInfo "1.1.0"`). No existing term changed; no new functional axioms; `currency`
