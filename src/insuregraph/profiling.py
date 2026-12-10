@@ -890,9 +890,29 @@ def render_markdown(summary: dict[str, object], examples_per_check: int = 5) -> 
     return "\n".join(lines).rstrip() + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Profile the InsureGraph synthetic CSVs.")
-    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+def write_reports(summary: dict[str, object], out_dir: Path) -> tuple[Path, Path]:
+    """Write the Markdown report and JSON summary. Returns (markdown_path, json_path)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / "dataset_quality_summary.json"
+    md_path = out_dir / "dataset_quality_report.md"
+    json_path.write_text(json.dumps(summary, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    md_path.write_text(render_markdown(summary), encoding="utf-8")
+    return md_path, json_path
+
+
+def print_summary(summary: dict[str, object]) -> int:
+    """Print finding counts to stdout. Returns the number of ERROR findings."""
+    fc = summary["finding_counts"]
+    assert isinstance(fc, dict)
+    print(f"Errors: {fc['ERROR']}  Warnings: {fc['WARNING']}")
+    for key, n in fc["by_check"].items():
+        print(f"  {key}: {n}")
+    return int(fc["ERROR"])
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """Options shared by ``python -m insuregraph.profiling`` and ``insuregraph profile``."""
+    parser.add_argument("--data-dir", type=Path, default=None, help="Default: data")
     parser.add_argument("--out-dir", type=Path, default=Path("reports"))
     parser.add_argument(
         "--as-of",
@@ -906,22 +926,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Exit with status 1 if any ERROR finding exists.",
     )
-    args = parser.parse_args(argv)
 
-    summary = build_summary(args.data_dir, args.as_of)
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    json_path = args.out_dir / "dataset_quality_summary.json"
-    md_path = args.out_dir / "dataset_quality_report.md"
-    json_path.write_text(json.dumps(summary, indent=2, sort_keys=False) + "\n", encoding="utf-8")
-    md_path.write_text(render_markdown(summary), encoding="utf-8")
 
-    fc = summary["finding_counts"]
-    assert isinstance(fc, dict)
+def run(args: argparse.Namespace, default_data_dir: Path = Path("data")) -> int:
+    summary = build_summary(args.data_dir or default_data_dir, args.as_of)
+    md_path, json_path = write_reports(summary, args.out_dir)
     print(f"Wrote {md_path} and {json_path}")
-    print(f"Errors: {fc['ERROR']}  Warnings: {fc['WARNING']}")
-    for key, n in fc["by_check"].items():
-        print(f"  {key}: {n}")
-    return 1 if args.fail_on_error and fc["ERROR"] else 0
+    errors = print_summary(summary)
+    return 1 if args.fail_on_error and errors else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Profile the InsureGraph synthetic CSVs.")
+    add_arguments(parser)
+    return run(parser.parse_args(argv))
 
 
 if __name__ == "__main__":

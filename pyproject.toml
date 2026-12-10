@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "insuregraph"
-version = "0.1.0"
+version = "0.3.0"
 description = "Guided insurance knowledge graph and GraphRAG learning project"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,6 +15,9 @@ dependencies = [
   "pyshacl>=0.25",
   "neo4j>=5.20"
 ]
+
+[project.scripts]
+insuregraph = "insuregraph.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5", "mypy>=1.10"]

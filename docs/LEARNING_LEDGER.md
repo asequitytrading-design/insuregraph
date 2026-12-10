@@ -18,9 +18,9 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | — | Lab 02 Part 1: ontology in Protégé, HermiT classification | ✅ Done (with GPT) | `ontology/insuregraph.owl`, `labs/lab02/` |
 | 0 | Repository and dataset reconnaissance | ✅ Done | PR #1, `reports/dataset_quality_report.md` |
 | 0b | Dataset v1.1.0 business-rule corrections | ✅ Done | PR #2, ADR-0001, `data/CORRECTIONS_v1.1.0.csv` |
-| 1a | Typed domain models and CSV readers | 🔍 In review | PR #3 |
-| 1b | Config, logging, CLI | ⏭ Next | — |
-| 2 | OWL ontology inspection and mapping | ⬜ | — |
+| 1a | Typed domain models and CSV readers | ✅ Done | PR #3 |
+| 1b | Config, logging, CLI | 🔍 In review | PR #5 |
+| 2 | OWL ontology inspection and mapping | ⏭ Next | — |
 | 3 | RDF graph construction | ⬜ | — |
 | 4 | SHACL validation — *start GPT sync* | ⬜ | — |
 | 5 | Neo4j structured ingestion | ⬜ | — |
@@ -90,6 +90,45 @@ skeleton. Ontology was not in the repo; it was in `~/Downloads/insuregraph_lab02
   `taxonomy.csv` (`class_name,parent_class`).
 
 **Next:** merge PRs #3 and #4 → M1b (config, logging, `insuregraph` CLI).
+
+### 2026-12-10 — Session 2 (Claude Code): M1b configuration, logging, CLI
+
+**Built**
+- `insuregraph.config` (typed settings, `Secret`, precedence env > .env > defaults),
+  `insuregraph.log` (stderr + secret redaction), `insuregraph.ingestion.gate` (one quality gate),
+  `insuregraph` CLI with `profile`, `validate`, `config show`. Version 0.3.0.
+- Milestone 1 acceptance met: editable install works, `insuregraph --help` works, 171 tests
+  pass, no credentials tracked (`.env` ignored).
+
+**Findings**
+- `python-dotenv` expands `$VAR` inside values by default — a password like `pa$$word` would
+  be silently altered. Disabled with `interpolate=False`, with a test.
+- The quality gate reproduces earlier results: v1.1.0 PASS; v1.0.0 FAIL (26 contract + 110
+  dataset-rule errors).
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| 12-factor config | Configuration lives in the environment; `.env` is a local convenience, real env wins |
+| No assumed infrastructure | Missing Neo4j settings are reported at point of use, not papered over with defaults |
+| Secret handling | Wrap secrets so `repr`/`str`/logs mask them; redact logs as a second layer |
+| stdout vs stderr | Command output on stdout (pipeable), diagnostics on stderr |
+| Exit codes as an interface | 0 / 1 (data invalid) / 2 (usage) lets scripts and CI act on results |
+| Orchestration vs rules | CLI only wires things together; rules live in models, readers, profiling and the gate |
+| Console scripts | `[project.scripts]` turns a function into an installed `insuregraph` command |
+
+**Decisions**
+- `argparse` (stdlib) instead of Click/Typer: three subcommands do not justify a dependency.
+- Neo4j URI schemes limited to `bolt`/`neo4j` (+s, +ssc); driver's preview `http(s)` excluded.
+- Known placeholder passwords (`change_me`, `password`, `neo4j`) are rejected by `require()`.
+
+**Open questions** (carried over)
+- BEN00490 / BEN00510 beneficiary-is-insured warnings; product/document effective dates (M7);
+  `labs/lab02` taxonomy column names.
+
+**Next:** merge PR #5 → **Milestone 2: OWL ontology inspection and mapping** (inspect classes,
+properties, domains/ranges, inverses, namespace; complete `docs/ONTOLOGY_MAPPING.md`; document
+concept gap list).
 
 ---
 
