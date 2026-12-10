@@ -1,96 +1,255 @@
-# Deliberately non-conforming policies: each one differs from the valid fixture in ONE way, so
-# every validation result has a single, known cause. Expected results are asserted in
-# tests/test_shacl.py (EXPECTED_INVALID).
+# Deliberately non-conforming policies: each differs from a valid policy in ONE way, so every
+# validation result has a single known cause. Expected results: tests/test_shacl.py.
 
 @prefix ig: <https://example.org/insuregraph/ontology#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix customer: <https://example.org/insuregraph/data/customer/> .
 @prefix product: <https://example.org/insuregraph/data/product/> .
 @prefix policy: <https://example.org/insuregraph/data/policy/> .
+@prefix claim: <https://example.org/insuregraph/data/claim/> .
 @prefix beneficiary: <https://example.org/insuregraph/data/beneficiary/> .
 
-product:PR_FIXTURE a ig:InsuranceProduct, ig:LifeInsuranceProduct .
-customer:CUST9001 a ig:Customer .
-customer:CUST9002 a ig:Customer .
+# ---- Supporting records (complete and valid) ----
+
+product:PR_FIXTURE a ig:InsuranceProduct, ig:LifeInsuranceProduct ;
+    ig:productId "PR_FIXTURE" ;
+    rdfs:label "Fixture Term Life" ;
+    rdfs:comment "A product used only in SHACL fixtures." .
+
+# policyholder
+customer:CUST9001 a ig:Customer ;
+    ig:customerId "CUST9001" ;
+    ig:firstName "Ravi" ;
+    ig:lastName "Kumar" ;
+    ig:dateOfBirth "1980-01-15"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# insured
+customer:CUST9002 a ig:Customer ;
+    ig:customerId "CUST9002" ;
+    ig:firstName "Meera" ;
+    ig:lastName "Kumar" ;
+    ig:dateOfBirth "1985-03-10"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# beneficiary person (a minor: allowed)
+customer:CUST9003 a ig:Customer ;
+    ig:customerId "CUST9003" ;
+    ig:firstName "Asha" ;
+    ig:lastName "Rao" ;
+    ig:dateOfBirth "2010-07-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# ---- Policies with exactly one defect each ----
 
 # 101 — policyId missing (sh:minCount). OWL would not complain: open world.
 policy:POL90101 a ig:Policy ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
 # 102 — policyId has the wrong shape (sh:pattern).
 policy:POL90102 a ig:Policy ;
     ig:policyId "POL1" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
 # 103 — two statuses (sh:maxCount).
 policy:POL90103 a ig:Policy ;
     ig:policyId "POL90103" ;
-    ig:policyStatus "ACTIVE", "LAPSED" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE", "LAPSED" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
 # 104 — status outside the vocabulary (sh:in).
 policy:POL90104 a ig:Policy ;
     ig:policyId "POL90104" ;
-    ig:policyStatus "PENDING" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "PENDING" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
-# 105 — issueDate is a plain string, not an xsd:date (sh:datatype; and the date comparison of
-# sh:maxInclusive cannot be evaluated on a string, which SHACL also reports).
+# 105 — issueDate is a plain string (sh:datatype); a string cannot be compared with a date, so sh:maxInclusive reports it too.
 policy:POL90105 a ig:Policy ;
     ig:policyId "POL90105" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01" ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01" ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
 # 106 — issued after the snapshot date (sh:maxInclusive).
 policy:POL90106 a ig:Policy ;
     ig:policyId "POL90106" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2027-03-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2027-03-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
 # 107 — negative face amount (sh:minInclusive).
 policy:POL90107 a ig:Policy ;
     ig:policyId "POL90107" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount -1.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount -1.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
-# 108 — face amount written as 1.0e6: in Turtle that is an xsd:double, not money (sh:datatype).
+# 108 — face amount 1.0e6 is an xsd:double in Turtle, not money (sh:datatype).
 policy:POL90108 a ig:Policy ;
     ig:policyId "POL90108" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1.0e6 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1.0e6 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
-# 109 — owner is a product, not a customer (sh:class). With OWL inference, the range of
-# ig:ownedBy would instead *conclude* the product is a Policyholder — no error at all.
+# 109 — owner is a product (sh:class). OWL's range axiom would instead conclude the product is a Policyholder.
 policy:POL90109 a ig:Policy ;
     ig:policyId "POL90109" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy product:PR_FIXTURE ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy product:PR_FIXTURE ;
+    ig:covers customer:CUST9002 .
 
-# 110 — no beneficiary designation (sh:Warning only; the graph can still conform).
+# 110 — no beneficiary designation (sh:Warning only).
 policy:POL90110 a ig:Policy ;
     ig:policyId "POL90110" ;
-    ig:policyStatus "ACTIVE" ; ig:issueDate "2021-05-01"^^xsd:date ;
-    ig:faceAmount 1000000.00 ; ig:annualPremium 12500.50 ; ig:currency "INR" ;
-    ig:issuedAs product:PR_FIXTURE ; ig:ownedBy customer:CUST9001 ; ig:covers customer:CUST9002 .
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
 
-# Designations for 101–109 so that only 110 lacks one.
-beneficiary:BEN90101 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90101 .
-beneficiary:BEN90102 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90102 .
-beneficiary:BEN90103 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90103 .
-beneficiary:BEN90104 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90104 .
-beneficiary:BEN90105 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90105 .
-beneficiary:BEN90106 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90106 .
-beneficiary:BEN90107 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90107 .
-beneficiary:BEN90108 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90108 .
-beneficiary:BEN90109 a ig:Beneficiary ; ig:beneficiaryOf policy:POL90109 .
+# ---- One complete designation (100%) for every policy except 110 ----
+
+beneficiary:BEN90101 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90101" ;
+    ig:beneficiaryOf policy:POL90101 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90102 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90102" ;
+    ig:beneficiaryOf policy:POL90102 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90103 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90103" ;
+    ig:beneficiaryOf policy:POL90103 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90104 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90104" ;
+    ig:beneficiaryOf policy:POL90104 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90105 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90105" ;
+    ig:beneficiaryOf policy:POL90105 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90106 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90106" ;
+    ig:beneficiaryOf policy:POL90106 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90107 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90107" ;
+    ig:beneficiaryOf policy:POL90107 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90108 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90108" ;
+    ig:beneficiaryOf policy:POL90108 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .
+
+beneficiary:BEN90109 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90109" ;
+    ig:beneficiaryOf policy:POL90109 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 100.00 .

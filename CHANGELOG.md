@@ -6,7 +6,19 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 4a: SHACL Policy shape
+## Unreleased — Milestone 4b: SHACL entity shapes and cross-entity rules
+- Shapes for Product, Customer, Claim and Beneficiary; `sh:lessThanOrEquals` (paid ≤ requested),
+  `sh:xone` payment rule (ADR-0001 §2).
+- SHACL-SPARQL rules: policyholder ≥ 18 at issue (completed years, 29 Feb), claim not before
+  issue, allocations sum to 100; Warnings for beneficiary name mismatch and beneficiary = insured.
+- Fixtures: `valid.ttl` (replaces `policy_valid.ttl`), `policy_invalid.ttl` with complete
+  supporting records, `entities_invalid.ttl` (19 expected results + 2 silent boundaries).
+- `PreparedQueryGraph`: parse each SPARQL constraint once — full-graph validation 14.8 s → 1 s.
+- Real data: conforms; the only results are the 2 `beneficiary_is_insured` Warnings, matching
+  the quality gate. Parity of every profiling check documented and tested.
+- Tests: 234 → 239.
+
+## Milestone 4a: SHACL Policy shape (PR #9)
 - `shacl/insuregraph-shapes.ttl`: `igsh:PolicyShape` with named property shapes (cardinality,
   datatype, pattern, `sh:in`, ranges, `sh:class`, inverse path with `sh:Warning`).
 - `shacl/fixtures/`: valid policy and 10 invalid policies, one defect each.

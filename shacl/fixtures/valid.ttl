@@ -1,0 +1,110 @@
+# One complete, conforming example of every entity, linked together. Expected: conforms,
+# no results at all. Hand-checked values; IDs in the 9xxxx range never collide with real data.
+
+@prefix ig: <https://example.org/insuregraph/ontology#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix customer: <https://example.org/insuregraph/data/customer/> .
+@prefix product: <https://example.org/insuregraph/data/product/> .
+@prefix policy: <https://example.org/insuregraph/data/policy/> .
+@prefix claim: <https://example.org/insuregraph/data/claim/> .
+@prefix beneficiary: <https://example.org/insuregraph/data/beneficiary/> .
+
+# ---- Supporting records (complete and valid) ----
+
+product:PR_FIXTURE a ig:InsuranceProduct, ig:LifeInsuranceProduct ;
+    ig:productId "PR_FIXTURE" ;
+    rdfs:label "Fixture Term Life" ;
+    rdfs:comment "A product used only in SHACL fixtures." .
+
+# policyholder
+customer:CUST9001 a ig:Customer ;
+    ig:customerId "CUST9001" ;
+    ig:firstName "Ravi" ;
+    ig:lastName "Kumar" ;
+    ig:dateOfBirth "1980-01-15"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# insured
+customer:CUST9002 a ig:Customer ;
+    ig:customerId "CUST9002" ;
+    ig:firstName "Meera" ;
+    ig:lastName "Kumar" ;
+    ig:dateOfBirth "1985-03-10"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# beneficiary person (a minor: allowed)
+customer:CUST9003 a ig:Customer ;
+    ig:customerId "CUST9003" ;
+    ig:firstName "Asha" ;
+    ig:lastName "Rao" ;
+    ig:dateOfBirth "2010-07-01"^^xsd:date ;
+    ig:city "Pune" ;
+    ig:state "Maharashtra" ;
+    ig:country "India" ;
+    ig:occupation "Engineer" ;
+    ig:annualIncome 1200000 ;
+    ig:customerStatus "ACTIVE" ;
+    ig:consentMarketing false .
+
+# ---- Policy with two designations (60 + 40 = 100) and two claims ----
+
+policy:POL90001 a ig:Policy ;
+    ig:policyId "POL90001" ;
+    ig:policyStatus "ACTIVE" ;
+    ig:issueDate "2021-05-01"^^xsd:date ;
+    ig:faceAmount 1000000.00 ;
+    ig:annualPremium 12500.50 ;
+    ig:currency "INR" ;
+    ig:issuedAs product:PR_FIXTURE ;
+    ig:ownedBy customer:CUST9001 ;
+    ig:covers customer:CUST9002 .
+
+beneficiary:BEN90001 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90001" ;
+    ig:beneficiaryOf policy:POL90001 ;
+    ig:designatedPerson customer:CUST9003 ;
+    ig:beneficiaryName "Asha Rao" ;
+    ig:relationshipToInsured "Child" ;
+    ig:allocationPct 60.00 .
+
+# the policyholder may also be a beneficiary
+beneficiary:BEN90002 a ig:Beneficiary ;
+    ig:beneficiaryId "BEN90002" ;
+    ig:beneficiaryOf policy:POL90001 ;
+    ig:designatedPerson customer:CUST9001 ;
+    ig:beneficiaryName "Ravi Kumar" ;
+    ig:relationshipToInsured "Spouse" ;
+    ig:allocationPct 40.00 .
+
+claim:CLM90001 a ig:Claim ;
+    ig:claimId "CLM90001" ;
+    ig:madeUnder policy:POL90001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "PAID" ;
+    ig:submittedDate "2023-02-10"^^xsd:date ;
+    ig:requestedAmount 250000.00 ;
+    ig:paidAmount 250000.00 ;
+    ig:currency "INR" .
+
+claim:CLM90002 a ig:Claim ;
+    ig:claimId "CLM90002" ;
+    ig:madeUnder policy:POL90001 ;
+    ig:claimType "DEATH" ;
+    ig:claimStatus "SUBMITTED" ;
+    ig:submittedDate "2024-01-05"^^xsd:date ;
+    ig:requestedAmount 10000.00 ;
+    ig:paidAmount 0.00 ;
+    ig:currency "INR" .

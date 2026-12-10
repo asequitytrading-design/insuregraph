@@ -14,9 +14,15 @@
 
 @prefix ig: <https://example.org/insuregraph/ontology#> .
 @prefix igsh: <https://example.org/insuregraph/shapes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Prefixes available inside SPARQL-based constraints (sh:prefixes igsh:).
+igsh: a owl:Ontology ;
+    rdfs:comment "InsureGraph SHACL shapes" ;
+    sh:declare [ sh:prefix "ig" ; sh:namespace "https://example.org/insuregraph/ontology#"^^xsd:anyURI ] .
 
 # ---- Policy -------------------------------------------------------------------------------------
 
@@ -110,3 +116,305 @@ igsh:Policy-beneficiary a sh:PropertyShape ;
     sh:minCount 1 ;
     sh:severity sh:Warning ;
     sh:message "Policy has no beneficiary designation (a WARNING in the profiling rules too)." .
+
+# ---- Product ---------------------------------------------------------------------------------------
+
+igsh:ProductShape a sh:NodeShape ;
+    sh:targetClass ig:InsuranceProduct ;
+    sh:property igsh:Product-productId , igsh:Product-label , igsh:Product-comment .
+
+igsh:Product-productId a sh:PropertyShape ;
+    sh:path ig:productId ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ; sh:pattern "^PR_[A-Z0-9_]+$" ;
+    sh:message "A product needs exactly one string productId of the form PR_ followed by A-Z, 0-9 or _." .
+
+igsh:Product-label a sh:PropertyShape ;
+    sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A product needs exactly one non-empty rdfs:label (product_name)." .
+
+igsh:Product-comment a sh:PropertyShape ;
+    sh:path rdfs:comment ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A product needs exactly one non-empty rdfs:comment (description)." .
+
+# ---- Customer -------------------------------------------------------------------------------------
+
+igsh:CustomerShape a sh:NodeShape ;
+    sh:targetClass ig:Customer ;
+    sh:property
+        igsh:Customer-customerId ,
+        igsh:Customer-firstName ,
+        igsh:Customer-lastName ,
+        igsh:Customer-dateOfBirth ,
+        igsh:Customer-city ,
+        igsh:Customer-state ,
+        igsh:Customer-country ,
+        igsh:Customer-occupation ,
+        igsh:Customer-annualIncome ,
+        igsh:Customer-customerStatus ,
+        igsh:Customer-consentMarketing .
+
+igsh:Customer-customerId a sh:PropertyShape ;
+    sh:path ig:customerId ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ; sh:pattern "^CUST[0-9]{4}$" ;
+    sh:message "A customer needs exactly one string customerId of the form CUST followed by 4 digits." .
+
+igsh:Customer-firstName a sh:PropertyShape ;
+    sh:path ig:firstName ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A customer needs exactly one non-empty firstName." .
+
+igsh:Customer-lastName a sh:PropertyShape ;
+    sh:path ig:lastName ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A customer needs exactly one non-empty lastName." .
+
+igsh:Customer-dateOfBirth a sh:PropertyShape ;
+    sh:path ig:dateOfBirth ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:date ; sh:maxInclusive "2026-12-31"^^xsd:date ;
+    sh:message "A customer needs exactly one xsd:date dateOfBirth, not after the 2026-12-31 snapshot." .
+
+igsh:Customer-city a sh:PropertyShape ;
+    sh:path ig:city ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A customer needs exactly one non-empty city." .
+
+igsh:Customer-state a sh:PropertyShape ;
+    sh:path ig:state ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A customer needs exactly one non-empty state." .
+
+igsh:Customer-country a sh:PropertyShape ;
+    sh:path ig:country ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A customer needs exactly one non-empty country." .
+
+igsh:Customer-occupation a sh:PropertyShape ;
+    sh:path ig:occupation ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A customer needs exactly one non-empty occupation." .
+
+igsh:Customer-annualIncome a sh:PropertyShape ;
+    sh:path ig:annualIncome ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:integer ; sh:minInclusive 0 ;
+    sh:message "A customer needs exactly one non-negative xsd:integer annualIncome." .
+
+igsh:Customer-customerStatus a sh:PropertyShape ;
+    sh:path ig:customerStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( "ACTIVE" "INACTIVE" ) ;
+    sh:message "A customer needs exactly one customerStatus: ACTIVE or INACTIVE." .
+
+igsh:Customer-consentMarketing a sh:PropertyShape ;
+    sh:path ig:consentMarketing ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ;
+    sh:message "A customer needs exactly one xsd:boolean consentMarketing." .
+
+# ---- Claim ----------------------------------------------------------------------------------------
+
+igsh:ClaimShape a sh:NodeShape ;
+    sh:targetClass ig:Claim ;
+    sh:property
+        igsh:Claim-claimId ,
+        igsh:Claim-madeUnder ,
+        igsh:Claim-claimType ,
+        igsh:Claim-claimStatus ,
+        igsh:Claim-submittedDate ,
+        igsh:Claim-requestedAmount ,
+        igsh:Claim-paidAmount ,
+        igsh:Claim-currency .
+
+igsh:Claim-claimId a sh:PropertyShape ;
+    sh:path ig:claimId ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ; sh:pattern "^CLM[0-9]{5}$" ;
+    sh:message "A claim needs exactly one string claimId of the form CLM followed by 5 digits." .
+
+igsh:Claim-madeUnder a sh:PropertyShape ;
+    sh:path ig:madeUnder ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ig:Policy ;
+    sh:message "A claim is made under exactly one ig:Policy." .
+
+igsh:Claim-claimType a sh:PropertyShape ;
+    sh:path ig:claimType ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( "ACCIDENTAL" "CRITICAL_ILLNESS" "DEATH" "DISABILITY" ) ;
+    sh:message "A claim needs exactly one claimType from the controlled vocabulary." .
+
+igsh:Claim-claimStatus a sh:PropertyShape ;
+    sh:path ig:claimStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( "SUBMITTED" "UNDER_REVIEW" "APPROVED" "REJECTED" "PAID" ) ;
+    sh:message "A claim needs exactly one claimStatus from the ADR-0001 lifecycle." .
+
+igsh:Claim-submittedDate a sh:PropertyShape ;
+    sh:path ig:submittedDate ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:date ; sh:maxInclusive "2026-12-31"^^xsd:date ;
+    sh:message "A claim needs exactly one xsd:date submittedDate, not after the 2026-12-31 snapshot." .
+
+igsh:Claim-requestedAmount a sh:PropertyShape ;
+    sh:path ig:requestedAmount ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:decimal ; sh:minInclusive 0 ;
+    sh:message "A claim needs exactly one non-negative xsd:decimal requestedAmount." .
+
+# sh:lessThanOrEquals compares two properties of the SAME focus node: a core property-pair rule.
+igsh:Claim-paidAmount a sh:PropertyShape ;
+    sh:path ig:paidAmount ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:decimal ; sh:minInclusive 0 ;
+    sh:lessThanOrEquals ig:requestedAmount ;
+    sh:message "A claim needs exactly one non-negative xsd:decimal paidAmount, not above requestedAmount." .
+
+igsh:Claim-currency a sh:PropertyShape ;
+    sh:path ig:currency ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "INR" ) ;
+    sh:message "A claim needs exactly one currency; dataset 1.1.0 is INR only." .
+
+# ADR-0001 §2 as a logical constraint: a claim must match exactly one of two node shapes.
+igsh:ClaimPaymentRule a sh:NodeShape ;
+    sh:targetClass ig:Claim ;
+    sh:xone ( igsh:PaidClaim igsh:UnpaidClaim ) ;
+    sh:message "ADR-0001: only a PAID claim carries a payment (paidAmount > 0); every other status has paidAmount 0." .
+
+igsh:PaidClaim a sh:NodeShape ;
+    sh:property igsh:PaidClaim-status , igsh:PaidClaim-amount .
+igsh:PaidClaim-status a sh:PropertyShape ;
+    sh:path ig:claimStatus ; sh:hasValue "PAID" ;
+    sh:message "Status is PAID." .
+igsh:PaidClaim-amount a sh:PropertyShape ;
+    sh:path ig:paidAmount ; sh:minExclusive 0 ;
+    sh:message "Paid amount is greater than 0." .
+
+igsh:UnpaidClaim a sh:NodeShape ;
+    sh:property igsh:UnpaidClaim-status , igsh:UnpaidClaim-amount .
+igsh:UnpaidClaim-status a sh:PropertyShape ;
+    sh:path ig:claimStatus ; sh:in ( "SUBMITTED" "UNDER_REVIEW" "APPROVED" "REJECTED" ) ;
+    sh:message "Status is not PAID." .
+igsh:UnpaidClaim-amount a sh:PropertyShape ;
+    sh:path ig:paidAmount ; sh:maxInclusive 0 ;
+    sh:message "Paid amount is 0." .
+
+# ---- Beneficiary (a designation record, D2) ---------------------------------------------------------
+
+igsh:BeneficiaryShape a sh:NodeShape ;
+    sh:targetClass ig:Beneficiary ;
+    sh:property
+        igsh:Beneficiary-beneficiaryId ,
+        igsh:Beneficiary-beneficiaryOf ,
+        igsh:Beneficiary-designatedPerson ,
+        igsh:Beneficiary-beneficiaryName ,
+        igsh:Beneficiary-relationshipToInsured ,
+        igsh:Beneficiary-allocationPct .
+
+igsh:Beneficiary-beneficiaryId a sh:PropertyShape ;
+    sh:path ig:beneficiaryId ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ; sh:pattern "^BEN[0-9]{5}$" ;
+    sh:message "A designation needs exactly one string beneficiaryId of the form BEN followed by 5 digits." .
+
+igsh:Beneficiary-beneficiaryOf a sh:PropertyShape ;
+    sh:path ig:beneficiaryOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ig:Policy ;
+    sh:message "A designation belongs to exactly one ig:Policy." .
+
+igsh:Beneficiary-designatedPerson a sh:PropertyShape ;
+    sh:path ig:designatedPerson ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ig:Customer ;
+    sh:message "A designation names exactly one ig:Customer." .
+
+igsh:Beneficiary-beneficiaryName a sh:PropertyShape ;
+    sh:path ig:beneficiaryName ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+    sh:message "A designation needs exactly one non-empty beneficiaryName." .
+
+igsh:Beneficiary-relationshipToInsured a sh:PropertyShape ;
+    sh:path ig:relationshipToInsured ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( "Spouse" "Child" "Parent" "Sibling" "Other" ) ;
+    sh:message "A designation needs exactly one relationshipToInsured from the controlled vocabulary." .
+
+igsh:Beneficiary-allocationPct a sh:PropertyShape ;
+    sh:path ig:allocationPct ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:decimal ; sh:minExclusive 0 ; sh:maxInclusive 100 ;
+    sh:message "A designation needs exactly one xsd:decimal allocationPct in (0, 100]." .
+
+# ---- Cross-entity rules (SHACL-SPARQL) ---------------------------------------------------------------
+# Core SHACL compares values on ONE focus node. These rules need values from other nodes (the
+# policyholder's birth date, the policy's issue date) or an aggregate (sum of allocations), so
+# they are SPARQL SELECT queries: every row returned is one validation result. $this is the focus
+# node; ?path and ?value, when bound, become sh:resultPath and sh:value.
+
+# ADR-0001 §3: completed years, not a year difference (a 29 Feb birthday is reached on 1 Mar).
+igsh:PolicyholderAdultRule a sh:NodeShape ;
+    sh:targetClass ig:Policy ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes igsh: ;
+        sh:message "Policyholder {?value} is {?age} on the issue date; ADR-0001 requires at least 18." ;
+        sh:select """
+            SELECT $this ?path ?value ?age WHERE {
+                $this ig:ownedBy ?value ;
+                      ig:issueDate ?issued .
+                ?value ig:dateOfBirth ?dob .
+                BIND (ig:ownedBy AS ?path)
+                BIND (YEAR(?issued) - YEAR(?dob)
+                      - IF(MONTH(?issued) < MONTH(?dob)
+                           || (MONTH(?issued) = MONTH(?dob) && DAY(?issued) < DAY(?dob)), 1, 0)
+                      AS ?age)
+                FILTER (?age < 18)
+            }
+            """ ;
+    ] .
+
+# ADR-0001 §1: issue_date <= submitted_date.
+igsh:ClaimAfterIssueRule a sh:NodeShape ;
+    sh:targetClass ig:Claim ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes igsh: ;
+        sh:message "Claim submitted on {?value}, before its policy was issued on {?issued}." ;
+        sh:select """
+            SELECT $this ?path ?value ?issued WHERE {
+                $this ig:submittedDate ?value ;
+                      ig:madeUnder/ig:issueDate ?issued .
+                BIND (ig:submittedDate AS ?path)
+                FILTER (?value < ?issued)
+            }
+            """ ;
+    ] .
+
+# Allocations of one policy sum to 100 (tolerance 0.01, as in profiling). Policies with no
+# designation return no row here; igsh:Policy-beneficiary warns about them instead.
+igsh:AllocationTotalRule a sh:NodeShape ;
+    sh:targetClass ig:Policy ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes igsh: ;
+        sh:message "Beneficiary allocations sum to {?value}, not 100." ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                {
+                    SELECT $this (SUM(?pct) AS ?value) WHERE {
+                        ?designation ig:beneficiaryOf $this ;
+                                     ig:allocationPct ?pct .
+                    } GROUP BY $this
+                }
+                FILTER (ABS(?value - 100) > 0.01)
+            }
+            """ ;
+    ] .
+
+igsh:BeneficiaryNameRule a sh:NodeShape ;
+    sh:targetClass ig:Beneficiary ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes igsh: ;
+        sh:message "beneficiaryName {?value} differs from the designated customer's name {?expected}." ;
+        sh:select """
+            SELECT $this ?path ?value ?expected WHERE {
+                $this ig:beneficiaryName ?value ;
+                      ig:designatedPerson ?person .
+                ?person ig:firstName ?first ; ig:lastName ?last .
+                BIND (CONCAT(?first, " ", ?last) AS ?expected)
+                BIND (ig:beneficiaryName AS ?path)
+                FILTER (?value != ?expected)
+            }
+            """ ;
+    ] .
+
+igsh:BeneficiaryIsInsuredRule a sh:NodeShape ;
+    sh:targetClass ig:Beneficiary ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes igsh: ;
+        sh:message "The designated person {?value} is also the insured on this policy." ;
+        sh:select """
+            SELECT $this ?path ?value WHERE {
+                $this ig:designatedPerson ?value ;
+                      ig:beneficiaryOf/ig:covers ?value .
+                BIND (ig:designatedPerson AS ?path)
+            }
+            """ ;
+    ] .
