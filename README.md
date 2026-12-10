@@ -64,6 +64,18 @@ cp .env.example .env
 
 Configure Neo4j connection values in `.env`. Never commit `.env`.
 
+## Command-line usage
+
+```bash
+insuregraph --help
+insuregraph validate        # quality gate: exit 0 = safe to load, 1 = data invalid
+insuregraph profile         # regenerate reports/dataset_quality_report.md and .json
+insuregraph config show     # effective settings and their source; password masked
+```
+
+Exit codes: `0` success, `1` data failed validation, `2` usage or configuration error.
+Logs go to stderr; set `INSUREGRAPH_LOG_LEVEL` or pass `--log-level DEBUG`.
+
 ## Recommended implementation sequence
 
 1. Inspect and profile the CSV dataset.

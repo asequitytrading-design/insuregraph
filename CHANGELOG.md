@@ -6,7 +6,20 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 1a: typed domain models and readers
+## 0.3.0 — Milestone 1: Python project foundation
+
+### M1b — configuration, logging and CLI
+- `insuregraph.config`: settings from environment > `.env` > defaults; no Neo4j defaults
+  assumed; `Secret` wrapper masks the password; `.env` read without `$` interpolation;
+  URI scheme/port and log level validated; `Neo4jSettings.require()` for later connection code.
+- `insuregraph.log`: stderr logging with a secret-redacting filter; idempotent setup.
+- `insuregraph.ingestion.gate.run_quality_gate`: contract checks + dataset rules in one call.
+- `insuregraph` console script: `profile`, `validate`, `config show`; exit codes 0/1/2.
+- `insuregraph.profiling`: report writing extracted (`write_reports`, `run`), output unchanged.
+- `.env.example` documents precedence, URI schemes and app settings.
+- Tests: 130 → 171.
+
+### M1a — typed domain models and readers
 - `insuregraph.domain.types`: strict parsers and `Annotated` field types (IDs, ISO dates,
   plain-decimal money, percentages, strict booleans, `StrEnum` vocabularies).
 - `insuregraph.domain.models`: frozen, strict, extra-forbidding Pydantic models for the five
