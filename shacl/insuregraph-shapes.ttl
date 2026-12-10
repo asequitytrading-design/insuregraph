@@ -1,0 +1,112 @@
+# InsureGraph SHACL shapes — closed-world checks on the RDF *data* graph.
+#
+# OWL (ontology/insuregraph.owl) says what terms mean and lets a reasoner infer new facts; it
+# never reports a missing value (open world). These shapes do the opposite: they look at the
+# data graph as it is and report what is missing, malformed or out of range (closed world).
+#
+# Conventions
+# - Every term used in sh:path / sh:targetClass / sh:class must exist in the ontology (tested).
+# - Property shapes are named (igsh:<Class>-<property>), not blank nodes, so validation results
+#   carry a stable sh:sourceShape that tests and reports can rely on.
+# - Rules mirror the data contract and ADR-0001; nothing here invents a new business rule.
+# - Validation runs with inference "none": the data graph asserts what shapes need (e.g. both
+#   ig:InsuranceProduct and its subclass), so results do not depend on a reasoner.
+
+@prefix ig: <https://example.org/insuregraph/ontology#> .
+@prefix igsh: <https://example.org/insuregraph/shapes#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---- Policy -------------------------------------------------------------------------------------
+
+igsh:PolicyShape a sh:NodeShape ;
+    rdfs:comment "Every ig:Policy individual in the data graph is a focus node." ;
+    sh:targetClass ig:Policy ;
+    sh:property
+        igsh:Policy-policyId ,
+        igsh:Policy-policyStatus ,
+        igsh:Policy-issueDate ,
+        igsh:Policy-faceAmount ,
+        igsh:Policy-annualPremium ,
+        igsh:Policy-currency ,
+        igsh:Policy-issuedAs ,
+        igsh:Policy-ownedBy ,
+        igsh:Policy-covers ,
+        igsh:Policy-beneficiary .
+
+igsh:Policy-policyId a sh:PropertyShape ;
+    sh:path ig:policyId ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^POL[0-9]{5}$" ;
+    sh:message "A policy needs exactly one string policyId of the form POL followed by 5 digits." .
+
+igsh:Policy-policyStatus a sh:PropertyShape ;
+    sh:path ig:policyStatus ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( "ACTIVE" "LAPSED" "MATURED" "CANCELLED" ) ;
+    sh:message "A policy needs exactly one policyStatus from the controlled vocabulary." .
+
+igsh:Policy-issueDate a sh:PropertyShape ;
+    sh:path ig:issueDate ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:date ;
+    # Snapshot date of dataset 1.1.0 (data/DATASET_PROFILE.json). Change with the dataset.
+    sh:maxInclusive "2026-12-31"^^xsd:date ;
+    sh:message "A policy needs exactly one xsd:date issueDate, not after the 2026-12-31 snapshot." .
+
+igsh:Policy-faceAmount a sh:PropertyShape ;
+    sh:path ig:faceAmount ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:message "A policy needs exactly one non-negative xsd:decimal faceAmount." .
+
+igsh:Policy-annualPremium a sh:PropertyShape ;
+    sh:path ig:annualPremium ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:decimal ;
+    sh:minInclusive 0 ;
+    sh:message "A policy needs exactly one non-negative xsd:decimal annualPremium." .
+
+igsh:Policy-currency a sh:PropertyShape ;
+    sh:path ig:currency ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:in ( "INR" ) ;
+    sh:message "A policy needs exactly one currency; dataset 1.1.0 is INR only." .
+
+igsh:Policy-issuedAs a sh:PropertyShape ;
+    sh:path ig:issuedAs ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ig:InsuranceProduct ;
+    sh:message "A policy is issued as exactly one ig:InsuranceProduct." .
+
+igsh:Policy-ownedBy a sh:PropertyShape ;
+    sh:path ig:ownedBy ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ig:Customer ;
+    sh:message "A policy is owned by exactly one ig:Customer (the policyholder)." .
+
+igsh:Policy-covers a sh:PropertyShape ;
+    sh:path ig:covers ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ig:Customer ;
+    sh:message "A policy covers exactly one ig:Customer (the insured)." .
+
+# Inverse path: designations point at the policy (beneficiary ig:beneficiaryOf policy), so from
+# the policy's side we follow the edge backwards. No reasoner needed.
+igsh:Policy-beneficiary a sh:PropertyShape ;
+    sh:path [ sh:inversePath ig:beneficiaryOf ] ;
+    sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "Policy has no beneficiary designation (a WARNING in the profiling rules too)." .

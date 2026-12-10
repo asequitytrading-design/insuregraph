@@ -6,7 +6,17 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 3b: RDF data graph
+## Unreleased — Milestone 4a: SHACL Policy shape
+- `shacl/insuregraph-shapes.ttl`: `igsh:PolicyShape` with named property shapes (cardinality,
+  datatype, pattern, `sh:in`, ranges, `sh:class`, inverse path with `sh:Warning`).
+- `shacl/fixtures/`: valid policy and 10 invalid policies, one defect each.
+- `insuregraph.validation.shacl`: pySHACL wrapper (inference none, warnings do not fail),
+  parsed `ShaclResult`s. CLI `insuregraph rdf validate`.
+- Full data graph (15,688 triples) conforms. `docs/SHACL_VALIDATION.md`.
+- Tests: 221 → 234 (exact expected results, OWL-vs-SHACL contrast, shapes use only ontology
+  terms, meta-SHACL).
+
+## Milestone 3b: RDF data graph (PR #8)
 - `insuregraph.rdf.builder.build_graph`: mapping-driven CSV → RDF from the validated `Dataset`;
   IRIs `…/data/<type>/<id>`; typed literals checked against the mapping (no coercion); link
   integrity; PROV-O source-file provenance; roles and inverse edges left to the reasoner.

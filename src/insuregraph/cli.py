@@ -8,6 +8,7 @@ Commands:
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
+    insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes.
 
 Exit codes:
     0  success / data passed
@@ -24,7 +25,7 @@ from datetime import date
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from rdflib import OWL, URIRef
+from rdflib import OWL, Graph, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
@@ -47,6 +48,7 @@ from insuregraph.ontology.release import (
 )
 from insuregraph.rdf.builder import BuildInfo, RdfBuildError, build_graph
 from insuregraph.rdf.report import render_report, serialize
+from insuregraph.validation.shacl import DEFAULT_SHAPES, load_shapes, validate_graph
 
 EXIT_OK, EXIT_DATA_INVALID, EXIT_USAGE = 0, 1, 2
 MAX_LISTED = 10
@@ -207,6 +209,24 @@ def cmd_rdf_build(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_rdf_validate(args: argparse.Namespace, settings: Settings) -> int:
+    if not args.data.is_file():
+        raise FileNotFoundError(f"No data graph at {args.data}; run `insuregraph rdf build` first")
+    data = Graph().parse(args.data, format="turtle")
+    report = validate_graph(data, load_shapes(args.shapes))
+    print(f"SHACL {args.shapes} on {args.data} ({len(data)} triples)")
+    print(f"  Violations: {len(report.violations)}  Warnings: {len(report.warnings)}")
+    # Listed per severity, so a long run of Violations never hides the Warnings.
+    for group in (report.violations, report.warnings):
+        for r in group[:MAX_LISTED]:
+            value = f" value={r.value!r}" if r.value else ""
+            print(f"    {r.severity:<9} {r.focus_node} {r.path} {r.component}{value}")
+        if len(group) > MAX_LISTED:
+            print(f"    ... {len(group) - MAX_LISTED} more {group[0].severity}(s)")
+    print(f"Conforms: {'yes' if report.conforms else 'no'}")
+    return EXIT_OK if report.conforms else EXIT_DATA_INVALID
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -274,6 +294,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--out", type=Path, default=Path("build/rdf/insuregraph-data.ttl"))
     p_build.add_argument("--report", type=Path, default=Path("reports/rdf_build_summary.md"))
     p_build.set_defaults(handler=cmd_rdf_build)
+    p_val = rdf_sub.add_parser("validate", help="Validate a data graph with SHACL")
+    p_val.add_argument("--data", type=Path, default=Path("build/rdf/insuregraph-data.ttl"))
+    p_val.add_argument("--shapes", type=Path, default=DEFAULT_SHAPES)
+    p_val.set_defaults(handler=cmd_rdf_validate)
     return parser
 
 
