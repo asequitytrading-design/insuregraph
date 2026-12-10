@@ -5,7 +5,8 @@
 
 : a owl:Ontology ;
     rdfs:label "InsureGraph Insurance Ontology" ;
-    rdfs:comment "A learning ontology for fictional life, disability and critical illness insurance. It defines the domain vocabulary and relationships; instance data is maintained separately." .
+    rdfs:comment "A learning ontology for fictional life, disability and critical illness insurance. It defines the domain vocabulary and relationships; instance data is maintained separately." ;
+    owl:versionInfo "1.1.0" .
 
 :AnyOccupation a owl:Class ;
     rdfs:label "AnyOccupation" ;
@@ -17,10 +18,6 @@
     rdfs:comment "An insurance product providing benefits for specified critical illnesses under its contract." ;
     rdfs:subClassOf :InsuranceProduct .
 
-:Customer a owl:Class ;
-    rdfs:label "Customer" ;
-    rdfs:comment "A person represented as a customer in the source learning dataset." .
-
 :LifeInsuranceProduct a owl:Class ;
     rdfs:label "LifeInsuranceProduct" ;
     rdfs:comment "An insurance product providing life-related benefits under its contract." ;
@@ -31,17 +28,47 @@
     rdfs:comment "A disability definition assessed with reference to the insured person’s own occupation, as specified by the contract." ;
     rdfs:subClassOf :DisabilityDefinition .
 
+:allocationPct a owl:DatatypeProperty ;
+    rdfs:label "allocationPct" ;
+    rdfs:comment "Percentage of the benefit allocated by this designation. Designations of one policy are expected to sum to 100; that is checked by validation, not by OWL." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:decimal .
+
+:annualIncome a owl:DatatypeProperty ;
+    rdfs:label "annualIncome" ;
+    rdfs:comment "Declared annual income of the customer, in whole currency units." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:integer .
+
+:annualPremium a owl:DatatypeProperty ;
+    rdfs:label "annualPremium" ;
+    rdfs:comment "Annual premium payable for the policy." ;
+    rdfs:domain :Policy ;
+    rdfs:range xsd:decimal .
+
 :assessedAgainst a owl:ObjectProperty ;
     rdfs:label "assessedAgainst" ;
     rdfs:comment "The claim is assessed against the specified policy provision." ;
     rdfs:domain :Claim ;
     rdfs:range :PolicyProvision .
 
+:beneficiaryId a owl:DatatypeProperty ;
+    rdfs:label "beneficiaryId" ;
+    rdfs:comment "Source-system identifier of the beneficiary designation, e.g. BEN00001." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:string .
+
 :beneficiaryName a owl:DatatypeProperty,
         owl:FunctionalProperty ;
     rdfs:label "beneficiaryName" ;
     rdfs:comment "Display name of the beneficiary." ;
     rdfs:domain :Beneficiary ;
+    rdfs:range xsd:string .
+
+:city a owl:DatatypeProperty ;
+    rdfs:label "city" ;
+    rdfs:comment "City of the customer's address." ;
+    rdfs:domain :Customer ;
     rdfs:range xsd:string .
 
 :claimId a owl:DatatypeProperty,
@@ -51,12 +78,65 @@
     rdfs:domain :Claim ;
     rdfs:range xsd:string .
 
+:claimStatus a owl:DatatypeProperty ;
+    rdfs:label "claimStatus" ;
+    rdfs:comment "Status of the claim in the simplified lifecycle of ADR-0001. Status alone does not imply that payment is legally due." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:claimType a owl:DatatypeProperty ;
+    rdfs:label "claimType" ;
+    rdfs:comment "Kind of claim, e.g. death, critical illness or disability." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:string .
+
+:consentMarketing a owl:DatatypeProperty ;
+    rdfs:label "consentMarketing" ;
+    rdfs:comment "Whether the customer has consented to marketing communication." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:boolean .
+
+:country a owl:DatatypeProperty ;
+    rdfs:label "country" ;
+    rdfs:comment "Country of the customer's address." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
 :covers a owl:ObjectProperty ;
     rdfs:label "covers" ;
     rdfs:comment "The policy provides coverage for the specified insured party." ;
     rdfs:domain :Policy ;
     rdfs:range :Insured ;
     owl:inverseOf :insuredUnder .
+
+:currency a owl:DatatypeProperty ;
+    rdfs:label "currency" ;
+    rdfs:comment "ISO 4217 currency code of the monetary amounts on the subject (policy or claim). No domain is declared because the property is shared." ;
+    rdfs:range xsd:string .
+
+:customerId a owl:DatatypeProperty ;
+    rdfs:label "customerId" ;
+    rdfs:comment "Source-system identifier of the customer, e.g. CUST0001. An identifier string, not a number." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:customerStatus a owl:DatatypeProperty ;
+    rdfs:label "customerStatus" ;
+    rdfs:comment "Lifecycle status of the customer record in the source system." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:dateOfBirth a owl:DatatypeProperty ;
+    rdfs:label "dateOfBirth" ;
+    rdfs:comment "Date of birth of the customer. Used to check that a policyholder is at least 18 on the policy issue date." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:date .
+
+:designatedPerson a owl:ObjectProperty ;
+    rdfs:label "designatedPerson" ;
+    rdfs:comment "The customer who is named by this beneficiary designation. One person may be designated on several policies, each with its own designation." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range :Customer .
 
 :designates a owl:ObjectProperty ;
     rdfs:label "designates" ;
@@ -76,6 +156,12 @@
     rdfs:comment "Face amount or insured benefit amount represented as a decimal." ;
     rdfs:domain :Policy ;
     rdfs:range xsd:decimal .
+
+:firstName a owl:DatatypeProperty ;
+    rdfs:label "firstName" ;
+    rdfs:comment "Given name of the customer." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
 
 :hasClaim a owl:ObjectProperty ;
     rdfs:label "hasClaim" ;
@@ -103,6 +189,18 @@
     rdfs:domain :Policy ;
     rdfs:range :InsuranceProduct ;
     owl:inverseOf :hasPolicy .
+
+:lastName a owl:DatatypeProperty ;
+    rdfs:label "lastName" ;
+    rdfs:comment "Family name of the customer." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:occupation a owl:DatatypeProperty ;
+    rdfs:label "occupation" ;
+    rdfs:comment "Occupation of the customer as recorded in the source data. Relevant to own-occupation disability definitions." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
 
 :ownedBy a owl:ObjectProperty ;
     rdfs:label "ownedBy" ;
@@ -138,11 +236,29 @@
     rdfs:domain :InsuranceProduct ;
     rdfs:range xsd:string .
 
+:relationshipToInsured a owl:DatatypeProperty ;
+    rdfs:label "relationshipToInsured" ;
+    rdfs:comment "Relationship of the designated person to the insured, as stated on this designation." ;
+    rdfs:domain :Beneficiary ;
+    rdfs:range xsd:string .
+
 :requestedAmount a owl:DatatypeProperty ;
     rdfs:label "requestedAmount" ;
     rdfs:comment "Amount requested in the claim." ;
     rdfs:domain :Claim ;
     rdfs:range xsd:decimal .
+
+:state a owl:DatatypeProperty ;
+    rdfs:label "state" ;
+    rdfs:comment "State or region of the customer's address." ;
+    rdfs:domain :Customer ;
+    rdfs:range xsd:string .
+
+:submittedDate a owl:DatatypeProperty ;
+    rdfs:label "submittedDate" ;
+    rdfs:comment "Date on which the claim was submitted." ;
+    rdfs:domain :Claim ;
+    rdfs:range xsd:date .
 
 :DisabilityInsuranceProduct a owl:Class ;
     rdfs:label "DisabilityInsuranceProduct" ;
@@ -202,21 +318,25 @@
     rdfs:comment "The person or entity that owns or holds the insurance contract." ;
     rdfs:subClassOf :PolicyParty .
 
-:Beneficiary a owl:Class ;
-    rdfs:label "Beneficiary" ;
-    rdfs:comment "A person or entity designated to receive policy benefits, subject to contract terms and applicable rules." .
-
 :DisabilityDefinition a owl:Class ;
     rdfs:label "DisabilityDefinition" ;
     rdfs:comment "A contractual definition used to assess disability coverage eligibility." .
+
+:InsuranceProduct a owl:Class ;
+    rdfs:label "InsuranceProduct" ;
+    rdfs:comment "A product design or offering that may be issued as one or more policies." .
+
+:Beneficiary a owl:Class ;
+    rdfs:label "Beneficiary" ;
+    rdfs:comment "A person or entity designated to receive policy benefits, subject to contract terms and applicable rules." .
 
 :Claim a owl:Class ;
     rdfs:label "Claim" ;
     rdfs:comment "A request for benefits made under an insurance policy. The ontology does not determine claim approval." .
 
-:InsuranceProduct a owl:Class ;
-    rdfs:label "InsuranceProduct" ;
-    rdfs:comment "A product design or offering that may be issued as one or more policies." .
+:Customer a owl:Class ;
+    rdfs:label "Customer" ;
+    rdfs:comment "A person represented as a customer in the source learning dataset." .
 
 :Policy a owl:Class ;
     rdfs:label "Policy" ;

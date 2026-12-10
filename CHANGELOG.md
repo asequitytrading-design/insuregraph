@@ -6,7 +6,17 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 2: OWL ontology inspection and mapping
+## Unreleased — Milestone 3a: ontology 1.1.0
+- Ontology 1.0.0 archived in `ontology/archive/v1.0.0/`; 1.1.0 = 1.0.0 +
+  `ontology/changes/v1.1.0-additions.ttl` (19 datatype properties + `designatedPerson`,
+  `owl:versionInfo "1.1.0"`). No existing term changed; no new functional axioms; `currency`
+  has no domain.
+- `insuregraph.ontology.release` and `insuregraph ontology release [--check]`: deterministic
+  Turtle and RDF/XML output.
+- Mapping: 38 mapped / 0 gap / 2 excluded; validator accepts domain-less properties.
+- Tests: 193 → 200.
+
+## Milestone 2: OWL ontology inspection and mapping (PR #6)
 - `insuregraph.ontology.inventory`: reads the OWL file and lists classes, properties, domains,
   ranges, inverses and functional characteristics; `reports/ontology_inventory.md`.
 - `ontology/mapping/source_to_ontology.csv`: machine-readable mapping, one row per CSV column,

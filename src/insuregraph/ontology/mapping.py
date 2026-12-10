@@ -132,7 +132,8 @@ def validate_mapping(rows: tuple[MappingRow, ...], inv: OntologyInventory) -> li
             prop = inv.property(r.ontology_term)
             domains = {inv.local(d) for d in prop.domains}
             source_class = table_class(rows, r.source_table)
-            if source_class not in domains:
+            # No declared domain => the reasoner infers no type for the subject: safe to share.
+            if domains and source_class not in domains:
                 problems.append(
                     f"{where}: :{r.ontology_term} has domain {sorted(domains)}, but rows of "
                     f"{r.source_table} are :{source_class} — the reasoner would re-type them"

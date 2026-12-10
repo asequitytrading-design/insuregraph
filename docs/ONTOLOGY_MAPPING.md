@@ -12,8 +12,11 @@ Milestone 2. Built from the **actual** ontology file — no class or property na
 ## 1. What the ontology contains
 
 - **IRI / namespace:** `https://example.org/insuregraph/ontology#` (no `owl:versionIRI`, no
-  `owl:versionInfo`, no imports). `example.org` is a reserved example domain — fine for learning.
-- **180 triples · 16 classes · 13 object properties · 9 datatype properties.**
+  imports). `example.org` is a reserved example domain — fine for learning.
+- **Version 1.0.0 (as received):** 180 triples · 16 classes · 13 object · 9 datatype properties.
+  Archived unchanged in `ontology/archive/v1.0.0/`.
+- **Version 1.1.0 (current, M3a, decision D4):** 280 triples · 16 classes · 14 object · 28 datatype
+  properties; `owl:versionInfo "1.1.0"`. Additions only — see §5a.
 - **Axiom style:** `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`,
   `owl:FunctionalProperty`, labels and comments on every term. **No** restrictions, disjointness,
   equivalences or individuals.
@@ -41,8 +44,9 @@ classDiagram
   DisabilityInsuranceProduct --> DisabilityDefinition : hasDisabilityDefinition
 ```
 
-Note that **`Customer` has no edges**: nothing in the ontology connects a customer to the
-policyholder, insured or beneficiary roles.
+In 1.0.0 (diagram above) **`Customer` has no edges**: nothing connects a customer to the
+policyholder, insured or beneficiary roles. 1.1.0 adds `Beneficiary --> Customer :
+designatedPerson` (D2); Policyholder/Insured roles stay inferred from `ownedBy`/`covers` (D1).
 
 ## 2. OWL is not a database schema
 
@@ -94,16 +98,16 @@ equivalent, so the RDF export can assert either one.
 
 From `insuregraph ontology mapping`:
 
-| Table | Mapped | Gap | Excluded |
-|---|---:|---:|---:|
-| customers | 0 | 11 | 2 |
-| products | 4 | 0 | 0 |
-| policies | 7 | 2 | 0 |
-| claims | 4 | 4 | 0 |
-| beneficiaries | 2 | 4 | 0 |
-| **total** | **17** | **21** | **2** |
+| Table | 1.0.0 mapped / gap / excl. | 1.1.0 mapped / gap / excl. |
+|---|---:|---:|
+| customers | 0 / 11 / 2 | 11 / 0 / 2 |
+| products | 4 / 0 / 0 | 4 / 0 / 0 |
+| policies | 7 / 2 / 0 | 9 / 0 / 0 |
+| claims | 4 / 4 / 0 | 8 / 0 / 0 |
+| beneficiaries | 2 / 4 / 0 | 6 / 0 / 0 |
+| **total** | **17 / 21 / 2** | **38 / 0 / 2** |
 
-Gap columns (proposed property names, **not** in the ontology yet):
+Gap columns in 1.0.0 (all filled by 1.1.0):
 
 - **customers:** `customerId`, `firstName`, `lastName`, `dateOfBirth`, `city`, `state`,
   `country`, `occupation`, `annualIncome`, `customerStatus`, `consentMarketing`
@@ -113,6 +117,28 @@ Gap columns (proposed property names, **not** in the ontology yet):
 
 Several gaps block planned SHACL rules: `dateOfBirth` (policyholder ≥ 18), `submittedDate`
 (claim date window), `claimStatus` (payment semantics), `allocationPct` (sum to 100).
+
+### 5a. Ontology 1.1.0 additions (M3a)
+
+The change is a reviewable file, `ontology/changes/v1.1.0-additions.ttl`. The current files are
+regenerated from it: `insuregraph ontology release` (or `--check`). Tests prove
+`insuregraph.owl.ttl == archive/v1.0.0 + additions` byte for byte, and that `.owl` and `.ttl`
+are the same graph.
+
+- **20 new properties** for the 21 gap rows (19 datatype + `designatedPerson`).
+- **`:currency` has no `rdfs:domain`.** It is shared by Policy and Claim. Any single domain
+  would make the reasoner re-type the other; no domain makes no class claim at all. (A
+  `owl:unionOf` domain is the alternative — more precise, but adds a blank-node class
+  expression for no validation benefit; SHACL checks where currency is required.)
+- **No new `owl:FunctionalProperty` axioms.** Single-valuedness of IDs, birth date, status and
+  allocation is checked in SHACL with `sh:maxCount 1` (M4). The six functional properties of
+  1.0.0 are unchanged.
+- **`:designatedPerson`** (Beneficiary → Customer): the reasoner infers the target is a
+  `Customer`; the designation itself stays a `Beneficiary`, never a `Customer` (tested).
+- No existing term is changed (tested: every subject in the additions file is new).
+
+Learner check: open `ontology/insuregraph.owl` in Protégé and run HermiT — expect consistent,
+no unsatisfiable classes.
 
 Excluded: `customers.email`, `customers.phone` — not needed for graph semantics or validation
 (data minimisation). They remain available in the Neo4j load if wanted.
@@ -124,7 +150,7 @@ Excluded: `customers.email`, `customers.phone` — not needed for graph semantic
 | D1 | Customer vs Policyholder/Insured roles | Ontology has role classes but no Customer link; `ownedBy`/`covers` ranges infer roles | Keep `Customer` individuals; link with `:ownedBy`/`:covers`; let the reasoner infer `Policyholder`/`Insured`. Per-policy role facts live on the edge. Revisit participation nodes when roles need attributes (dates, guardian) | **Adopted** (2026-12-10) |
 | D2 | Is `Beneficiary` a person or a designation? | 160 of 278 beneficiary persons appear on several policies with different allocations/relationships | Model `:Beneficiary` individuals as **designation records** (one per `beneficiary_id`), linked to the person via a new `designatedPerson` property. Ontology comment says "person or entity designated" — consider renaming to `BeneficiaryDesignation` in a later ontology version | **Adopted** (2026-12-10) |
 | D3 | Product categories: subclasses or values? | Subclasses already exist | Subclass typing from `product_type` | **Adopted** (matches ontology) |
-| D4 | How to fill the 21 gaps | SHACL needs ≥ 4 of them | Extend the ontology with the missing datatype/object properties at the start of M3 — backup first, learner approval, versioned (`owl:versionInfo`) | **Approved** (2026-12-10) — executes at start of M3 |
+| D4 | How to fill the 21 gaps | SHACL needs ≥ 4 of them | Extend the ontology with the missing datatype/object properties at the start of M3 — backup first, learner approval, versioned (`owl:versionInfo`) | **Done** — ontology 1.1.0 (M3a), §5a |
 | D5 | IRI pattern for data individuals | Ontology namespace is for terms only | `https://example.org/insuregraph/data/<type>/<id>`, e.g. `…/data/policy/POL00001` | **Adopted** (2026-12-10) |
 | D6 | Contact data in RDF | Not used by any rule or question | Exclude `email`, `phone` from RDF | **Adopted** (2026-12-10) |
 | D7 | Where constraints live | — | OWL: meaning + inference; SHACL: required fields, datatypes, cardinality, cross-entity rules; Pydantic/profiling: source contract; Neo4j: uniqueness constraints | **Adopted** |
