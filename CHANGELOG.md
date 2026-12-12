@@ -6,7 +6,20 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 8b: document graph in Neo4j
+## Unreleased — Milestone 9: chunks, embeddings and vector index
+- Learner decisions: one chunk per clause with a context header; `bge-m3` via local Ollama;
+  Neo4j vector index. No data leaves the machine (local-only `OLLAMA_URL` guard).
+- `insuregraph.rag.chunks` (deterministic chunk IDs, size limit with sentence splitting,
+  statistics), `insuregraph.rag.embeddings` (stdlib HTTP client, model prefixes),
+  `insuregraph.graph.chunks` (`(:Chunk)-[:FROM_CLAUSE]->(:Clause)`, per-model embedding property
+  and vector index, skip unchanged text, `SEARCH` clause).
+- CLI: `insuregraph corpus chunks`, `neo4j embed`, `neo4j verify-embeddings`, `neo4j search`.
+  Settings `EMBEDDING_MODEL`, `OLLAMA_URL`.
+- Live: 139 chunks embedded in 2.8 s; re-run embeds 0; index ONLINE; verification PASS.
+  `docs/EMBEDDINGS.md`, `reports/chunk_statistics.md`.
+- Tests: 383 → 404.
+
+## Milestone 8b: document graph in Neo4j (PR #20)
 - `insuregraph.graph.documents`: Document, DocumentVersion (`doc@version`), Section, Clause
   (page range, source format), Table (`rows_json`), Rendition; HAS_VERSION, HAS_SECTION,
   CONTAINS_CLAUSE, HAS_TABLE, `SUPERSEDES {text_changed}`, HAS_RENDITION, and APPLIES_TO →

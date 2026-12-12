@@ -32,6 +32,8 @@ LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 DEFAULT_ENV_FILE = Path(".env")
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_LOG_LEVEL = "INFO"
+DEFAULT_EMBEDDING_MODEL = "bge-m3"  # learner-approved in M9 (local, via Ollama)
+DEFAULT_OLLAMA_URL = "http://localhost:11434"
 
 
 class ConfigError(ValueError):
@@ -102,6 +104,8 @@ class Settings:
     env_file: Path | None
     #: variable name -> where its value came from: "environment", ".env" or "default"
     sources: dict[str, str] = field(default_factory=dict, compare=False)
+    embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    ollama_url: str = DEFAULT_OLLAMA_URL
 
     def secrets(self) -> tuple[str, ...]:
         """Raw secret values, for log redaction only."""
@@ -167,6 +171,9 @@ def load_settings(
 
     data_dir = Path(get("INSUREGRAPH_DATA_DIR", str(DEFAULT_DATA_DIR)) or DEFAULT_DATA_DIR)
 
+    embedding_model = get("EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL) or DEFAULT_EMBEDDING_MODEL
+    ollama_url = get("OLLAMA_URL", DEFAULT_OLLAMA_URL) or DEFAULT_OLLAMA_URL
+
     logging.getLogger(__name__).debug("Loaded settings (env file: %s)", used_env_file or "none")
     return Settings(
         neo4j=neo4j,
@@ -174,4 +181,6 @@ def load_settings(
         log_level=log_level,
         env_file=used_env_file,
         sources=sources,
+        embedding_model=embedding_model,
+        ollama_url=ollama_url,
     )
