@@ -6,7 +6,17 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 4c: SHACL reports and first GPT sync
+## Unreleased — Milestone 5a: Neo4j read-only connection check
+- `insuregraph.graph.neo4j_check` + `insuregraph neo4j check`: connectivity and authentication,
+  server version/edition, database existence/status, inventory of labels, relationships and
+  constraints. Read-only by construction (`READ_QUERIES`, tested); actionable errors; password
+  never printed.
+- First live run: the default `neo4j` database holds the Lab 01 graph (20 nodes, different
+  schema, `PR_TERM20` overlaps). Decision: load into a separate `insuregraph` database.
+  `docs/NEO4J_LOADING.md`.
+- Tests: 249 → 262 (fake driver; no database needed).
+
+## Milestone 4c: SHACL reports and first GPT sync (PR #11)
 - `insuregraph.validation.shacl_report`: JSON (`schema_version` 1) and Markdown rendered from one
   dict; `insuregraph rdf validate --report-dir DIR`.
 - Committed `reports/shacl_validation_report.{md,json}` for the real data (test-verified, data

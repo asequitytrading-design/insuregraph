@@ -8,6 +8,7 @@ Commands:
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
+    insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes
                                (--report-dir DIR also writes Markdown + JSON reports).
 
@@ -30,6 +31,7 @@ from rdflib import OWL, Graph, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
+from insuregraph.graph.neo4j_check import Neo4jCheckError, check_database, open_driver
 from insuregraph.ingestion.gate import run_quality_gate
 from insuregraph.log import configure_logging
 from insuregraph.ontology.inventory import (
@@ -239,6 +241,29 @@ def cmd_rdf_validate(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK if report.conforms else EXIT_DATA_INVALID
 
 
+def cmd_neo4j_check(args: argparse.Namespace, settings: Settings) -> int:
+    neo = settings.neo4j.require()  # ConfigError -> exit 2 with an actionable message
+    assert neo.database is not None
+    driver = open_driver(neo)
+    try:
+        inv = check_database(driver, neo.database)
+    except Neo4jCheckError as exc:
+        print(f"Neo4j check FAILED: {exc}")
+        return EXIT_DATA_INVALID
+    finally:
+        driver.close()
+    print(f"Connected to {inv.server_address} ({inv.server_agent}, {inv.edition} {inv.version})")
+    print(f"Database {inv.database!r}: status {inv.database_status}, {inv.total_nodes} nodes")
+    for title, counts in (("Labels", inv.labels), ("Relationships", inv.relationship_types)):
+        print(f"  {title}: " + (", ".join(f"{k}={v}" for k, v in counts.items()) or "none"))
+    print("  Constraints: " + ("; ".join(inv.constraints) or "none"))
+    if inv.is_empty:
+        print("The database is empty.")
+    else:
+        print("The database is NOT empty. Nothing was changed; decide how to proceed before M5b.")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -295,6 +320,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_rel.add_argument("--out-dir", type=Path, default=Path("ontology"))
     p_rel.add_argument("--check", action="store_true", help="Only report whether files are current")
     p_rel.set_defaults(handler=cmd_ontology_release)
+
+    p_neo = sub.add_parser("neo4j", help="Neo4j operations")
+    neo_sub = p_neo.add_subparsers(dest="neo4j_command", required=True, metavar="ACTION")
+    p_check = neo_sub.add_parser("check", help="Read-only connection check and inventory")
+    p_check.set_defaults(handler=cmd_neo4j_check)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
