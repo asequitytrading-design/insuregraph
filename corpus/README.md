@@ -15,6 +15,7 @@ derived from it, and parsers and extractors are scored against it (M8 onward).
 | `source/<doc_id>/v<version>.md` | Authored source of one document version |
 | `gold/clause_concepts.csv` | Gold clause → concept links (`DEFINES` / `MENTIONS`) |
 | `gold/clause_products.csv` | Gold clause → product links for documents shared by several products |
+| `render/strip-ground-truth.lua` | pandoc filter used by `insuregraph corpus render`; outputs go to `build/corpus/` |
 
 Check everything with `insuregraph corpus validate`.
 

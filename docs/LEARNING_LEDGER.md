@@ -25,7 +25,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
-| 7 | Synthetic document corpus (versioned, multi-format) | 🚧 M7a (PR #15) + M7b corpus done (12 versions, 139 clauses); M7c rendering next | `docs/DOCUMENT_CORPUS.md` |
+| 7 | Synthetic document corpus (versioned, multi-format) | 🚧 M7a (PR #15), M7b (PR #16), M7c rendering done; M7d gold review + GPT sync next | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ⬜ | — |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
@@ -632,6 +632,29 @@ open question since M0.
   guard in the test helper caught it, and the anchors now include the source path.
 
 **Next:** M7c, rendering to HTML/DOCX/PDF.
+
+### 2026-12-12 — Session 4c: Milestone 7c rendering
+
+**Built**
+- `insuregraph corpus render`, a pandoc Lua filter that strips ground truth, and the render
+  manifest.
+
+**Findings**
+- Default pandoc HTML would have leaked every clause ID (`id="PW-DIS-OWN-4.1"`,
+  `href="#DD-2.1"`). The filter removes them, and leak tests catch a regression (mutation
+  verified).
+- pandoc output is reproducible with `SOURCE_DATE_EPOCH`; LibreOffice PDFs are not.
+- A clause spans a page break in the PDF (lead text on p.1, table on p.2), so page provenance
+  must be a range.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Ground-truth leakage | Rendered test data must not contain the answers the parser is scored on |
+| Rendering as a view | Source = truth; HTML/DOCX/PDF are lossy views with format-specific quirks |
+| Reproducible builds | `SOURCE_DATE_EPOCH` makes timestamped formats deterministic where tools honour it |
+
+**Next:** M7d, then the M7 GPT sync.
 
 ## GPT sync template (from Milestone 4 onward)
 

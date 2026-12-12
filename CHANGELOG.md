@@ -6,7 +6,18 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 7b: complete synthetic corpus
+## Unreleased — Milestone 7c: corpus rendering
+- `insuregraph corpus render`: validate, then render every document version to HTML and DOCX
+  (pandoc) and PDF (LibreOffice, private profile) under `build/corpus/`, with `manifest.json`
+  (checksums, catalog dates, tool versions, PDF page counts).
+- `corpus/render/strip-ground-truth.lua`: removes clause/section IDs, internal link targets and
+  machine-only front matter; adds a visible document-control line (doc, version, effective
+  dates).
+- HTML and DOCX are byte-reproducible (`SOURCE_DATE_EPOCH` fixed); PDF is not, and the source
+  remains the ground truth.
+- Tests: 329 → 339.
+
+## Milestone 7b: complete synthetic corpus (PR #16)
 - Documents: `PW-DIS-ANY` v1, `PW-CI-PLUS` v1/v2 (exclusions change for GQ-018), `PW-TERM20`,
   `PW-TERM30`, `PW-WHOLE`, shared `CG` (claim guidelines, including the claim lifecycle), and
   brochures `BR-DIS-OWN`, `BR-CI-PLUS` (paraphrasing v2 terms from 2022).

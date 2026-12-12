@@ -86,5 +86,30 @@ wording version.
 |---|---|---|
 | M7a | ADR-0002, format, catalog, validator, `DD` + `PW-DIS-OWN` v1/v2, their gold annotations | ✅ |
 | M7b | Remaining documents (table above) and their gold annotations | ✅ |
-| M7c | Render to HTML/DOCX/PDF with pandoc + LibreOffice; gold attributes stripped; render manifest | next |
-| M7d | Gold completeness review, golden questions GQ-015…019 bound to clause IDs, M7 GPT sync | |
+| M7c | Render to HTML/DOCX/PDF with pandoc + LibreOffice; gold attributes stripped; render manifest | ✅ |
+| M7d | Gold completeness review, golden questions GQ-015…019 bound to clause IDs, M7 GPT sync | next |
+
+## 5. Rendering (M7c)
+
+`insuregraph corpus render [--formats html docx pdf] [--out build/corpus]` validates the corpus
+first and refuses to render an invalid one.
+
+```
+source .md ──pandoc + strip-ground-truth.lua──▶ .html
+           ──pandoc + strip-ground-truth.lua──▶ .docx ──LibreOffice──▶ .pdf
+```
+
+| Concern | How it is handled |
+|---|---|
+| **Ground truth must not leak** | `corpus/render/strip-ground-truth.lua` unwraps clause divs and drops header IDs. It turns `#clause-id` links into their visible text ("DD clause 2.1"), and removes machine-only front matter (no DOCX custom properties). Tests scan HTML and DOCX for clause-ID strings and internal links. A mutation that keeps links is caught. |
+| **Real documents show their version** | The filter adds a visible control line: *PW-DIS-OWN · Version 2 · Effective from 1 January 2022*. Parsers must read the version from the text. |
+| **Reproducibility** | `SOURCE_DATE_EPOCH` is fixed at 2026-12-31, so HTML and DOCX are byte-identical across runs (tested). LibreOffice stamps PDFs with a creation time and ID, so PDF bytes differ per run. The Markdown source is the ground truth, not the PDF. |
+| **LibreOffice already running** | Each run uses a private, temporary LibreOffice profile; a shared profile would be locked by an open LibreOffice window. |
+| **Provenance** | `build/corpus/manifest.json` holds source checksum, catalog dates, tool versions, filter checksum, and every output's checksum, size and (for PDF) page count. |
+
+Rendered files are **build outputs** (`build/`, git-ignored). Run the command again to recreate
+them. The run takes about 13 s for 12 document versions, mostly LibreOffice.
+
+**Seen in the first PDF:** the lead sentence of `PW-DIS-OWN` clause 3.2 falls at the bottom of
+page 1, while its benefit table is on page 2. Clauses can span page breaks, so M8's page
+provenance must allow a *range* of pages per clause.

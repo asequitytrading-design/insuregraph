@@ -8,6 +8,7 @@ Commands:
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
     insuregraph corpus validate  Check the synthetic document corpus (catalog, sources, gold).
+    insuregraph corpus render    Validate, then render HTML/DOCX/PDF without ground truth.
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
@@ -36,6 +37,8 @@ from rdflib import OWL, Graph, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
+from insuregraph.corpus.render import DEFAULT_OUT as DEFAULT_RENDER_OUT
+from insuregraph.corpus.render import FORMATS, RenderError, render_corpus
 from insuregraph.corpus.source import PandocError
 from insuregraph.corpus.validate import DEFAULT_CORPUS, validate_corpus
 from insuregraph.graph.loader import (
@@ -411,6 +414,42 @@ def cmd_neo4j_golden(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _corpus_report(args: argparse.Namespace, settings: Settings):
+    from insuregraph.domain.models import Policy, Product
+    from insuregraph.ingestion.readers import read_records
+
+    raw = (args.data_dir or settings.data_dir) / "raw"
+    policies = read_records(raw / "policies.csv", Policy)
+    products = {p.product_id for p in read_records(raw / "products.csv", Product)}
+    kinds = build_inventory(load_ontology(args.ontology)).term_kinds()
+    return validate_corpus(
+        args.corpus, products, [(p.product_id, p.issue_date) for p in policies], kinds
+    )
+
+
+def cmd_corpus_render(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        report = _corpus_report(args, settings)
+        if not report.ok:
+            print(f"Corpus has {len(report.problems)} problem(s); run `insuregraph corpus "
+                  "validate`. Nothing rendered.")  # fmt: skip
+            return EXIT_DATA_INVALID
+        manifest = render_corpus(args.corpus, report.entries, args.out, tuple(args.formats))
+    except (PandocError, RenderError) as exc:
+        print(f"Render failed: {exc}")
+        return EXIT_USAGE
+    for d in manifest["documents"]:
+        parts = []
+        for fmt, o in d["outputs"].items():
+            extra = f", {o['pages']} p" if "pages" in o else ""
+            parts.append(f"{fmt} {o['bytes'] // 1024} KB{extra}")
+        print(f"  {d['doc_id']:<12} v{d['version']}  " + " · ".join(parts))
+    tools = ", ".join(manifest["tools"].values())
+    print(f"Rendered {len(manifest['documents'])} document version(s) with {tools}")
+    print(f"Wrote {args.out / 'manifest.json'}")
+    return EXIT_OK
+
+
 def cmd_corpus_validate(args: argparse.Namespace, settings: Settings) -> int:
     from insuregraph.domain.models import Policy, Product
     from insuregraph.ingestion.readers import read_records
@@ -532,6 +571,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cv.add_argument("--data-dir", type=Path, default=None)
     p_cv.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
     p_cv.set_defaults(handler=cmd_corpus_validate)
+    p_cr = corpus_sub.add_parser("render", help="Render HTML/DOCX/PDF (ground truth stripped)")
+    p_cr.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_cr.add_argument("--data-dir", type=Path, default=None)
+    p_cr.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
+    p_cr.add_argument("--out", type=Path, default=DEFAULT_RENDER_OUT)
+    p_cr.add_argument("--formats", nargs="+", choices=FORMATS, default=list(FORMATS))
+    p_cr.set_defaults(handler=cmd_corpus_render)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
