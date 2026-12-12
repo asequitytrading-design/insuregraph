@@ -25,7 +25,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
-| 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
+| 7 | Synthetic document corpus (versioned, multi-format) | 🚧 M7a foundation done (ADR-0002, 3 doc versions); M7b next | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ⬜ | — |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
@@ -586,6 +586,33 @@ claim traceability" items and to cover variable-length traversal.
 **Next milestone:** M7, the synthetic document corpus (versioned, multi-format). The documents
 need **product and document effective dates**, which the dataset does not have yet. That is an
 open question since M0.
+
+### 2026-12-12 — Session 4: Milestone 7a document corpus foundation
+
+**Built**
+- ADR-0002 (effective dates in a corpus catalog), the authoring format, `corpus/catalog.csv`,
+  `DD` v1 and `PW-DIS-OWN` v1/v2, gold annotations, `insuregraph corpus validate`.
+
+**Decisions (learner)**
+- Effective dates go in the corpus catalog; the dataset stays 1.1.0.
+- Toolchain: pandoc + LibreOffice.
+- Corpus: focused and driven by the golden questions (about 13 document versions).
+
+**Findings**
+- A 2022-01-01 boundary splits each product's policies roughly in half (PR_DIS_OWN: 29 / 37),
+  so version-aware linking (GQ-016) is non-trivial.
+- Pandoc's JSON AST makes a dependable source parser, so validator and renderer agree on the
+  structure.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Ground truth by construction | Author structure first and render later, so parsing can be scored |
+| Stable clause identity | The ID survives versions; text changes are diffs under equal IDs |
+| Effective dating | "In force on date d" needs contiguous, non-overlapping intervals |
+| Honest concept links | `proposed:` names for concepts the ontology lacks, checked like the M2 gaps |
+
+**Next:** M7b, the remaining documents.
 
 ## GPT sync template (from Milestone 4 onward)
 

@@ -7,6 +7,7 @@ Commands:
     insuregraph ontology inventory   Write reports/ontology_inventory.md from the OWL file.
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
+    insuregraph corpus validate  Check the synthetic document corpus (catalog, sources, gold).
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
@@ -35,6 +36,8 @@ from rdflib import OWL, Graph, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
+from insuregraph.corpus.source import PandocError
+from insuregraph.corpus.validate import DEFAULT_CORPUS, validate_corpus
 from insuregraph.graph.loader import (
     DEFAULT_BATCH_SIZE,
     LoadError,
@@ -408,6 +411,42 @@ def cmd_neo4j_golden(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_corpus_validate(args: argparse.Namespace, settings: Settings) -> int:
+    from insuregraph.domain.models import Policy, Product
+    from insuregraph.ingestion.readers import read_records
+
+    raw = (args.data_dir or settings.data_dir) / "raw"
+    policies = read_records(raw / "policies.csv", Policy)
+    products = {p.product_id for p in read_records(raw / "products.csv", Product)}
+    kinds = build_inventory(load_ontology(args.ontology)).term_kinds()
+    try:
+        report = validate_corpus(
+            args.corpus, products, [(p.product_id, p.issue_date) for p in policies], kinds
+        )
+    except PandocError as exc:
+        print(f"Corpus check could not run: {exc}")
+        return EXIT_USAGE
+    clauses = sum(len(d.clauses) for d in report.documents.values())
+    gold = f"gold {report.gold_concepts} concept + {report.gold_products} product links"
+    print(
+        f"Corpus {args.corpus}: {len(report.entries)} document version(s), "
+        f"{clauses} clauses, {gold}"
+    )
+    for e in report.entries:
+        end = e.effective_to.isoformat() if e.effective_to else "open"
+        print(f"  {e.doc_id:<12} v{e.version} {e.doc_type:<22} {e.effective_from} → {end:<10} "
+              f"{'|'.join(e.products)}")  # fmt: skip
+    for product, counts in report.coverage.items():
+        print(f"  coverage {product}: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    if report.problems:
+        print(f"Problems ({len(report.problems)}):")
+        for p in report.problems[: MAX_LISTED * 3]:
+            print(f"  {p}")
+        return EXIT_DATA_INVALID
+    print("Corpus is consistent.")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -485,6 +524,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--report", type=Path, default=None, help="Write the Markdown report if all cases match"
     )
     p_golden.set_defaults(handler=cmd_neo4j_golden)
+
+    p_corpus = sub.add_parser("corpus", help="Synthetic document corpus")
+    corpus_sub = p_corpus.add_subparsers(dest="corpus_command", required=True, metavar="ACTION")
+    p_cv = corpus_sub.add_parser("validate", help="Validate catalog, sources and gold links")
+    p_cv.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_cv.add_argument("--data-dir", type=Path, default=None)
+    p_cv.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
+    p_cv.set_defaults(handler=cmd_corpus_validate)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
