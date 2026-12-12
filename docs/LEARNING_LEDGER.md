@@ -28,7 +28,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 7 | Synthetic document corpus (versioned, multi-format) | ✅ Done — PR #15 (foundation), #16 (corpus), #17 (rendering), #18 (gold + questions) | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ✅ Done — PR #19 (parsing), PR #20 (document graph) | `docs/DOCUMENT_PARSING.md` |
 | 9 | Chunking, embeddings, vector index | ✅ Done — PR #21 | `docs/EMBEDDINGS.md` |
-| 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
+| 10 | Baseline vector RAG + evaluation harness | ✅ Done — M10a (retrieval eval) + M10b (generation, answer metrics); PR pending | `docs/EVALUATION.md`, `reports/retrieval_eval.md`, `reports/answer_eval.md` |
 | 11 | Entity/relation extraction, entity resolution | ⬜ | — |
 | 12 | Semantic linking into the knowledge graph | ⬜ | — |
 | 13 | Hybrid GraphRAG | ⬜ | — |
@@ -958,6 +958,118 @@ adds the retrieval layer that the M10 baseline RAG will use.
 - Retrieval metrics (precision@k, recall@k, MRR) against the gold evidence, plus answer
   correctness, faithfulness and abstention.
 - The generation model is configurable; it is local unless the learner approves otherwise.
+
+### 2026-12-12 — Session 6b: Milestone 10a retrieval evaluation
+
+**Decisions (learner):** qwen3.5:9b for generation; abstain by prompt + threshold; pure vector
+baseline (no date filter).
+
+**Built**
+- The golden set as 22 evaluation cases; retrieval metrics, strict and version-blind;
+  `insuregraph eval retrieval`.
+
+**Findings**
+- recall@1 = 0: the gold clause is never first. "In force at its issue date" pulls clause 1.1
+  ("This version applies to policies issued…") above the definition.
+- The version gap, measured: recall@5 0.38 strict against 0.57 version-blind.
+- Answerable and should-abstain top-1 scores overlap (0.767–0.847 against 0.711–0.836), so a
+  threshold alone cannot implement abstention.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Retrieval before generation | Measure what the model is given before judging what it says |
+| precision@k / recall@k / MRR | Coverage of the evidence vs ranking quality |
+| Strict vs relaxed relevance | Two views of one result isolate a specific failure (versions) |
+| Calibrating thresholds on data | Overlapping score ranges mean a score cannot decide answerability |
+
+**Next:** M10b, generation with qwen3.5:9b, answer metrics and abstention.
+
+### 2026-12-12 — Session 6c: Milestone 10b generation and answer metrics
+
+**Decisions (learner):** faithfulness as a lexical proxy (no LLM judge for the baseline);
+record the baseline results as they are, with no tuning, so M13 shows what the graph adds.
+
+**Built**
+- Answer scoring without a second model: outcomes, fact recall, citations (strict and
+  version-blind), invented citations, a faithfulness proxy, tokens and latency.
+- `insuregraph eval answers` and `reports/answer_eval.md`; tests for the JSON contract and both
+  abstention safeguards.
+
+**Findings**
+- Safe but unhelpful: 0 unsupported answers, 0 invented citations; 14/14 structured and the
+  dental question refused correctly. But 6 of 7 answerable cases refused.
+- 4 refusals are retrieval misses (gold clause ranked 7–13, outside the top 5).
+- 2 refusals (GQ-017#1, #2) had the right clause in view but couldn't tell which product or
+  version policy POL00255 is: the documents don't say, the graph does.
+- The one answer (GQ-015) named clauses instead of stating them: fact recall 0.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Structured outputs | A JSON schema makes abstention and citations fields to check, not text to search |
+| Outcome classes | Accuracy alone hides whether errors are refusals or fabrications |
+| Retrieval vs generation errors | Cross-check refusals with retrieval ranks before blaming the model |
+| Faithfulness proxies | Lexical checks are deterministic and cheap; they can't judge paraphrase |
+| Entity resolution gap | A document system can't map a policy ID to its product and version |
+
+**Next:** open the M10 PR into `dev`; then M11 (entity/relation extraction, entity resolution).
+
+### GPT sync — Milestone 10: baseline vector RAG and evaluation harness (2026-12-12)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M9 built clause chunks, bge-m3 embeddings and a Neo4j vector index.
+M10 builds the pure vector RAG baseline and the evaluation harness every later system (GraphRAG
+in M13) is scored with.
+
+**What was built**
+- A golden set of 22 cases: 14 structured questions (a documents-only system should abstain),
+  7 document cases with version-specific gold clauses and facts, 1 no-evidence case.
+- M10a: retrieval metrics (precision@k, recall@k, MRR), strict and version-blind.
+- M10b: qwen3.5:9b via local Ollama with a JSON schema `{answer, citations,
+  insufficient_evidence}`; abstain below a 0.75 top score without calling the model, or when
+  the model says so; answer metrics computed without another model.
+
+**Results**
+- Retrieval: recall@1 0; recall@5 0.38 strict / 0.57 version-blind; answerable and
+  unanswerable top scores overlap (0.767–0.847 against 0.711–0.836).
+- Answers: abstention accuracy 0.727; 0 unsupported answers, 0 invented citations; 6 of 7
+  answerable cases refused: 4 because the gold clause was outside the top 5, 2 because the
+  documents can't say which product/version a policy is. The one answer named clauses instead
+  of stating them (fact recall 0). 17 model calls, 1.3 s per case, all local.
+- Tests: 404 → 430.
+
+**Concepts I can now explain**
+- Evaluating retrieval before generation; precision@k, recall@k, MRR; strict vs relaxed
+  relevance.
+- Why a similarity threshold can't decide answerability when score ranges overlap.
+- Structured outputs for machine-checkable answers; outcome classes; lexical faithfulness.
+- Separating retrieval errors from generation errors.
+
+**Decisions made**
+- qwen3.5:9b, local only; abstention by prompt and threshold; pure vector baseline (no date
+  filter); lexical faithfulness proxy; results recorded as is, without tuning.
+
+**Where I disagreed with or changed the original plan**
+- Kept the baseline untuned (no prompt change for GQ-015, no larger k) to keep the M13
+  comparison clean.
+
+**Open questions for GPT**
+1. **k vs precision.** 4 refusals are retrieval misses at ranks 7–13. Should GraphRAG widen k,
+   re-rank, or filter by the policy's product and issue date first? What does the literature
+   suggest for version-sensitive corpora?
+2. **Gold expectations.** GQ-016/017 expect answers that need graph facts. Should the baseline
+   count those refusals as errors, or as "correct given documents only", with a separate
+   expectation per system?
+3. **Faithfulness.** When should an LLM judge replace the lexical proxy, and how to avoid a
+   model grading itself?
+4. **Answer style.** Should the prompt require quoting the clause wording, so fact recall
+   measures content rather than style?
+
+**Next milestone:** M11, entity/relation extraction and entity resolution: link mentions in the
+documents (products, versions, defined terms) to graph entities, so later retrieval can start
+from a resolved policy.
 
 ## GPT sync template (from Milestone 4 onward)
 

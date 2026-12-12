@@ -11,6 +11,8 @@ Commands:
     insuregraph corpus render    Validate, then render HTML/DOCX/PDF without ground truth.
     insuregraph corpus parse     Parse the rendered files and score them against the source.
     insuregraph corpus chunks    Build clause chunks (offline) and report their statistics.
+    insuregraph eval retrieval   Score vector retrieval on the golden set (no LLM).
+    insuregraph eval answers     Baseline RAG answers and answer metrics (local LLM).
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
@@ -149,6 +151,7 @@ def cmd_config_show(args: argparse.Namespace, settings: Settings) -> int:
         ("INSUREGRAPH_LOG_LEVEL", settings.log_level),
         ("EMBEDDING_MODEL", settings.embedding_model),
         ("OLLAMA_URL", settings.ollama_url),
+        ("LLM_MODEL", settings.llm_model),
     ]
     print(f"env file: {settings.env_file or 'none found'}")
     for name, value in rows:
@@ -809,6 +812,117 @@ def cmd_neo4j_search(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_eval_retrieval(args: argparse.Namespace, settings: Settings) -> int:
+    from insuregraph.evaluation.goldset import golden_set
+    from insuregraph.evaluation.retrieval import render_report, score_case, summarise
+    from insuregraph.graph.chunks import index_name, search
+    from insuregraph.rag.embeddings import EmbeddingError
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    cases = golden_set(args.corpus, args.pack, dataset)
+    embedder = _embedder(args, settings)
+    driver = open_driver(neo)
+    try:
+        results = [score_case(c, search(driver, neo.database, embedder, c.question, args.fetch))
+                   for c in cases]  # fmt: skip
+    except EmbeddingError as exc:
+        print(f"Evaluation stopped: {exc}")
+        return EXIT_USAGE
+    finally:
+        driver.close()
+    s = summarise(results)
+    print(f"Golden set: {s['cases']} cases, {s['cases_with_evidence']} with gold evidence")
+    for m in ("recall@1", "recall@5", "recall@10", "mrr"):
+        print(f"  {m:<10} strict {s['strict'][m]:.3f}   version-blind {s['blind'][m]:.3f}")
+    for label, key in (("answerable", "top_score_answerable"),
+                       ("should abstain", "top_score_unanswerable")):  # fmt: skip
+        g = s[key]
+        print(
+            f"  top-1 score {label:<15} min {g['min']:.4f} mean {g['mean']:.4f} max {g['max']:.4f}"
+        )
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(
+            render_report(results, embedder.model, index_name(embedder.model), args.fetch),
+            encoding="utf-8",
+        )
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
+def cmd_eval_answers(args: argparse.Namespace, settings: Settings) -> int:
+    """Run the baseline RAG pipeline on the golden set and score the answers (M10b)."""
+    import time
+
+    from insuregraph.evaluation.answers import render_answer_report, score_answer, summarise_answers
+    from insuregraph.evaluation.goldset import golden_set
+    from insuregraph.graph.chunks import search
+    from insuregraph.rag.baseline import answer_question
+    from insuregraph.rag.embeddings import EmbeddingError
+    from insuregraph.rag.generate import GenerationError, OllamaChat
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    cases = golden_set(args.corpus, args.pack, dataset)
+    if args.limit is not None:
+        cases = cases[: args.limit]
+    embedder = _embedder(args, settings)
+    try:
+        chat = OllamaChat(model=args.llm_model or settings.llm_model, url=settings.ollama_url)
+    except GenerationError as exc:
+        print(f"Evaluation stopped: {exc}")
+        return EXIT_USAGE
+    driver = open_driver(neo)
+    results = []
+    try:
+        for i, case in enumerate(cases, start=1):
+            started = time.perf_counter()
+            hits = search(driver, neo.database, embedder, case.question, args.fetch)
+            retrieval_seconds = time.perf_counter() - started
+            answer = answer_question(case.question, hits, chat, k=args.k, threshold=args.threshold)
+            answer.retrieval_seconds = retrieval_seconds
+            scored = score_answer(case, answer)
+            results.append(scored)
+            print(f"  [{i:>2}/{len(cases)}] {case.case_id:<10} {scored.outcome:<19} "
+                  f"{scored.seconds:5.1f} s")  # fmt: skip
+    except (EmbeddingError, GenerationError) as exc:
+        print(f"Evaluation stopped: {exc}")
+        return EXIT_USAGE
+    finally:
+        driver.close()
+    s = summarise_answers(results)
+    o = s["outcomes"]
+    print(f"Golden set: {s['cases']} cases, model {chat.model}, k={args.k}, "
+          f"threshold={args.threshold}")  # fmt: skip
+    print(f"  abstention accuracy {s['abstention_accuracy']:.3f}  (answered {o['answered']}, "
+          f"correct abstain {o['correct_abstain']}, false abstain {o['false_abstain']}, "
+          f"unsupported answer {o['unsupported_answer']})")  # fmt: skip
+    for label, key in (("fact recall", "fact_recall"),
+                       ("citation recall strict", "citation_recall_strict"),
+                       ("citation recall blind", "citation_recall_blind"),
+                       ("faithfulness proxy", "facts_supported")):  # fmt: skip
+        value = s[key]
+        print(f"  {label:<23} {'—' if value is None else f'{value:.3f}'}")
+    print(f"  model calls {s['model_calls']}, tokens {s['prompt_tokens']} in / "
+          f"{s['output_tokens']} out, {s['seconds_mean']:.1f} s per case")  # fmt: skip
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(
+            render_answer_report(results, embed_model=embedder.model, llm_model=chat.model,
+                                 k=args.k, threshold=args.threshold, fetch=args.fetch),
+            encoding="utf-8",
+        )  # fmt: skip
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -946,6 +1060,32 @@ def build_parser() -> argparse.ArgumentParser:
     p_ck.add_argument("--report", type=Path, default=None, help="e.g. reports/chunk_statistics.md")
     _add_chunk_args(p_ck)
     p_ck.set_defaults(handler=cmd_corpus_chunks)
+
+    p_eval = sub.add_parser("eval", help="Evaluate retrieval and answers on the golden set")
+    eval_sub = p_eval.add_subparsers(dest="eval_command", required=True, metavar="ACTION")
+    p_er = eval_sub.add_parser("retrieval", help="Vector retrieval metrics (no LLM)")
+    p_er.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_er.add_argument("--pack", type=Path, default=DEFAULT_PACK_DIR)
+    p_er.add_argument("--data-dir", type=Path, default=None)
+    p_er.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
+    p_er.add_argument("--fetch", type=int, default=20, help="Chunks fetched per question")
+    p_er.add_argument("--report", type=Path, default=None, help="e.g. reports/retrieval_eval.md")
+    p_er.set_defaults(handler=cmd_eval_retrieval)
+    p_ea = eval_sub.add_parser("answers", help="Baseline RAG answers and answer metrics (LLM)")
+    p_ea.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_ea.add_argument("--pack", type=Path, default=DEFAULT_PACK_DIR)
+    p_ea.add_argument("--data-dir", type=Path, default=None)
+    p_ea.add_argument("--model", default=None, help="Embedding model. Default: EMBEDDING_MODEL")
+    p_ea.add_argument("--llm-model", default=None, help="Default: LLM_MODEL (qwen3.5:9b)")
+    p_ea.add_argument("--fetch", type=int, default=20, help="Chunks fetched per question")
+    p_ea.add_argument("--k", type=int, default=5, help="Clauses given to the model")
+    p_ea.add_argument("--threshold", type=float, default=0.75,
+                      help="Abstain without calling the model below this top-1 score")  # fmt: skip
+    p_ea.add_argument(
+        "--limit", type=int, default=None, help="Only the first N cases (a quick run)"
+    )
+    p_ea.add_argument("--report", type=Path, default=None, help="e.g. reports/answer_eval.md")
+    p_ea.set_defaults(handler=cmd_eval_answers)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
