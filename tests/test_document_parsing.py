@@ -202,3 +202,15 @@ def test_cli_parse_full_corpus_html(tmp_path: Path, monkeypatch, capsys) -> None
     assert main([*env, "corpus", "parse", "--rendered", str(out), "--formats", "html",
                  "--report", str(report)]) == EXIT_OK  # fmt: skip
     assert "| Documents (perfect / total) | 12 / 12 |" in report.read_text(encoding="utf-8")
+
+
+def test_scorer_does_not_forgive_wrapped_table_cells(rendered: Path, entries) -> None:
+    """A lenient (whitespace-collapsing) cell comparison once hid PDF cells with line wraps."""
+    entry = next(e for e in entries if e.doc_id == "PW-CI-PLUS")
+    parsed = parse_file(rendered / "PW-CI-PLUS" / "v2.html")
+    clause = parsed.clause("PW-CI-PLUS-3.2")
+    rows = list(clause.tables[0])
+    rows[-1] = (rows[-1][0], rows[-1][1].replace(" of the body", " of the\nbody"))
+    clause.tables[0] = tuple(rows)
+    score = score_document(parsed, read_source(CORPUS / entry.source), entry)
+    assert score.tables_matched == score.tables_expected - 1 and not score.perfect

@@ -164,3 +164,72 @@ ORDER BY total;
 MATCH (cl:Claim {claim_status: 'PAID'})
 RETURN count(cl) AS paid_claims, sum(cl.paid_amount_minor) / 100.0 AS total_paid_inr;
 ```
+
+## 6. M8b — the document graph
+
+`insuregraph neo4j load-docs [--dry-run]` and `insuregraph neo4j verify-docs` (read-only) load the
+parsed corpus into the same `insuregraph` database, next to the structured graph.
+
+```mermaid
+graph LR
+  D((Document)) -- HAS_VERSION --> V((DocumentVersion<br/>PW-DIS-OWN@2))
+  V -- HAS_SECTION --> S((Section))
+  S -- CONTAINS_CLAUSE --> C((Clause))
+  C -- HAS_TABLE --> T((Table))
+  C -- "SUPERSEDES {text_changed}" --> C1((Clause in v1))
+  V -- HAS_RENDITION --> R((Rendition pdf/docx/html))
+  V -- APPLIES_TO --> P((Product))
+  POL((Policy)) -- ISSUED_AS --> P
+```
+
+| Rule | Why |
+|---|---|
+| Key per version (`doc@version`); clause key `doc@version#clause_id` | Clause text differs per version; a new version is a new node, and a re-load is a no-op |
+| **Versions are immutable** | If a loaded version's source checksum changes, the load is refused: bump the version |
+| **The PDF parse is canonical**; DOCX and HTML must agree with it | It is what production ingests, and it has pages. A cross-format check needs no ground truth. |
+| `SUPERSEDES {text_changed}` between versions | A version diff becomes a graph query (GQ-018) |
+| Tables are `Table` nodes with `rows_json` | Tables stay tables; Neo4j properties cannot hold a list of lists |
+| **Gold annotations are never loaded** | They are the answer key for M12 extraction and for evaluation |
+| Policy → wording is a query: `APPLIES_TO` + issue date within effective dates | Direct `GOVERNED_BY` edges are derived in M12 (ADR-0002) |
+
+The guard and `neo4j verify` were updated, because one database now holds two graphs. The guard
+accepts document labels, and the structured `total_nodes` check counts only structured labels.
+
+### Live results (2026-12-12)
+
+| Run | Nodes | Relationships | Constraints | Verification |
+|---|---:|---:|---:|---|
+| 1 | 258 | 297 | 6 | PASS: 16 counts + 5 version-aware policy checks |
+| 2 | 0 | 0 | 0 | PASS |
+
+The structured graph still reconciles (1,533 nodes, 19/19 integrity checks), and the M6 query
+pack still matches 21/21. The version-aware query resolves every gold policy to its gold
+wording version: POL00333 to `PW-DIS-OWN@1`, POL00199 to `@2`, POL00255 to `@1`, POL00036 to
+`PW-DIS-ANY@1`, and POL00242 to `PW-CI-PLUS@2`.
+
+**Found while building it:** the cross-format check refused the first load. The PDF table cells
+still contained their line wraps ("…two\nlimbs"), and the M8a scorer had hidden this, because
+it collapsed whitespace before comparing cells. The fix was to rejoin wrapped cell lines in the
+PDF reader **and** compare cells strictly in the scorer. With the old reader, the strict scorer
+reports PDF table recall of 60%.
+
+### Try it (`:use insuregraph`)
+
+```cypher
+// GQ-016: the disability definition in force for a policy, with page provenance
+MATCH (p:Policy {policy_id: 'POL00333'})-[:ISSUED_AS]->(:Product)
+      <-[:APPLIES_TO]-(v:DocumentVersion {doc_type: 'policy_wording'})
+WHERE v.effective_from <= p.issue_date
+  AND (v.effective_to IS NULL OR p.issue_date <= v.effective_to)
+MATCH (v)-[:HAS_SECTION]->(:Section)-[:CONTAINS_CLAUSE]->(c:Clause {number: '2.1'})
+RETURN p.issue_date, v.key, c.clause_id, c.page_start, c.text;
+// → 2017-02-17, PW-DIS-OWN@1, PW-DIS-OWN-2.1, page 1, "…and are not working in any occupation…"
+
+// GQ-018: critical-illness exclusions changed or added from v1 to v2
+MATCH (:DocumentVersion {key: 'PW-CI-PLUS@2'})-[:HAS_SECTION]->(:Section {number: 5})
+      -[:CONTAINS_CLAUSE]->(c:Clause)
+OPTIONAL MATCH (c)-[s:SUPERSEDES]->(old:Clause)
+WITH c, s, old WHERE old IS NULL OR s.text_changed
+RETURN c.clause_id, c.title, CASE WHEN old IS NULL THEN 'added in v2' ELSE 'changed' END;
+// → 5.2 changed, 5.4 changed, 5.5 added in v2
+```

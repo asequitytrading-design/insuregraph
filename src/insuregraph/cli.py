@@ -15,6 +15,8 @@ Commands:
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
     insuregraph neo4j verify   Read-only: reconcile the loaded graph with the dataset.
     insuregraph neo4j golden   Read-only: run the query pack and compare with expected answers.
+    insuregraph neo4j load-docs    Load parsed documents (Document/Version/Section/Clause).
+    insuregraph neo4j verify-docs  Read-only: reconcile the document graph.
     insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes
                                (--report-dir DIR also writes Markdown + JSON reports).
 
@@ -516,6 +518,101 @@ def cmd_corpus_validate(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _document_rows(args: argparse.Namespace, settings: Settings):
+    """Validate, parse every rendition, cross-check formats, build rows. None on failure."""
+    from insuregraph.corpus.questions import load_questions
+    from insuregraph.graph.documents import build_rows, check_agreement, version_key
+
+    report = _corpus_report(args, settings)
+    if not report.ok:
+        print("Corpus is invalid; run `insuregraph corpus validate`. Nothing was written.")
+        return None
+    parsed, _, manifest = parse_corpus(args.corpus, report, args.rendered)
+    parses: dict = {}
+    for doc in parsed:
+        parses.setdefault((doc.doc_id, doc.version), {})[doc.format] = doc
+    problems = [p for group in parses.values() for p in check_agreement(group)]
+    if problems:
+        print("Formats disagree or parsers warned; nothing was written:")
+        for problem in problems[:MAX_LISTED]:
+            print(f"  {problem}")
+        return None
+    by_key = {(d["doc_id"], d["version"]): d for d in manifest["documents"]}
+    renditions = {k: d["outputs"] for k, d in by_key.items()}
+    source_sha = {k: d["source_sha256"] for k, d in by_key.items()}
+    rows = build_rows(report.entries, parses, renditions, source_sha)
+    entries = {(e.doc_id, e.version): e for e in report.entries}
+    cases = []
+    for q in load_questions(args.corpus)["questions"]:
+        for case in q["cases"]:
+            for ev in case.get("evidence", []):
+                entry = entries.get((ev["doc_id"], ev["version"]))
+                if case.get("policy_id") and entry and entry.doc_type == "policy_wording":
+                    cases.append((case["policy_id"], version_key(ev["doc_id"], ev["version"])))
+    return rows, sorted(set(cases))
+
+
+def _print_doc_checks(checks, database: str) -> bool:
+    passed = all(c.ok for c in checks)
+    print(f"Document graph verification of {database!r}: {'PASS' if passed else 'FAIL'}")
+    for c in checks:
+        print(f"  {'ok ' if c.ok else 'BAD'} {c.name:<34} expected {c.expected!s:<22} "
+              f"actual {c.actual!s}")  # fmt: skip
+    return passed
+
+
+def cmd_neo4j_load_docs(args: argparse.Namespace, settings: Settings) -> int:
+    from insuregraph.graph.documents import load_documents, verify_documents
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    try:
+        prepared = _document_rows(args, settings)
+    except (PandocError, ParseError, StaleRenderError) as exc:
+        print(f"Load stopped: {exc}")
+        return EXIT_USAGE
+    if prepared is None:
+        return EXIT_DATA_INVALID
+    rows, cases = prepared
+    plan = {label: len(items) for label, items in rows.nodes.items()}
+    print(f"Plan: nodes {plan}")
+    print(f"      relationships { {t: len(r) for t, r in rows.rels.items()} }")
+    driver = open_driver(neo)
+    try:
+        inv = check_database(driver, neo.database)
+        guard_target(inv)
+        if args.dry_run:
+            print("Dry run: nothing was written.")
+            return EXIT_OK
+        stats = load_documents(driver, neo.database, rows, existing_labels=set(inv.labels))
+        print(f"Load: created {stats.nodes_created} nodes, {stats.relationships_created} "
+              f"relationships, {stats.constraints_added} constraints")  # fmt: skip
+        checks = verify_documents(driver, neo.database, rows, cases)
+    except (Neo4jCheckError, LoadRefused, LoadError) as exc:
+        print(f"Load stopped: {exc}")
+        return EXIT_DATA_INVALID
+    finally:
+        driver.close()
+    return EXIT_OK if _print_doc_checks(checks, neo.database) else EXIT_DATA_INVALID
+
+
+def cmd_neo4j_verify_docs(args: argparse.Namespace, settings: Settings) -> int:
+    from insuregraph.graph.documents import verify_documents
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    prepared = _document_rows(args, settings)
+    if prepared is None:
+        return EXIT_DATA_INVALID
+    rows, cases = prepared
+    driver = open_driver(neo)
+    try:
+        checks = verify_documents(driver, neo.database, rows, cases)
+    finally:
+        driver.close()
+    return EXIT_OK if _print_doc_checks(checks, neo.database) else EXIT_DATA_INVALID
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -593,6 +690,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--report", type=Path, default=None, help="Write the Markdown report if all cases match"
     )
     p_golden.set_defaults(handler=cmd_neo4j_golden)
+    for name, handler, helptext in (
+        ("load-docs", cmd_neo4j_load_docs, "Load the parsed document graph (idempotent)"),
+        ("verify-docs", cmd_neo4j_verify_docs, "Read-only reconciliation of the document graph"),
+    ):
+        p_doc = neo_sub.add_parser(name, help=helptext)
+        p_doc.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+        p_doc.add_argument("--data-dir", type=Path, default=None)
+        p_doc.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
+        p_doc.add_argument("--rendered", type=Path, default=DEFAULT_RENDER_OUT)
+        if name == "load-docs":
+            p_doc.add_argument("--dry-run", action="store_true", help="Validate and plan only")
+        p_doc.set_defaults(handler=handler)
 
     p_corpus = sub.add_parser("corpus", help="Synthetic document corpus")
     corpus_sub = p_corpus.add_subparsers(dest="corpus_command", required=True, metavar="ACTION")

@@ -17,7 +17,11 @@ from difflib import SequenceMatcher
 
 from insuregraph.corpus.source import Clause, SourceDocument
 from insuregraph.corpus.validate import CatalogEntry
-from insuregraph.documents.model import ParsedDocument, normalise
+from insuregraph.documents.model import TRANSLATE, ParsedDocument, normalise
+
+
+def _cell(text: str) -> str:
+    return text.translate(TRANSLATE).strip()
 
 
 def source_prose(clause: Clause) -> str:
@@ -87,9 +91,11 @@ def score_document(parsed: ParsedDocument, source: SourceDocument, entry: Catalo
             exact += 1
         else:
             mismatched.append(cid)
-        want_tables = [tuple(tuple(normalise(c) for c in row) for row in t)
+        # Cells must match exactly (only typographic quotes are unified): collapsing whitespace
+        # here once hid PDF cells that still contained their line wraps.
+        want_tables = [tuple(tuple(_cell(c) for c in row) for row in t)
                        for t in want_clauses[cid].tables]  # fmt: skip
-        got_tables = [tuple(tuple(normalise(c) for c in row) for row in t)
+        got_tables = [tuple(tuple(_cell(c) for c in row) for row in t)
                       for t in got_clauses[cid].tables]  # fmt: skip
         tables_matched += sum(1 for t in want_tables if t in got_tables)
 

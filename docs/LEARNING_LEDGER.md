@@ -26,7 +26,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
 | 7 | Synthetic document corpus (versioned, multi-format) | ✅ Done — PR #15 (foundation), #16 (corpus), #17 (rendering), #18 (gold + questions) | `docs/DOCUMENT_CORPUS.md` |
-| 8 | Document ingestion and parsing | 🚧 M8a parsing + scoring done (36/36 exact); M8b Neo4j load next | `docs/DOCUMENT_PARSING.md` |
+| 8 | Document ingestion and parsing | ✅ Done — PR #19 (parsing), PR #20 (document graph) | `docs/DOCUMENT_PARSING.md` |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
 | 11 | Entity/relation extraction, entity resolution | ⬜ | — |
@@ -786,6 +786,97 @@ linking and GraphRAG can be scored.
 | Limits of a clean benchmark | 100% here proves losslessness, not robustness to messy documents |
 
 **Next:** M8b, loading Document/Section/Clause into Neo4j idempotently, with provenance.
+
+### 2026-12-12 — Session 5b: Milestone 8b document graph
+
+**Built**
+- The document graph model and loader (immutable versions, PDF canonical with cross-format
+  agreement, `SUPERSEDES` diffs), `neo4j load-docs`/`verify-docs`.
+
+**Findings**
+- The cross-format agreement check caught PDF table cells that kept their line wraps. The M8a
+  scorer had reported 100%, because it collapsed whitespace. A lenient metric hides defects.
+- One database now holds two graphs, so the M5 guard and `total_nodes` check had to become
+  label-aware.
+- The graph answers GQ-016 (version-aware wording) and GQ-018 (exclusion diff) with plain Cypher,
+  matching the gold exactly.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Immutable versions | Identity = (document, version); a content change requires a new version |
+| Canonical source + agreement | Pick one rendition to load; use the others as a check without ground truth |
+| Diff as structure | `SUPERSEDES {text_changed}` turns "what changed?" into a traversal |
+| Don't load the answer key | Gold stays outside the system it evaluates |
+
+### GPT sync — Milestone 8: document ingestion and parsing (2026-12-12)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M7 produced a fictional, versioned corpus (12 document versions,
+139 clauses) with gold answers, rendered to PDF/DOCX/HTML without the answers. M8 parses it
+back and loads it into Neo4j next to the structured graph.
+
+**What was built**
+- **Parsing.** pdfplumber for PDF (new dependency, MIT) and pandoc readers for DOCX/HTML. Each
+  reader emits one block stream; one shared segmenter recovers sections and clauses from visible
+  text (control line, numbered headings, bold clause leads).
+- **Scoring against the source.** Metadata, section/clause recall and precision, exact clause
+  text, strict table cells, and PDF page ranges.
+- **Document graph.**
+  - nodes: Document, DocumentVersion (`doc@version`, immutable), Section, Clause (page range),
+    Table, Rendition;
+  - `SUPERSEDES {text_changed}` between versions;
+  - `APPLIES_TO` linking to the structured Product nodes.
+
+**Results**
+- 36/36 rendered files reproduce their source exactly (PDF, DOCX, HTML). 5 PDF clauses span
+  pages.
+- Graph: 258 nodes and 297 relationships; a re-run creates nothing.
+- A version-aware query resolves every gold policy to its gold wording version, and the GQ-018
+  diff matches the gold.
+- The structured graph and the query pack are unaffected (21/21).
+
+**Problems met and fixed**
+- Borderless tables are invisible to PDF line detection. Fix: ruled tables in rendering.
+- A table split across pages with a repeated header. Fix: merge, and drop the repeated header.
+- Font changes split words ("occupation ."). Fix: join words that touch.
+- Wrap at a hyphen ("self- injury"). Fix: continue the line without a space.
+- **Table cells kept their line wraps, and the lenient scorer hid it.** Found by the
+  cross-format check; fixed in both the reader and the scorer.
+
+**Concepts I can now explain**
+- PDF is glyphs, not structure: typography-based reconstruction.
+- Shared segmentation behind format-specific readers.
+- Scoring parsers against ground truth, and why lenient metrics are dangerous.
+- Immutable document versions; canonical rendition plus cross-format agreement.
+- Version-aware traversal.
+- Why gold must not be loaded.
+
+**Decisions made**
+- pdfplumber + pandoc readers; ruled tables.
+- PDF canonical; versions immutable; gold never loaded.
+- Policy → wording stays a query until M12.
+
+**Where I changed the plan**
+- Rendering changed (ruled tables) to make PDF tables detectable. Borderless tables are left as
+  a later, harder test case.
+
+**Open questions for GPT**
+1. **Borderless tables.** Is a borderless-table test document worth adding before M9? Or are
+   chunking and embeddings more valuable now?
+2. **Clause vs chunk.** Our clauses are short (one paragraph or table). Should M9 chunk = clause
+   (with document/section context prepended), or should it merge small clauses up to a token
+   budget?
+3. **Embedding model.** For a local-first setup on Apple Silicon (Ollama available), which
+   embedding model would you start with, and should the vector index live in Neo4j (native
+   vector index) or a separate store?
+4. **Materialising GOVERNED_BY.** Should `(:Policy)-[:GOVERNED_BY]->(:DocumentVersion)` be
+   materialised in M12, or kept as a query, given that it is derivable from effective dates?
+
+**Next milestone:** M9, chunking, embeddings and a vector index. Chunks keep provenance
+(document, version, section, clause, page); the embedding model is configurable, with local
+preferred.
 
 ## GPT sync template (from Milestone 4 onward)
 
