@@ -6,7 +6,16 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 4b: SHACL entity shapes and cross-entity rules
+## Unreleased — Milestone 4c: SHACL reports and first GPT sync
+- `insuregraph.validation.shacl_report`: JSON (`schema_version` 1) and Markdown rendered from one
+  dict; `insuregraph rdf validate --report-dir DIR`.
+- Committed `reports/shacl_validation_report.{md,json}` for the real data (test-verified, data
+  SHA-256 shared with the RDF build summary).
+- SPARQL result messages use compact IRIs.
+- Learning ledger: first GPT sync entry (M0–M4). Milestone 4 complete.
+- Tests: 239 → 249.
+
+## Milestone 4b: SHACL entity shapes and cross-entity rules (PR #10)
 - Shapes for Product, Customer, Claim and Beneficiary; `sh:lessThanOrEquals` (paid ≤ requested),
   `sh:xone` payment rule (ADR-0001 §2).
 - SHACL-SPARQL rules: policyholder ≥ 18 at issue (completed years, 29 Feb), claim not before

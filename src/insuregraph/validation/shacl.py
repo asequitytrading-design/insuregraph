@@ -97,6 +97,13 @@ def _compact(term: object) -> str:
     return text
 
 
+def _compact_text(text: str) -> str:
+    """Shorten IRIs that SPARQL messages substitute in full ({?value}) to prefix:local form."""
+    for prefix, ns in PREFIXES.items():
+        text = text.replace(ns, f"{prefix}:")
+    return text
+
+
 def _path(report: Graph, shapes: Graph, path: object) -> str:
     if isinstance(path, BNode):
         for g in (report, shapes):
@@ -133,7 +140,7 @@ def validate_graph(data: Graph, shapes: Graph, *, prepare_queries: bool = True) 
                 component=str(report.value(r, SH.sourceConstraintComponent)).rsplit("#", 1)[-1],
                 source_shape=_compact(report.value(r, SH.sourceShape)),
                 value=_compact(report.value(r, SH.value)),
-                message=str(report.value(r, SH.resultMessage) or ""),
+                message=_compact_text(str(report.value(r, SH.resultMessage) or "")),
             )
         )
     return ShaclReport(conforms=bool(conforms), results=tuple(sorted(results)))

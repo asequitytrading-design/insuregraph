@@ -8,7 +8,8 @@ Commands:
     insuregraph ontology mapping     Check the source-to-ontology mapping; show coverage.
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
-    insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes.
+    insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes
+                               (--report-dir DIR also writes Markdown + JSON reports).
 
 Exit codes:
     0  success / data passed
@@ -49,6 +50,7 @@ from insuregraph.ontology.release import (
 from insuregraph.rdf.builder import BuildInfo, RdfBuildError, build_graph
 from insuregraph.rdf.report import render_report, serialize
 from insuregraph.validation.shacl import DEFAULT_SHAPES, load_shapes, validate_graph
+from insuregraph.validation.shacl_report import Inputs, report_to_dict, sha256_file, write_reports
 
 EXIT_OK, EXIT_DATA_INVALID, EXIT_USAGE = 0, 1, 2
 MAX_LISTED = 10
@@ -224,6 +226,16 @@ def cmd_rdf_validate(args: argparse.Namespace, settings: Settings) -> int:
         if len(group) > MAX_LISTED:
             print(f"    ... {len(group) - MAX_LISTED} more {group[0].severity}(s)")
     print(f"Conforms: {'yes' if report.conforms else 'no'}")
+    if args.report_dir is not None:
+        inputs = Inputs(
+            data_path=args.data.as_posix(),
+            data_triples=len(data),
+            data_sha256=sha256_file(args.data),
+            shapes_path=args.shapes.as_posix(),
+            shapes_sha256=sha256_file(args.shapes),
+        )
+        md, js = write_reports(report_to_dict(report, inputs), args.report_dir)
+        print(f"Wrote {md} and {js}")
     return EXIT_OK if report.conforms else EXIT_DATA_INVALID
 
 
@@ -297,6 +309,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_val = rdf_sub.add_parser("validate", help="Validate a data graph with SHACL")
     p_val.add_argument("--data", type=Path, default=Path("build/rdf/insuregraph-data.ttl"))
     p_val.add_argument("--shapes", type=Path, default=DEFAULT_SHAPES)
+    p_val.add_argument(
+        "--report-dir",
+        type=Path,
+        default=None,
+        help="Also write shacl_validation_report.md/.json here (e.g. reports)",
+    )
     p_val.set_defaults(handler=cmd_rdf_validate)
     return parser
 
