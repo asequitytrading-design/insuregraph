@@ -9,6 +9,7 @@ Commands:
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
     insuregraph corpus validate  Check the synthetic document corpus (catalog, sources, gold).
     insuregraph corpus render    Validate, then render HTML/DOCX/PDF without ground truth.
+    insuregraph corpus parse     Parse the rendered files and score them against the source.
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
@@ -42,6 +43,10 @@ from insuregraph.corpus.render import DEFAULT_OUT as DEFAULT_RENDER_OUT
 from insuregraph.corpus.render import FORMATS, RenderError, render_corpus
 from insuregraph.corpus.source import PandocError
 from insuregraph.corpus.validate import DEFAULT_CORPUS, validate_corpus
+from insuregraph.documents.pipeline import StaleRenderError, parse_corpus
+from insuregraph.documents.pipeline import render_report as render_parse_report
+from insuregraph.documents.readers import FORMATS as PARSE_FORMATS
+from insuregraph.documents.readers import ParseError
 from insuregraph.graph.loader import (
     DEFAULT_BATCH_SIZE,
     LoadError,
@@ -456,6 +461,32 @@ def cmd_corpus_render(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_corpus_parse(args: argparse.Namespace, settings: Settings) -> int:
+    from importlib.metadata import version as package_version
+
+    try:
+        report = _corpus_report(args, settings)
+        if not report.ok:
+            print("Corpus is invalid; run `insuregraph corpus validate`.")
+            return EXIT_DATA_INVALID
+        parsed, scores, manifest = parse_corpus(
+            args.corpus, report, args.rendered, tuple(args.formats)
+        )
+    except (PandocError, ParseError, StaleRenderError) as exc:
+        print(f"Parse failed: {exc}")
+        return EXIT_USAGE
+    text = render_parse_report(scores, manifest, package_version("pdfplumber"))
+    summary = [line for line in text.splitlines() if line.startswith("| ")][:11]
+    print("\n".join(summary))
+    print(f"Parsed {len(parsed)} file(s); normalised JSON in {args.rendered / 'parsed'}")
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(text, encoding="utf-8")
+        print(f"Wrote {args.report}")
+    imperfect = [s for s in scores if not s.perfect]
+    return EXIT_OK if not imperfect else EXIT_DATA_INVALID
+
+
 def cmd_corpus_validate(args: argparse.Namespace, settings: Settings) -> int:
     try:
         report = _corpus_report(args, settings)
@@ -577,6 +608,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_cr.add_argument("--out", type=Path, default=DEFAULT_RENDER_OUT)
     p_cr.add_argument("--formats", nargs="+", choices=FORMATS, default=list(FORMATS))
     p_cr.set_defaults(handler=cmd_corpus_render)
+    p_cp = corpus_sub.add_parser("parse", help="Parse rendered files; score against the source")
+    p_cp.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_cp.add_argument("--data-dir", type=Path, default=None)
+    p_cp.add_argument("--ontology", type=Path, default=DEFAULT_ONTOLOGY)
+    p_cp.add_argument("--rendered", type=Path, default=DEFAULT_RENDER_OUT)
+    p_cp.add_argument("--formats", nargs="+", choices=PARSE_FORMATS, default=list(PARSE_FORMATS))
+    p_cp.add_argument("--report", type=Path, default=None, help="e.g. reports/document_parsing.md")
+    p_cp.set_defaults(handler=cmd_corpus_parse)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")

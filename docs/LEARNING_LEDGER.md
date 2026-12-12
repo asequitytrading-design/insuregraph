@@ -26,7 +26,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
 | 7 | Synthetic document corpus (versioned, multi-format) | ✅ Done — PR #15 (foundation), #16 (corpus), #17 (rendering), #18 (gold + questions) | `docs/DOCUMENT_CORPUS.md` |
-| 8 | Document ingestion and parsing | ⬜ | — |
+| 8 | Document ingestion and parsing | 🚧 M8a parsing + scoring done (36/36 exact); M8b Neo4j load next | `docs/DOCUMENT_PARSING.md` |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
 | 11 | Entity/relation extraction, entity resolution | ⬜ | — |
@@ -761,6 +761,31 @@ linking and GraphRAG can be scored.
   into Neo4j idempotently, with provenance.
 - Acceptance: section and clause recall per format against the authored source; tables
   extracted as tables.
+
+### 2026-12-12 — Session 5: Milestone 8a document parsing
+
+**Decisions (learner):** pdfplumber for PDF; pandoc readers for DOCX/HTML; ruled tables.
+
+**Built**
+- Normalised model, shared segmenter, PDF and pandoc readers, scoring, `insuregraph corpus parse`.
+
+**Findings**
+- Borderless tables are invisible to pdfplumber's line strategy, and its text strategy turns
+  whole pages into tables. Ruling the tables fixed it.
+- A table split across pages, with its header repeated, needs merging.
+- PDF text reconstruction needs two rules: join touching words (font changes split words), and
+  continue a line that ends in "-".
+- After the fixes, 36/36 files reproduce their source exactly; 5 clauses span pages.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Format readers vs one segmenter | Isolate format quirks; share the structure logic |
+| PDF is glyphs, not structure | Structure is inferred from font size, weight and position |
+| Scoring against ground truth | Recall, precision and exact text per format turn "looks right" into numbers |
+| Limits of a clean benchmark | 100% here proves losslessness, not robustness to messy documents |
+
+**Next:** M8b, loading Document/Section/Clause into Neo4j idempotently, with provenance.
 
 ## GPT sync template (from Milestone 4 onward)
 
