@@ -6,7 +6,18 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 7c: corpus rendering
+## Unreleased — Milestone 7d: gold completeness and document golden questions
+- Gold completeness rule: every clause has a concept link or a reasoned entry in
+  `corpus/gold/unannotated.csv` (never both). 28 links added for 25 clauses (138 in total; 34
+  `proposed:` concepts); 22 administrative clauses listed.
+- `corpus/gold/document_questions.json`: GQ-015…GQ-019 (8 cases) with answers, facts, evidence
+  clauses, policy-bound version-aware cases and an abstention case.
+- `insuregraph.corpus.questions`: facts must occur in cited clauses; a cited wording must be in
+  force on the policy's issue date; abstention terms must be absent. Run by
+  `insuregraph corpus validate`.
+- Learning ledger: Milestone 7 complete; M7 GPT sync. Tests: 339 → 349.
+
+## Milestone 7c: corpus rendering (PR #17)
 - `insuregraph corpus render`: validate, then render every document version to HTML and DOCX
   (pandoc) and PDF (LibreOffice, private profile) under `build/corpus/`, with `manifest.json`
   (checksums, catalog dates, tool versions, PDF page counts).

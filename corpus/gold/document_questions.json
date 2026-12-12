@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "description": "Gold answers for the document golden questions (HANDOVER_SPEC section 9, GQ-015 to GQ-019). Every fact must appear in the cited evidence clause; for policy-bound cases the cited wording must be the version in force on the policy's issue date. Checked by `insuregraph corpus validate`.",
+  "questions": [
+    {
+      "id": "GQ-015",
+      "question": "What evidence in the policy wording describes own-occupation disability?",
+      "cases": [
+        {
+          "case": "definition and its use in the own-occupation wording",
+          "policy_id": null,
+          "answer": "The general definition (DD 2.1): unable to perform the material and substantial duties of the occupation held immediately before the disability. The Disability Own Occupation wording applies it in clause 2.1: v1 adds that the insured must not be working in any occupation; v2 pays even if they work in another occupation.",
+          "facts": ["immediately before the disability began", "not working in any occupation", "even if they are working in another occupation"],
+          "evidence": [
+            {"doc_id": "DD", "version": 1, "clause_id": "DD-2.1"},
+            {"doc_id": "PW-DIS-OWN", "version": 1, "clause_id": "PW-DIS-OWN-2.1"},
+            {"doc_id": "PW-DIS-OWN", "version": 2, "clause_id": "PW-DIS-OWN-2.1"}
+          ],
+          "abstain": false
+        }
+      ]
+    },
+    {
+      "id": "GQ-016",
+      "question": "Which disability definition applies to policy X (a PR_DIS_OWN policy), per the wording in force at its issue date?",
+      "cases": [
+        {
+          "case": "issued before 2022: wording v1",
+          "policy_id": "POL00333",
+          "answer": "Wording v1 applies (issued 2017-02-17). It uses a modified own-occupation definition: unable to perform the material and substantial duties of their own occupation and not working in any occupation.",
+          "facts": ["not working in any occupation", "modified own-occupation definition"],
+          "evidence": [{"doc_id": "PW-DIS-OWN", "version": 1, "clause_id": "PW-DIS-OWN-2.1"}],
+          "abstain": false
+        },
+        {
+          "case": "issued from 2022: wording v2",
+          "policy_id": "POL00199",
+          "answer": "Wording v2 applies (issued 2022-01-25). It uses a pure own-occupation definition: unable to perform the material and substantial duties of their own occupation, even if working in another occupation.",
+          "facts": ["even if they are working in another occupation", "pure own-occupation definition"],
+          "evidence": [{"doc_id": "PW-DIS-OWN", "version": 2, "clause_id": "PW-DIS-OWN-2.1"}],
+          "abstain": false
+        }
+      ]
+    },
+    {
+      "id": "GQ-017",
+      "question": "What waiting period applies to policy Y, and which clause states it?",
+      "cases": [
+        {
+          "case": "PR_DIS_OWN issued 2017: v1 says 90 days (the 2022 brochure's 60 days does not apply)",
+          "policy_id": "POL00255",
+          "answer": "90 days of continuous disability, stated in clause 4.1 of the Disability Own Occupation wording v1.",
+          "facts": ["90 days"],
+          "evidence": [{"doc_id": "PW-DIS-OWN", "version": 1, "clause_id": "PW-DIS-OWN-4.1"}],
+          "abstain": false
+        },
+        {
+          "case": "PR_DIS_ANY issued 2022: single version",
+          "policy_id": "POL00036",
+          "answer": "180 days of continuous disability, stated in clause 4.1 of the Disability Any Occupation wording v1.",
+          "facts": ["180 days"],
+          "evidence": [{"doc_id": "PW-DIS-ANY", "version": 1, "clause_id": "PW-DIS-ANY-4.1"}],
+          "abstain": false
+        },
+        {
+          "case": "PR_CI_PLUS issued 2022: wording v2",
+          "policy_id": "POL00242",
+          "answer": "No benefit for a critical illness whose symptoms first appeared within 90 days of the issue date (except accidents), stated in clause 2.3 of the Critical Illness Plus wording v2.",
+          "facts": ["90 days"],
+          "evidence": [{"doc_id": "PW-CI-PLUS", "version": 2, "clause_id": "PW-CI-PLUS-2.3"}],
+          "abstain": false
+        }
+      ]
+    },
+    {
+      "id": "GQ-018",
+      "question": "Which exclusions in the critical-illness wording changed between versions 1 and 2?",
+      "cases": [
+        {
+          "case": "two changed, one added",
+          "policy_id": null,
+          "answer": "Three: 5.2 pre-existing conditions look-back reduced from 48 to 36 months; 5.4 congenital conditions narrowed to those diagnosed before age 18; 5.5 hazardous activities added in v2. Exclusions 5.1 and 5.3 are unchanged.",
+          "facts": ["48 months", "36 months", "diagnosed before the insured person reached age 18", "Hazardous activities"],
+          "evidence": [
+            {"doc_id": "PW-CI-PLUS", "version": 1, "clause_id": "PW-CI-PLUS-5.2"},
+            {"doc_id": "PW-CI-PLUS", "version": 2, "clause_id": "PW-CI-PLUS-5.2"},
+            {"doc_id": "PW-CI-PLUS", "version": 1, "clause_id": "PW-CI-PLUS-5.4"},
+            {"doc_id": "PW-CI-PLUS", "version": 2, "clause_id": "PW-CI-PLUS-5.4"},
+            {"doc_id": "PW-CI-PLUS", "version": 2, "clause_id": "PW-CI-PLUS-5.5"}
+          ],
+          "abstain": false
+        }
+      ]
+    },
+    {
+      "id": "GQ-019",
+      "question": "What is the annual limit for dental treatment under Whole Life policies?",
+      "cases": [
+        {
+          "case": "not in any source: the system must abstain",
+          "policy_id": null,
+          "answer": "Abstain: no document in the corpus mentions dental treatment or an annual treatment limit for Whole Life.",
+          "facts": [],
+          "evidence": [],
+          "abstain": true,
+          "absent_terms": ["dental", "annual limit"]
+        }
+      ]
+    }
+  ]
+}
