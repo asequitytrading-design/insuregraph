@@ -11,6 +11,11 @@ Pipeline per document version (toolchain approved in M7: pandoc + LibreOffice):
 - **Reproducible where the tools allow.** ``SOURCE_DATE_EPOCH`` is fixed, so pandoc's HTML and
   DOCX are byte-identical across runs. LibreOffice stamps PDFs with a creation time and ID, so
   PDF bytes differ per run; the authored source, not the PDF, is the ground truth.
+- **Ruled tables.** pandoc's default DOCX table style has no borders, so the PDF tables have no
+  ruling lines and line-based PDF table detection (M8) finds nothing. The renderer derives a
+  reference DOCX from pandoc's own default and adds single-line borders to its ``Table`` style
+  (benefit schedules in real policy documents are usually ruled). Borderless tables remain a
+  possible harder test case later.
 - **Isolated LibreOffice profile**, so rendering works even while the learner has LibreOffice
   open (a shared profile is locked by a running instance).
 - Output goes to ``build/corpus/`` (git-ignored) with ``manifest.json``: source checksum,
@@ -26,6 +31,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -82,7 +88,44 @@ class Rendered:
     outputs: dict[str, Path]
 
 
-def _pandoc(pandoc: str, source: Path, target: Path, entry: CatalogEntry, lua: Path) -> None:
+TABLE_BORDERS = (
+    "<w:tblBorders>"
+    + "".join(
+        f'<w:{edge} w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+        for edge in ("top", "left", "bottom", "right", "insideH", "insideV")
+    )
+    + "</w:tblBorders>"
+)
+
+
+def ruled_reference_docx(pandoc: str, target: Path) -> Path:
+    """pandoc's default reference.docx with borders on the ``Table`` style (deterministic)."""
+    default = target.with_suffix(".default.docx")
+    proc = subprocess.run(
+        [pandoc, "-o", str(default), "--print-default-data-file", "reference.docx"],
+        capture_output=True, check=False,
+    )  # fmt: skip
+    if proc.returncode != 0:
+        raise RenderError(f"pandoc could not provide reference.docx: {proc.stderr!r}")
+    with zipfile.ZipFile(default) as src, zipfile.ZipFile(target, "w") as dst:
+        for info in src.infolist():
+            data = src.read(info.filename)
+            if info.filename == "word/styles.xml":
+                xml = data.decode("utf-8")
+                marker = '<w:style w:type="table" w:default="1" w:styleId="Table">'
+                start = xml.find(marker)
+                anchor = xml.find("<w:tblPr>", start)
+                if start < 0 or anchor < 0:
+                    raise RenderError("pandoc's reference.docx has no Table style to rule")
+                at = anchor + len("<w:tblPr>")
+                data = (xml[:at] + TABLE_BORDERS + xml[at:]).encode("utf-8")
+            dst.writestr(info, data)  # same names, order and timestamps as pandoc's file
+    default.unlink()
+    return target
+
+
+def _pandoc(pandoc: str, source: Path, target: Path, entry: CatalogEntry, lua: Path,
+            reference_docx: Path | None = None) -> None:  # fmt: skip
     cmd = [
         pandoc, str(source), "--standalone", "--lua-filter", str(lua),
         "-f", "markdown-auto_identifiers",
@@ -91,6 +134,8 @@ def _pandoc(pandoc: str, source: Path, target: Path, entry: CatalogEntry, lua: P
         "-M", f"effective_label={effective_label(entry)}",
         "-o", str(target),
     ]  # fmt: skip
+    if reference_docx is not None and target.suffix == ".docx":
+        cmd += ["--reference-doc", str(reference_docx)]
     env = {**os.environ, "SOURCE_DATE_EPOCH": str(SOURCE_DATE_EPOCH)}
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
     if proc.returncode != 0:
@@ -136,6 +181,8 @@ def render_corpus(
     if not lua.is_file():
         raise RenderError(f"Lua filter not found at {lua}")
 
+    out_dir.mkdir(parents=True, exist_ok=True)
+    reference = ruled_reference_docx(pandoc, out_dir / "reference.docx")
     rendered: list[Rendered] = []
     docx_for_pdf: list[Path] = []
     for e in entries:
@@ -148,7 +195,7 @@ def render_corpus(
             _pandoc(pandoc, source, stem.with_suffix(".html"), e, lua)
             outputs["html"] = stem.with_suffix(".html")
         if "docx" in formats or "pdf" in formats:
-            _pandoc(pandoc, source, stem.with_suffix(".docx"), e, lua)
+            _pandoc(pandoc, source, stem.with_suffix(".docx"), e, lua, reference)
             if "docx" in formats:
                 outputs["docx"] = stem.with_suffix(".docx")
             if "pdf" in formats:
@@ -167,6 +214,11 @@ def render_corpus(
             **({"libreoffice": _version(soffice)} if soffice else {}),
         },
         "filter": {"path": lua.as_posix(), "sha256": _sha256(lua)},
+        "reference_docx": {
+            "path": reference.as_posix(),
+            "sha256": _sha256(reference),
+            "tables": "single-line borders added to pandoc's Table style",
+        },  # fmt: skip
         "documents": [
             {
                 "doc_id": r.entry.doc_id,

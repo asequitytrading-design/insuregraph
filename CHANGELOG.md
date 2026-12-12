@@ -6,7 +6,21 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 7d: gold completeness and document golden questions
+## Unreleased — Milestone 8a: document parsing and scoring
+- New dependency (learner-approved): `pdfplumber>=0.11` (MIT) for PDF. DOCX and HTML are read
+  with pandoc's readers.
+- `insuregraph.documents`: a normalised model, one format-independent segmenter, readers
+  (pdfplumber: typography, ruled tables, split-table merge, word joining; pandoc: JSON AST),
+  and scoring against the authored source.
+- `insuregraph corpus parse [--formats] [--report]`: parses every rendered file, refuses stale
+  renders, writes normalised JSON to `build/corpus/parsed/`, and writes
+  `reports/document_parsing.md`.
+- Rendering: ruled tables via a generated reference DOCX (pandoc's default + table borders).
+- Result: 36/36 files reproduce their source exactly (PDF, DOCX, HTML); 5 PDF clauses span
+  pages. `docs/DOCUMENT_PARSING.md`.
+- Tests: 349 → 365.
+
+## Milestone 7d: gold completeness and document golden questions (PR #18)
 - Gold completeness rule: every clause has a concept link or a reasoned entry in
   `corpus/gold/unannotated.csv` (never both). 28 links added for 25 clauses (138 in total; 34
   `proposed:` concepts); 22 administrative clauses listed.

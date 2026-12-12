@@ -103,6 +103,7 @@ source .md ──pandoc + strip-ground-truth.lua──▶ .html
 |---|---|
 | **Ground truth must not leak** | `corpus/render/strip-ground-truth.lua` unwraps clause divs and drops header IDs. It turns `#clause-id` links into their visible text ("DD clause 2.1"), and removes machine-only front matter (no DOCX custom properties). Tests scan HTML and DOCX for clause-ID strings and internal links. A mutation that keeps links is caught. |
 | **Real documents show their version** | The filter adds a visible control line: *PW-DIS-OWN · Version 2 · Effective from 1 January 2022*. Parsers must read the version from the text. |
+| **Ruled tables (M8)** | pandoc's default DOCX tables have no borders, so PDF tables would have no ruling lines and line-based PDF table detection would find nothing. The renderer derives a reference DOCX from pandoc's default and adds single-line borders to its `Table` style. |
 | **Reproducibility** | `SOURCE_DATE_EPOCH` is fixed at 2026-12-31, so HTML and DOCX are byte-identical across runs (tested). LibreOffice stamps PDFs with a creation time and ID, so PDF bytes differ per run. The Markdown source is the ground truth, not the PDF. |
 | **LibreOffice already running** | Each run uses a private, temporary LibreOffice profile; a shared profile would be locked by an open LibreOffice window. |
 | **Provenance** | `build/corpus/manifest.json` holds source checksum, catalog dates, tool versions, filter checksum, and every output's checksum, size and (for PDF) page count. |
