@@ -24,7 +24,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
-| 6 | Structured graph query pack | ⬜ | — |
+| 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
 | 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
 | 8 | Document ingestion and parsing | ⬜ | — |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
@@ -481,6 +481,111 @@ a new `insuregraph`, created by the learner; Lab 01 stays in `neo4j`.
 | Reconciliation | Expected values come from the source data, not from the graph |
 
 **Next:** M5 GPT sync, then Milestone 6, the structured graph query pack (golden questions over Neo4j).
+
+### GPT sync — Milestone 5: Neo4j structured ingestion (2026-12-12)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M4 (SHACL) closed with the real RDF graph conforming. M5 loads the
+same validated data into Neo4j as the operational property graph.
+
+**What was built**
+- `insuregraph neo4j check`: a read-only connection check and inventory. All statements are in
+  one list, and a test rejects write clauses.
+- `insuregraph neo4j load`:
+  - runs the quality gate, RDF build and SHACL **before** connecting;
+  - guards the target database;
+  - creates uniqueness constraints first;
+  - loads in batches, with parameterised `UNWIND $rows … MERGE`;
+  - detects missing relationship endpoints.
+- `insuregraph neo4j verify`: a read-only reconciliation with the CSVs.
+
+**Results**
+- The first check found the Lab 01 graph in the default `neo4j` database (different schema;
+  `PR_TERM20` overlaps). The load goes to a separate `insuregraph` database instead. Lab 01 is
+  untouched.
+- 1,533 nodes, 2,595 relationships, 5 constraints. Re-runs create 0. Verification passes
+  (12 counts, 19 integrity checks).
+
+**Concepts I can now explain**
+- `MERGE` on a constrained key, and why constraints come first.
+- `UNWIND` batching; one transaction per batch.
+- Why labels cannot be parameters.
+- Read routing is not access control.
+- "Idempotent" means the same end state, not zero writes: properties are still set on re-run.
+
+**Decisions**
+- Neo4j loads from the validated Python `Dataset` (answering my question 5 from the M4 sync).
+  n10s is deferred, as `docs/ARCHITECTURE.md` says.
+- Money is stored as **integer minor units** and allocations as **basis points**, because
+  Neo4j has no decimal type and floats are inexact.
+- `email`/`phone` are not loaded.
+- `(Beneficiary)-[:IS_PERSON]->(Customer)` implements D2.
+
+**Where the plan changed:** the database inventory before the first write changed the target
+database.
+
+**Open questions for GPT**
+1. Is loading from the validated `Dataset` reasonable for keeping Neo4j and RDF consistent,
+   with SHACL as the gate, or should Neo4j be loaded *from* the RDF (n10s) to have one path?
+2. Integer minor units versus string decimals in Neo4j: which is better for later GraphRAG
+   answers that quote amounts?
+3. Stale properties: `SET n += props` never removes a property that the source drops. Should
+   the loader replace the whole property map (`SET n = props`) instead?
+
+**Next milestone:** M6, the structured graph query pack (below).
+
+### GPT sync — Milestone 6: structured graph query pack (2026-12-12)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** the graph is in Neo4j (M5). M6 makes it answer the golden questions
+reliably. This is the baseline any later GraphRAG answer must match.
+
+**What was built**
+- 17 Cypher files in `queries/golden/`: GQ-001…014, plus customer 360, claim traceability and a
+  variable-length traversal. Each has a precise *definition*, parameters and extra cases in its
+  header.
+- An **oracle**: plain-Python answers computed from the validated CSV records, independent of
+  Cypher.
+- `insuregraph neo4j golden`: compares the two on the live graph (read-only) and writes
+  `reports/golden_questions.md`.
+
+**Results**
+- 21/21 cases match.
+- Five deliberate query mistakes were detected, among them a flipped comparison, an off-by-one
+  threshold, a forgotten role and the wrong role.
+- One was *not* detectable: `OPTIONAL MATCH` → `MATCH` in GQ-007. Every policy has a
+  beneficiary in dataset 1.1.0, so the difference never shows.
+
+**Concepts I can now explain**
+- `MATCH` direction, `OPTIONAL MATCH`, `WITH` stages.
+- Aggregation and `WITH … WHERE` (HAVING), implicit grouping.
+- Anti-match with `NOT EXISTS {}`.
+- `UNION ALL`, `COLLECT {}` subqueries.
+- Variable-length paths and relationship uniqueness within a path.
+
+**Decisions**
+- Ambiguous questions get written definitions:
+  - GQ-008 "customers" means the policyholder (15 policies, not 10);
+  - GQ-013 "no policy relationship" includes beneficiary designations (16, not 74).
+- An empty answer is never the only test case: GQ-004/005 add POL00012, and EX-003 uses
+  CUST0023.
+
+**Where the plan changed:** three exploration queries were added for the spec's "customer 360,
+claim traceability" items and to cover variable-length traversal.
+
+**Open questions for GPT**
+1. Are these definitions of GQ-008 and GQ-013 what you intended when the questions were
+   written?
+2. How should golden questions carry their definitions into M10 (RAG evaluation): as part of
+   the question text, or as hidden grading rules?
+3. The pack cannot catch the GQ-007 `OPTIONAL MATCH` mistake on this data. Should dataset 1.2.0
+   add a policy without beneficiaries on purpose? It would be a SHACL Warning case.
+
+**Next milestone:** M7, the synthetic document corpus (versioned, multi-format). The documents
+need **product and document effective dates**, which the dataset does not have yet. That is an
+open question since M0.
 
 ## GPT sync template (from Milestone 4 onward)
 

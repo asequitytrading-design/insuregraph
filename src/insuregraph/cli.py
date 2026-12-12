@@ -11,6 +11,7 @@ Commands:
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
     insuregraph neo4j verify   Read-only: reconcile the loaded graph with the dataset.
+    insuregraph neo4j golden   Read-only: run the query pack and compare with expected answers.
     insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes
                                (--report-dir DIR also writes Markdown + JSON reports).
 
@@ -23,6 +24,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 from datetime import date
@@ -60,6 +62,8 @@ from insuregraph.ontology.release import (
     canonical_turtle,
     write_release,
 )
+from insuregraph.queries.pack import DEFAULT_PACK_DIR, load_pack, run_pack
+from insuregraph.queries.report import render_report as render_query_report
 from insuregraph.rdf.builder import BuildInfo, RdfBuildError, build_graph
 from insuregraph.rdf.report import render_report, serialize
 from insuregraph.validation.shacl import DEFAULT_SHAPES, load_shapes, validate_graph
@@ -367,6 +371,43 @@ def cmd_neo4j_verify(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK if report.passed else EXIT_DATA_INVALID
 
 
+def cmd_neo4j_golden(args: argparse.Namespace, settings: Settings) -> int:
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    pack = load_pack(args.pack)
+    if args.only:
+        pack = tuple(q for q in pack if q.id in set(args.only))
+        if not pack:
+            raise ValueError(f"No queries match {args.only}")
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    driver = open_driver(neo)
+    try:
+        results = run_pack(driver, neo.database, pack, dataset)
+    finally:
+        driver.close()
+    for r in results:
+        print(f"  {'PASS' if r.ok else 'FAIL'} {r.query_id:<7} {json.dumps(r.params):<45} "
+              f"{len(r.actual):>4} row(s)")  # fmt: skip
+        if not r.ok:
+            print(f"       expected {len(r.expected)} row(s), first: {r.expected[:1]}")
+            print(f"       actual   {len(r.actual)} row(s), first: {r.actual[:1]}")
+    failed = [r for r in results if not r.ok]
+    print(
+        f"Query pack on {neo.database!r}: {len(results) - len(failed)}/{len(results)} cases match"
+    )
+    if failed:
+        return EXIT_DATA_INVALID
+    if args.report is not None:
+        if args.only:
+            raise ValueError("--report needs the full pack (do not combine with --only)")
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(render_query_report(pack, dataset), encoding="utf-8")
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -436,6 +477,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify = neo_sub.add_parser("verify", help="Read-only reconciliation with the dataset")
     p_verify.add_argument("--data-dir", type=Path, default=None)
     p_verify.set_defaults(handler=cmd_neo4j_verify)
+    p_golden = neo_sub.add_parser("golden", help="Run the query pack against the graph")
+    p_golden.add_argument("--data-dir", type=Path, default=None)
+    p_golden.add_argument("--pack", type=Path, default=DEFAULT_PACK_DIR)
+    p_golden.add_argument("--only", nargs="+", metavar="ID", help="e.g. GQ-001 EX-003")
+    p_golden.add_argument(
+        "--report", type=Path, default=None, help="Write the Markdown report if all cases match"
+    )
+    p_golden.set_defaults(handler=cmd_neo4j_golden)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")

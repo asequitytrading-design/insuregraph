@@ -21,3 +21,9 @@ Use structured graph facts first; document questions become testable after the d
 | GQ-015 | What does own-occupation disability mean in the policy wording? | Document chunk, source version and section |
 
 For each question, later add expected entity IDs, expected relationship path, answer facts, evidence IDs and scoring rubric.
+
+**Status (Milestone 6):** GQ-001…GQ-014 are answered from the Neo4j graph by
+`queries/golden/<ID>.cypher`, each with a precise definition and an expected answer computed
+from the CSVs. `insuregraph neo4j golden` runs them, and `reports/golden_questions.md` lists
+the answers. See `docs/QUERY_PACK.md`, which also records how ambiguous questions were
+defined (GQ-008, GQ-013). GQ-015 needs the document corpus (M7+).

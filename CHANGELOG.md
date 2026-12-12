@@ -6,7 +6,19 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 5b: idempotent Neo4j load
+## Unreleased — Milestone 6: structured graph query pack
+- `queries/golden/`: GQ-001…GQ-014 plus EX-001 (customer 360), EX-002 (claim traceability),
+  EX-003 (variable-length traversal) as runnable Cypher with question, definition, parameters,
+  extra cases and concepts in the header.
+- `insuregraph.queries.oracle`: expected answers computed from the validated records,
+  independent of Cypher. `insuregraph.queries.pack`: file checks (read-only, parameterised IDs,
+  a non-empty case required) and runner.
+- `insuregraph neo4j golden [--only] [--report]`; `reports/golden_questions.md`.
+- Live: 21/21 cases match. Mutation run: 5 of 6 query mistakes detected; the
+  `OPTIONAL MATCH` case cannot be detected on dataset 1.1.0 (documented).
+- Ledger: GPT sync entries for Milestones 5 and 6. Tests: 289 → 307 (+1 opt-in live test).
+
+## Milestone 5b: idempotent Neo4j load (PR #13)
 - `insuregraph.graph.model`: property-graph model; money as integer minor units, allocations
   as basis points (exact; Neo4j has no decimal); explicit property sets; no email/phone.
 - `insuregraph.graph.loader`: guard (protected `neo4j`/`system`, foreign data, offline),
