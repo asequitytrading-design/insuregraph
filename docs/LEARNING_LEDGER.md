@@ -25,7 +25,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
-| 7 | Synthetic document corpus (versioned, multi-format) | 🚧 M7a foundation done (ADR-0002, 3 doc versions); M7b next | `docs/DOCUMENT_CORPUS.md` |
+| 7 | Synthetic document corpus (versioned, multi-format) | 🚧 M7a (PR #15) + M7b corpus done (12 versions, 139 clauses); M7c rendering next | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ⬜ | — |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
@@ -613,6 +613,25 @@ open question since M0.
 | Honest concept links | `proposed:` names for concepts the ontology lacks, checked like the M2 gaps |
 
 **Next:** M7b, the remaining documents.
+
+### 2026-12-12 — Session 4b: Milestone 7b complete corpus
+
+**Built**
+- 9 more document versions: the any-occupation, critical-illness v1/v2, Term 20, Term 30 and
+  Whole Life wordings, the shared claim guidelines, and two brochures.
+- Gold: 110 concept links and 55 product links.
+
+**Findings**
+- All 430 policies map to exactly one wording version.
+- Traps built in deliberately:
+  - near-duplicate products;
+  - a brochure that paraphrases only v2;
+  - critical-illness exclusions that change between versions;
+  - a shared claim guide with clause-level product links.
+- Adding rows to the catalog made four negative tests ambiguous; the "occurs exactly once"
+  guard in the test helper caught it, and the anchors now include the source path.
+
+**Next:** M7c, rendering to HTML/DOCX/PDF.
 
 ## GPT sync template (from Milestone 4 onward)
 

@@ -51,13 +51,15 @@ coverage PR_DIS_OWN: PW-DIS-OWN v1=29, PW-DIS-OWN v2=37
 |---|---|---|---|---|---|
 | `DD` | disability_definitions | PR_DIS_OWN, PR_DIS_ANY | 1 | GQ-015, GQ-016 | ✅ M7a |
 | `PW-DIS-OWN` | policy_wording | PR_DIS_OWN | 1, 2 (2022-01-01) | GQ-016, GQ-017 | ✅ M7a |
-| `PW-DIS-ANY` | policy_wording | PR_DIS_ANY | 1 | similar-but-different to own-occupation | M7b |
-| `PW-CI-PLUS` | policy_wording | PR_CI_PLUS | 1, 2 (2022-01-01; exclusions change) | GQ-018 | M7b |
-| `PW-TERM20`, `PW-TERM30`, `PW-WHOLE` | policy_wording | one each | 1 | coverage of every product | M7b |
-| `CG` | claim_guidelines | all six | 1 | claims process, cross-references | M7b |
-| `BR-DIS-OWN`, `BR-CI-PLUS` | brochure | one each | 1 | marketing text that paraphrases the wording | M7b |
+| `PW-DIS-ANY` | policy_wording | PR_DIS_ANY | 1 | similar-but-different to own-occupation | ✅ M7b |
+| `PW-CI-PLUS` | policy_wording | PR_CI_PLUS | 1, 2 (2022-01-01; exclusions change) | GQ-018 | ✅ M7b |
+| `PW-TERM20`, `PW-TERM30`, `PW-WHOLE` | policy_wording | one each | 1 | coverage of every product | ✅ M7b |
+| `CG` | claim_guidelines | all six | 1 | claims process, cross-references | ✅ M7b |
+| `BR-DIS-OWN`, `BR-CI-PLUS` | brochure | one each (from 2022-01-01) | 1 | marketing text that paraphrases the v2 wording | ✅ M7b |
 
-About 13 document versions and 150 clauses in total.
+Result: **12 document versions, 139 clauses**, 110 gold clause→concept links and 55 gold
+clause→product links. Every product has a wording, and all 430 policies map to exactly one
+wording version.
 
 **What the first three documents deliberately contain:**
 - a **similar-but-different** definition: v1 of `PW-DIS-OWN-2.1` is *modified* own occupation
@@ -68,11 +70,21 @@ About 13 document versions and 150 clauses in total.
 - a **clause new in v2**: `3.4` Rehabilitation support;
 - **cross-references** within the document (`clause 4.1`) and across documents (`DD clause 2.1`).
 
+### Traps built in on purpose (M7b)
+
+| Trap | Where | What a good system must do |
+|---|---|---|
+| Version change of an exclusion | `PW-CI-PLUS-5.2` (48 → 36 months), `5.4` narrowed, `5.5` new in v2 | GQ-018: report exactly these three |
+| Near-duplicate products | `PW-DIS-OWN` vs `PW-DIS-ANY` (definition, 90 vs 180 days, 60% vs 50%); `PW-TERM20` vs `PW-TERM30` (20 vs 30 years; terminal illness only in Term 30) | retrieve the policy's own product, not a look-alike |
+| Brochure paraphrases v2 | `BR-DIS-OWN` says "60-day waiting period" | for a 2019 policy, answer 90 days from wording v1; the brochure says the wording prevails |
+| Shared document | `CG` covers all six products, with clause-level product links | link `CG-3.x` only to PR_CI_PLUS, and `CG-4.x` only to the disability products |
+| Structured link in text | `CG-2.2` lists the five claim statuses used in `claims.csv` | later: link document concepts to structured values |
+
 ## 4. Steps
 
 | Step | Contents | Status |
 |---|---|---|
 | M7a | ADR-0002, format, catalog, validator, `DD` + `PW-DIS-OWN` v1/v2, their gold annotations | ✅ |
-| M7b | Remaining documents (table above) and their gold annotations | next |
-| M7c | Render to HTML/DOCX/PDF with pandoc + LibreOffice; gold attributes stripped; render manifest | |
+| M7b | Remaining documents (table above) and their gold annotations | ✅ |
+| M7c | Render to HTML/DOCX/PDF with pandoc + LibreOffice; gold attributes stripped; render manifest | next |
 | M7d | Gold completeness review, golden questions GQ-015…019 bound to clause IDs, M7 GPT sync | |
