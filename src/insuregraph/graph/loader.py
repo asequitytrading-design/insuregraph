@@ -111,12 +111,14 @@ def guard_target(inv: DatabaseInventory) -> None:
     if inv.database_status not in ("online", "unknown"):
         raise LoadRefused(f"Database {inv.database!r} is {inv.database_status}, not online")
     # The database may hold the structured graph (M5) and the document graph (M8b); nothing else.
+    from insuregraph.graph.chunks import CHUNK_LABELS, CHUNK_RELATIONSHIPS
     from insuregraph.graph.documents import DOC_LABELS, DOC_RELATIONSHIPS
 
-    foreign_labels = set(inv.labels) - {s.label for s in NODES} - set(DOC_LABELS)
-    foreign_types = (
-        set(inv.relationship_types) - {s.type for s in RELATIONSHIPS} - set(DOC_RELATIONSHIPS)
-    )
+    allowed_labels = {s.label for s in NODES} | set(DOC_LABELS) | set(CHUNK_LABELS)
+    allowed_types = {s.type for s in RELATIONSHIPS} | set(DOC_RELATIONSHIPS)
+    allowed_types |= set(CHUNK_RELATIONSHIPS)
+    foreign_labels = set(inv.labels) - allowed_labels
+    foreign_types = set(inv.relationship_types) - allowed_types
     if foreign_labels or foreign_types:
         raise LoadRefused(
             f"Database {inv.database!r} holds data outside the InsureGraph model "

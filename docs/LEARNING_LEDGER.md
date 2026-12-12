@@ -27,7 +27,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
 | 7 | Synthetic document corpus (versioned, multi-format) | ✅ Done — PR #15 (foundation), #16 (corpus), #17 (rendering), #18 (gold + questions) | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ✅ Done — PR #19 (parsing), PR #20 (document graph) | `docs/DOCUMENT_PARSING.md` |
-| 9 | Chunking, embeddings, vector index | ⬜ | — |
+| 9 | Chunking, embeddings, vector index | ✅ Done — PR #21 | `docs/EMBEDDINGS.md` |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
 | 11 | Entity/relation extraction, entity resolution | ⬜ | — |
 | 12 | Semantic linking into the knowledge graph | ⬜ | — |
@@ -877,6 +877,87 @@ back and loads it into Neo4j next to the structured graph.
 **Next milestone:** M9, chunking, embeddings and a vector index. Chunks keep provenance
 (document, version, section, clause, page); the embedding model is configurable, with local
 preferred.
+
+### 2026-12-12 — Session 6: Milestone 9 chunks, embeddings, vector index
+
+**Decisions (learner):** clause = chunk with a context header; bge-m3 via local Ollama; Neo4j
+vector index.
+
+**Built**
+- Chunker, local embedding client, Chunk nodes with a per-model vector index, and the CLI
+  commands `corpus chunks`, `neo4j embed`, `verify-embeddings` and `search`.
+
+**Findings**
+- 139 chunks, embedded in 2.8 s; a re-run skips all of them.
+- Neo4j 2026.x deprecates `db.index.vector.queryNodes`, so the code uses the `SEARCH` clause.
+- **Vector search cannot tell versions apart:** v1 and v2 of the waiting-period clause score
+  0.8624 vs 0.8643, but say 90 vs 60 days.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Context headers | Embedding only "4.1 Waiting period…" loses product and version; a header restores them |
+| Content-addressed re-embedding | Store the hash of what was embedded; recompute only on change |
+| Data-transfer guard | Enforce "local only" in code, not just in documentation |
+| Limits of similarity | Near-identical text with different validity dates needs structure, not vectors |
+| Vocabulary mismatch | "exclusions" never appears in the corpus ("What we do not cover"), so vectors rank "covered conditions" first and find 1 of 5 exclusions |
+
+### GPT sync — Milestone 9: chunking, embeddings and vector index (2026-12-12)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M8 loaded the parsed documents into Neo4j (Document, Version,
+Section, Clause, Table; `SUPERSEDES` between versions; `APPLIES_TO` linking to products). M9
+adds the retrieval layer that the M10 baseline RAG will use.
+
+**What was built**
+- **Chunking.** One chunk per clause, with a header ("<title> — <doc> version <n> (in force …)
+  / Section <n>: <title>"). Tables are written as rows, and a size limit splits long clauses at
+  sentence ends.
+- **Embeddings.** bge-m3 (1024 dimensions) through local Ollama, using a stdlib HTTP client.
+  The client refuses any non-local host.
+- **Storage.**
+  - `(:Chunk)-[:FROM_CLAUSE]->(:Clause)` in the same Neo4j database;
+  - an embedding property and a vector index **per model** (cosine);
+  - only chunks whose text hash changed are re-embedded;
+  - search uses Cypher's `SEARCH` clause.
+
+**Results**
+- 139 chunks (median 277 characters, none split). Embedded in 2.8 s; a re-run embeds 0.
+- Index ONLINE; every chunk traces to its clause and page range.
+- The first search finds the right clause, but **v1 and v2 tie** (0.8624 vs 0.8643) while
+  stating 90 vs 60 days.
+
+**Concepts I can now explain**
+- Structure-aware chunking and context headers.
+- Embedding model trade-offs (dimensions, prefixes, local vs remote).
+- Vector indexes and cosine similarity.
+- Idempotent embedding by content hash.
+- Why similarity alone cannot do version-aware retrieval.
+
+**Decisions made**
+- Clause = chunk; bge-m3; Neo4j vector index.
+- One index per model, to allow model comparison in M10.
+- Local-only enforced in code.
+
+**Open questions for GPT**
+1. **Header in the embedding or in metadata only?** Do you expect the context header to help or
+   hurt retrieval (more topical overlap between chunks of the same document)? Should M10 compare
+   "header embedded" against "body only, header as metadata filter"?
+2. **Evaluation set size.** The document golden questions have 8 cases. What is a sensible
+   minimum for recall@k/MRR to mean something? Should we add paraphrased variants per question?
+3. **Generation model for M10.** Locally available: qwen3/qwen3.5 (4B, 9B), gemma4 (e4b),
+   gpt-oss 20B. Which would you use for grounded, citation-bearing answers, and how should
+   abstention (GQ-019) be enforced: by prompt, by a retrieval-score threshold, or both?
+4. **Version filtering in the baseline.** Should the *baseline* RAG be allowed to filter chunks
+   by effective date when a policy is named, or must that stay out so M13 can show the graph's
+   added value?
+
+**Next milestone:** M10, the baseline vector RAG and evaluation harness.
+- Top-k retrieval, context assembly and grounded answers with citations.
+- Retrieval metrics (precision@k, recall@k, MRR) against the gold evidence, plus answer
+  correctness, faithfulness and abstention.
+- The generation model is configurable; it is local unless the learner approves otherwise.
 
 ## GPT sync template (from Milestone 4 onward)
 
