@@ -6,7 +6,22 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 8a: document parsing and scoring
+## Unreleased — Milestone 8b: document graph in Neo4j
+- `insuregraph.graph.documents`: Document, DocumentVersion (`doc@version`), Section, Clause
+  (page range, source format), Table (`rows_json`), Rendition; HAS_VERSION, HAS_SECTION,
+  CONTAINS_CLAUSE, HAS_TABLE, `SUPERSEDES {text_changed}`, HAS_RENDITION, and APPLIES_TO →
+  Product.
+- Rules: immutable versions (a changed source for a loaded version is refused); PDF parse
+  canonical, with DOCX/HTML required to agree; gold never loaded.
+- CLI: `insuregraph neo4j load-docs [--dry-run]`, `insuregraph neo4j verify-docs`.
+- Live: 258 nodes / 297 relationships / 6 constraints; re-run creates nothing; version-aware
+  policy → wording checks match the gold for all 5 policies; structured graph and query pack
+  unaffected.
+- Fixes: PDF table cells rejoin wrapped lines; the scorer compares cells strictly (it had hidden
+  the wraps). The guard and the structured `total_nodes` check now coexist with document nodes.
+- Tests: 365 → 383.
+
+## Milestone 8a: document parsing and scoring (PR #19)
 - New dependency (learner-approved): `pdfplumber>=0.11` (MIT) for PDF. DOCX and HTML are read
   with pandoc's readers.
 - `insuregraph.documents`: a normalised model, one format-independent segmenter, readers

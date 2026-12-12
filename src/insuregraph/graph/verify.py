@@ -96,7 +96,8 @@ def verification_queries() -> dict[str, str]:
         "WITH p, sum(b.allocation_bp) AS total WHERE abs(total - 10000) > 1 "
         "RETURN count(p) AS n"
     )
-    q["total_nodes"] = "MATCH (n) RETURN count(n) AS n"
+    # Structured labels only: the same database also holds the document graph (M8b).
+    q["total_nodes"] = f"MATCH (n:{'|'.join(s.label for s in NODES)}) RETURN count(n) AS n"
     return q
 
 

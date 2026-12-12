@@ -126,6 +126,15 @@ def _join_words(lines: list[list[dict[str, Any]]]) -> str:
     return out
 
 
+def _cell_text(cell: str | None) -> str:
+    """Cell text as a reader sees it: lines wrapped inside a cell are rejoined like prose."""
+    lines = [line.strip() for line in (cell or "").splitlines() if line.strip()]
+    out = ""
+    for line in lines:
+        out += line if (not out or out.endswith("-")) else " " + line
+    return out
+
+
 def _inside(w: dict[str, Any], box: tuple[float, float, float, float], pad: float = 1) -> bool:
     x0, top, x1, bottom = box
     return x0 - pad <= w["x0"] and w["x1"] <= x1 + pad and top - pad <= w["top"] <= bottom + pad
@@ -162,7 +171,7 @@ def _pdf_blocks(path: Path, doc: ParsedDocument) -> list[Block]:
             for line in _lines(words):
                 items.append((page.page_number, line[0]["top"], line))
             for t in tables:
-                rows = tuple(tuple((cell or "").strip() for cell in row) for row in t.extract())
+                rows = tuple(tuple(_cell_text(cell) for cell in row) for row in t.extract())
                 table = Block("table", rows=rows, page=page.page_number)
                 items.append((page.page_number, t.bbox[1], table))
     items.sort(key=lambda it: (it[0], it[1]))

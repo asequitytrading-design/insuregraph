@@ -54,6 +54,7 @@ recovered from **visible text**, because the rendered files contain no IDs (M7c)
 | **Table split across pages, header repeated** | The CI conditions table continues on page 2 with its header row repeated | Merge a table on the next page into the previous one and drop the repeated header; the clause gets pages 1–2 | `test_pdf_split_table_is_merged_with_page_range` (a mutation removing the merge fails it) |
 | **"occupation ." / "18 ."** | Words are split at font changes (bold "occupation" + regular ".") and rejoined with a space | Join words that physically touch (gap < 1pt) | `test_touching_words_are_joined` (mutation verified) |
 | **"self- injury."** | LibreOffice wraps "self-injury" at its hyphen | A line ending in "-" continues without a space (the hyphen is kept, since there is no automatic hyphenation) | `test_line_ending_in_hyphen_continues_the_word` |
+| **PDF table cells kept their line wraps** ("two\nlimbs") | pdfplumber returns a wrapped cell with its newline; the scorer collapsed whitespace, so it hid this | Rejoin cell lines like prose (keeping a hyphen at a wrap); the **scorer compares cells strictly**. Found by the M8b cross-format check. | `test_pdf_cells_rejoin_wrapped_lines`, `test_scorer_does_not_forgive_wrapped_table_cells` |
 | **HTML title empty** | The title is a header inside pandoc's `title-block-header` div | Read the header inside that div | per-document metadata check |
 | **Clause spans pages** | PW-DIS-OWN 3.2: lead on p.1, table on p.2 | Each clause has `page_start`/`page_end` | page checks in the score |
 
