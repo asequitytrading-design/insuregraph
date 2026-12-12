@@ -6,7 +6,32 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 9: chunks, embeddings and vector index
+## Unreleased — Milestone 10: baseline vector RAG and evaluation harness
+
+### M10b: generation and answer metrics
+- `insuregraph.rag.generate`: qwen3.5:9b via local Ollama (`LLM_MODEL`, `LLM_PROVIDER=ollama`
+  only), temperature 0, fixed seed, JSON-schema output; `parse_generation` testable on its own.
+- `insuregraph.rag.baseline`: top-k clauses, abstain below a score threshold without calling the
+  model, otherwise generate; the model can abstain too.
+- `insuregraph.evaluation.answers`: outcomes, fact recall, citation precision/recall (strict and
+  version-blind), invented citations, a lexical faithfulness proxy, tokens and latency.
+- `insuregraph eval answers [--k --threshold --llm-model --limit --report]`;
+  `reports/answer_eval.md`.
+- Baseline, recorded as is: abstention accuracy 0.727; 0 unsupported answers and 0 invented
+  citations, but 6 of 7 answerable cases refused (4 retrieval misses, 2 need the graph).
+- Tests: 412 → 430.
+
+### M10a: golden set and retrieval evaluation
+- `insuregraph.evaluation.goldset`: the full golden set as 22 cases (14 structured, which a
+  documents-only system should abstain on; 7 with gold evidence; 1 abstention).
+- `insuregraph.evaluation.retrieval`: precision@k, recall@k and MRR, strict
+  (version-specific) and version-blind; top-1 score distributions.
+- `insuregraph eval retrieval [--report]`; `reports/retrieval_eval.md`; `docs/EVALUATION.md`.
+- Baseline: recall@5 0.38 strict / 0.57 version-blind; recall@1 0; MRR 0.21 / 0.28.
+  Answerable and should-abstain top scores overlap, so a threshold alone cannot abstain.
+- Tests: 404 → 412.
+
+## Milestone 9: chunks, embeddings and vector index (PR #21)
 - Learner decisions: one chunk per clause with a context header; `bge-m3` via local Ollama;
   Neo4j vector index. No data leaves the machine (local-only `OLLAMA_URL` guard).
 - `insuregraph.rag.chunks` (deterministic chunk IDs, size limit with sentence splitting,

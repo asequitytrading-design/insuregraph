@@ -34,6 +34,7 @@ DEFAULT_DATA_DIR = Path("data")
 DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_EMBEDDING_MODEL = "bge-m3"  # learner-approved in M9 (local, via Ollama)
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
+DEFAULT_LLM_MODEL = "qwen3.5:9b"  # learner-approved in M10 (local, via Ollama)
 
 
 class ConfigError(ValueError):
@@ -106,6 +107,7 @@ class Settings:
     sources: dict[str, str] = field(default_factory=dict, compare=False)
     embedding_model: str = DEFAULT_EMBEDDING_MODEL
     ollama_url: str = DEFAULT_OLLAMA_URL
+    llm_model: str = DEFAULT_LLM_MODEL
 
     def secrets(self) -> tuple[str, ...]:
         """Raw secret values, for log redaction only."""
@@ -173,6 +175,13 @@ def load_settings(
 
     embedding_model = get("EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL) or DEFAULT_EMBEDDING_MODEL
     ollama_url = get("OLLAMA_URL", DEFAULT_OLLAMA_URL) or DEFAULT_OLLAMA_URL
+    llm_model = get("LLM_MODEL", DEFAULT_LLM_MODEL) or DEFAULT_LLM_MODEL
+    provider = get("LLM_PROVIDER", "ollama") or "ollama"
+    if provider != "ollama":
+        raise ConfigError(
+            f"LLM_PROVIDER {provider!r} is not supported; only local 'ollama' is approved "
+            "(a remote or paid provider needs learner approval and a code change)"
+        )
 
     logging.getLogger(__name__).debug("Loaded settings (env file: %s)", used_env_file or "none")
     return Settings(
@@ -183,4 +192,5 @@ def load_settings(
         sources=sources,
         embedding_model=embedding_model,
         ollama_url=ollama_url,
+        llm_model=llm_model,
     )
