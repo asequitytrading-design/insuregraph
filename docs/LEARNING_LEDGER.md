@@ -23,7 +23,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
 | 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
-| 5 | Neo4j structured ingestion | ⬜ | — |
+| 5 | Neo4j structured ingestion | 🚧 M5a read-only check done; `insuregraph` DB created (empty, online); M5b load next | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ⬜ | — |
 | 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
 | 8 | Document ingestion and parsing | ⬜ | — |
@@ -427,6 +427,33 @@ repository with protected `main`/`dev` branches and PR-only merges (PRs #1–#11
   - orphan checks pass;
   - sample Cypher queries return the expected records;
   - no destructive database operations.
+
+### 2026-12-12 — Session 3: Milestone 5a Neo4j read-only connection check
+
+**Built**
+- `insuregraph neo4j check`: connect, identify the server, describe the configured database.
+  Read-only by construction; tested with a fake driver.
+
+**Findings**
+- Server: Neo4j Enterprise 2026.10.2 on `localhost:7687`.
+- The default `neo4j` database holds the Lab 01 graph (20 nodes, 5 uniqueness constraints).
+  Its property schema differs from the dataset's, and `PR_TERM20` exists in both.
+- The driver docs say `RoutingControl.READ` is routing, not access control.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Inspect before you write | A read-only inventory found a collision a load would have caused silently |
+| Read routing ≠ read-only | Safety must come from the statements, not the driver flag |
+| Database per purpose | Enterprise supports several databases; isolate experiments from the real load |
+
+**Decisions:** Neo4j loads from the validated `Dataset` (n10s deferred). Target database:
+a new `insuregraph`, created by the learner; Lab 01 stays in `neo4j`.
+
+**Learner check:** created `insuregraph`; `insuregraph neo4j check` reports it online with
+0 nodes and no constraints.
+
+**Next:** M5b: uniqueness constraints and an idempotent batched load.
 
 ## GPT sync template (from Milestone 4 onward)
 
