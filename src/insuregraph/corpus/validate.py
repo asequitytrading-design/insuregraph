@@ -11,8 +11,8 @@ caught before any parser or model is blamed:
 - gold links point at existing clauses of that version; concepts exist in the ontology or are
   honestly ``proposed:`` (and then must NOT exist); multi-product documents have a product for
   every clause;
-- coverage: for each product with a policy wording, every policy issue date falls in exactly
-  one wording version.
+- coverage: every product with policies has a policy wording, and every policy issue date falls
+  in exactly one wording version.
 """
 
 from __future__ import annotations
@@ -236,7 +236,10 @@ def _check_gold(corpus: Path, entries: list[CatalogEntry], docs: Docs,
 def _check_coverage(entries: list[CatalogEntry], issue_dates: list[tuple[str, date]],
                     report: CorpusReport) -> None:  # fmt: skip
     wordings = [e for e in entries if e.doc_type == "policy_wording"]
-    for product in sorted({p for e in wordings for p in e.products}):
+    covered = {p for e in wordings for p in e.products}
+    for product in sorted({prod for prod, _ in issue_dates} - covered):
+        report.problems.append(f"{product}: has policies but no policy_wording in the catalog")
+    for product in sorted(covered):
         versions = [e for e in wordings if product in e.products]
         counts: Counter = Counter()
         for prod, issued in issue_dates:

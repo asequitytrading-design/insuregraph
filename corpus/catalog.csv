@@ -2,3 +2,12 @@ doc_id,version,doc_type,title,products,effective_from,effective_to,source
 DD,1,disability_definitions,Disability Definitions (shared by all disability products),PR_DIS_OWN|PR_DIS_ANY,2017-01-01,,source/DD/v1.md
 PW-DIS-OWN,1,policy_wording,Disability Own Occupation: Policy Wording,PR_DIS_OWN,2017-01-01,2021-12-31,source/PW-DIS-OWN/v1.md
 PW-DIS-OWN,2,policy_wording,Disability Own Occupation: Policy Wording,PR_DIS_OWN,2022-01-01,,source/PW-DIS-OWN/v2.md
+PW-DIS-ANY,1,policy_wording,Disability Any Occupation: Policy Wording,PR_DIS_ANY,2017-01-01,,source/PW-DIS-ANY/v1.md
+PW-CI-PLUS,1,policy_wording,Critical Illness Plus: Policy Wording,PR_CI_PLUS,2017-01-01,2021-12-31,source/PW-CI-PLUS/v1.md
+PW-CI-PLUS,2,policy_wording,Critical Illness Plus: Policy Wording,PR_CI_PLUS,2022-01-01,,source/PW-CI-PLUS/v2.md
+PW-TERM20,1,policy_wording,Term Life 20: Policy Wording,PR_TERM20,2017-01-01,,source/PW-TERM20/v1.md
+PW-TERM30,1,policy_wording,Term Life 30: Policy Wording,PR_TERM30,2017-01-01,,source/PW-TERM30/v1.md
+PW-WHOLE,1,policy_wording,Whole Life: Policy Wording,PR_WHOLE,2017-01-01,,source/PW-WHOLE/v1.md
+CG,1,claim_guidelines,Claim Guidelines (all products),PR_TERM20|PR_TERM30|PR_WHOLE|PR_CI_PLUS|PR_DIS_OWN|PR_DIS_ANY,2017-01-01,,source/CG/v1.md
+BR-DIS-OWN,1,brochure,Disability Own Occupation: Product Brochure,PR_DIS_OWN,2022-01-01,,source/BR-DIS-OWN/v1.md
+BR-CI-PLUS,1,brochure,Critical Illness Plus: Product Brochure,PR_CI_PLUS,2022-01-01,,source/BR-CI-PLUS/v1.md

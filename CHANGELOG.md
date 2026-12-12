@@ -6,7 +6,17 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 7a: document corpus foundation
+## Unreleased — Milestone 7b: complete synthetic corpus
+- Documents: `PW-DIS-ANY` v1, `PW-CI-PLUS` v1/v2 (exclusions change for GQ-018), `PW-TERM20`,
+  `PW-TERM30`, `PW-WHOLE`, shared `CG` (claim guidelines, including the claim lifecycle), and
+  brochures `BR-DIS-OWN`, `BR-CI-PLUS` (paraphrasing v2 terms from 2022).
+- 12 document versions, 139 clauses; gold: 110 clause→concept and 55 clause→product links.
+- Validator: every product with policies must have a policy wording; all 430 policies map to
+  exactly one wording version.
+- Tests: 325 → 329 (GQ-018 diff ground truth, near-duplicate products, brochure version trap,
+  product without wording).
+
+## Milestone 7a: document corpus foundation (PR #15)
 - ADR-0002: document versions and effective dates live in `corpus/catalog.csv`; contiguous,
   non-overlapping versions; every policy maps to exactly one wording version. Dataset stays 1.1.0.
 - `corpus/`: authoring format (pandoc Markdown, clause IDs, all content in clauses), catalog,
