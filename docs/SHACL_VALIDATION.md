@@ -185,7 +185,16 @@ contract. `PARITY` in `tests/test_shacl.py` is the executable version of this ta
 On the real data both layers report the same thing: no errors, and the two
 `beneficiary_is_insured` warnings (BEN00490, BEN00510).
 
-## 8. Coming next (M4c)
+## 8. Reports (M4c)
 
-Human-readable (Markdown) and machine-readable (JSON) validation reports, the CLI writing them,
-and the first GPT sync entry.
+`insuregraph rdf validate --report-dir reports` writes:
+
+- `reports/shacl_validation_report.json`: the machine contract (`schema_version` 1). It holds
+  conformance, input paths with SHA-256, counts by severity, results grouped by shape and by
+  entity, and every result.
+- `reports/shacl_validation_report.md`: the same data for people. The results table is capped
+  at 200 rows; the JSON always has all of them.
+
+There are no timestamps; inputs are identified by SHA-256. The data hash equals the one in
+`reports/rdf_build_summary.md`. Without `--report-dir` nothing is written, so validating a
+fixture never overwrites the committed real-data report.

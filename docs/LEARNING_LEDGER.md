@@ -22,7 +22,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 1b | Config, logging, CLI | ✅ Done | PR #5 |
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
 | 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
-| 4 | SHACL validation — *start GPT sync* | 🚧 M4a Policy shape (PR #9), M4b entity + SPARQL rules done; M4c reports + GPT sync next | `docs/SHACL_VALIDATION.md` |
+| 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ⬜ | — |
 | 6 | Structured graph query pack | ⬜ | — |
 | 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
@@ -281,6 +281,152 @@ after issue, payment/status, allocation = 100); MD/JSON reports; first GPT sync.
 | Layer parity | Each rule lives in the right layer; the overlap is deliberate and tested |
 
 **Next:** M4c — Markdown + JSON validation reports, CLI writes them; first GPT sync entry.
+
+### 2026-12-10 — Session 2g: Milestone 4c SHACL reports, first GPT sync
+
+**Built**
+- `insuregraph.validation.shacl_report`: one dict rendered as JSON (`schema_version` 1) and
+  Markdown; `insuregraph rdf validate --report-dir reports`.
+- Committed `reports/shacl_validation_report.{md,json}` for the real data; a test rebuilds
+  them in-process and compares bytes.
+- SPARQL messages now use compact IRIs (`customer:CUST0148`).
+
+**Findings**
+- The validation report's data SHA-256 equals the one in `rdf_build_summary.md`, so the
+  two reports provably describe the same graph.
+- Report files are written only on request, so a fixture run cannot overwrite the committed
+  real-data report (tested).
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Report as contract | Versioned JSON for machines; Markdown from the same data for people |
+| Content hashes over timestamps | Reproducible reports, and they link artefacts across steps |
+
+**Next:** Milestone 5 — Neo4j structured ingestion.
+
+### GPT sync — Milestone 4: SHACL validation (2026-12-10)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync (first sync: M0–M3 in brief).** After Lab 01 (Neo4j Desktop) and
+Lab 02 Part 1 (ontology in Protégé, HermiT), work moved to Claude Code in a Python 3.12
+repository with protected `main`/`dev` branches and PR-only merges (PRs #1–#11).
+- **M0** profiled the synthetic dataset: 350 customers, 6 products, 430 policies,
+  189 claims, 558 beneficiary designations. It found business-rule violations: claims
+  submitted before issue, APPROVED claims carrying payments, minor policyholders.
+- **Dataset 1.1.0** (ADR-0001) is a deterministic, logged correction pass over a frozen 1.0.0
+  archive. Its rules:
+  - snapshot date 2026-12-31;
+  - issue ≤ submitted ≤ snapshot;
+  - only PAID claims carry a payment;
+  - the policyholder is at least 18 on the issue date (completed years); the insured and
+    beneficiaries may be minors.
+  - Invalid originals are kept as negative fixtures.
+- **M1** built a typed, strict Pydantic data contract and CSV readers, a quality gate, config
+  from `.env` with masked secrets, logging, and the `insuregraph` CLI.
+- **M2** inspected the actual OWL file (16 classes, 13 object and 9 datatype properties) and
+  mapped all 42 CSV columns. 17 mapped, 21 were gaps and 2 were excluded (email, phone).
+  An OWL-RL demo showed why `claims.policy_id` must map to `:madeUnder`, not `:policyId`:
+  the domain axiom would re-type the claim as a Policy.
+- **M3** extended the ontology to 1.1.0, additively, from the archived original plus a
+  reviewed additions file (HermiT consistent). It then built a mapping-driven RDF data graph:
+  - 15,688 triples, deterministic output;
+  - IRIs `…/data/<type>/<id>`, typed literals;
+  - PROV-O provenance to the source file;
+  - roles and inverse edges left to the reasoner.
+
+**What was built in M4**
+- `shacl/insuregraph-shapes.ttl`: Policy, Product, Customer, Claim and Beneficiary node shapes.
+  Each uses named property shapes for cardinality, datatype, pattern, `sh:in`, ranges,
+  `sh:minLength` and `sh:class`.
+- `sh:lessThanOrEquals` checks paid ≤ requested. A `sh:xone` of Paid/Unpaid claim shapes
+  enforces ADR-0001's payment rule.
+- Five SHACL-SPARQL rules:
+  - policyholder ≥ 18 at issue (completed years, 29 Feb handled);
+  - claim not before issue;
+  - allocations sum to 100 (±0.01);
+  - beneficiary name mismatch (Warning);
+  - beneficiary = insured (Warning).
+- Fixtures: one complete valid graph, plus invalid graphs with exactly one defect per record.
+  Boundary cases that must *not* fire are included.
+- A pySHACL wrapper with `inference="none"` and `allow_warnings=True` parses results into
+  typed records. Output is a CLI command `insuregraph rdf validate` plus Markdown/JSON reports.
+
+**Results**
+- Real data graph: **conforms**, 0 Violations. Its only results are 2 Warnings (BEN00490 and
+  BEN00510: the beneficiary is also the insured), exactly what the Python quality gate reports.
+  The two validation layers agree.
+- Invalid fixtures give exactly the predicted results: 10+1 for policies, 17+2 for the other
+  entities. The age boundaries (18th birthday on the issue date; 29 Feb reached on 1 Mar)
+  are not reported.
+- 249 tests. Rules were mutation-tested: a naive year difference, a birthday off-by-one, a
+  missing `ABS`, a SPARQL term typo, and a removed pattern or severity were all caught.
+- Performance: pySHACL passes SPARQL text to rdflib for every focus node, and rdflib re-parses
+  it each time (14.8 s). Caching prepared queries brought it to about 1 s with identical
+  results.
+
+**Concepts I can now explain**
+- Open- vs closed-world assumptions, with two examples:
+  - a missing policy ID: OWL is silent, SHACL reports it;
+  - a product as policy owner: OWL infers it is a Policyholder, SHACL's `sh:class` rejects it.
+- Focus node, path, constraint component, severity, `sh:value`, `sh:sourceShape`.
+- Validation versus inference, and why validation runs with inference off.
+- Property-pair, logical (`sh:xone`) and SPARQL-based constraints, and when each is needed.
+- Why every rule needs a firing fixture and a silent boundary fixture.
+- meta-SHACL; checking every shape term, including terms inside SPARQL text, against the
+  ontology.
+- Parity between validation layers: what is checked where, and why.
+
+**Decisions made**
+- D1: Policyholder and Insured roles are inferred from `ownedBy`/`covers`, not stored.
+- D2: `Beneficiary` is a designation record linked to the person by `designatedPerson`.
+- D4: ontology 1.1.0 is additive only, with no new functional axioms; `:currency` has no
+  domain.
+- D5: data IRI pattern. D6: no email or phone in RDF.
+- D7: OWL holds meaning; SHACL checks data; Pydantic checks the source contract; Neo4j enforces
+  uniqueness.
+- ADR-0001 sets the business rules.
+- SHACL decisions:
+  - inference none; Warnings do not fail validation;
+  - named property shapes;
+  - the snapshot date is a literal in the shapes;
+  - CSV-lexical checks (header, whitespace, decimal places) stay in the source contract.
+
+**Where I disagreed with or changed the original plan**
+- No data generator existed, so dataset 1.1.0 is a logged correction pass rather than a
+  regeneration.
+- The ontology was extended in M3a, before SHACL, because SHACL needed properties the
+  ontology lacked (`dateOfBirth`, `claimStatus`, `submittedDate`, `allocationPct`).
+- SHACL covers all entities and the cross-entity rules, not only the Policy shape.
+
+**Open questions for GPT**
+1. **Snapshot date in shapes.** `sh:maxInclusive "2026-12-31"` ties the shapes to one dataset
+   version. Is a SPARQL rule reading the date from a dataset node better, or should shapes be
+   versioned with the data?
+2. **Beneficiary modelling.** Should `Beneficiary` be renamed `BeneficiaryDesignation` in
+   ontology 1.2.0 (OWL comment says "person or entity")? If so, how should individuals migrate?
+3. **Roles.** When guardians or role dates arrive, should roles become per-policy participation
+   nodes (n-ary relations)? How would that change the Neo4j model?
+4. **Functional properties.** Should the new ID properties (`customerId`, `beneficiaryId`) be
+   `owl:FunctionalProperty` like `policyId`? Or is SHACL `sh:maxCount 1` enough?
+5. **M5 source for Neo4j.** Should Neo4j load from the validated Python `Dataset` (plain driver,
+   `MERGE` on business keys)? Or from the validated RDF via neosemantics (n10s), so that only
+   SHACL-conforming data reaches Neo4j?
+6. **Data plausibility.** BEN00490/BEN00510 (beneficiary = insured): keep as a Warning or make
+   it a rule? One person is "Child" on one policy and "Spouse" or "Parent" on others. Should
+   the next dataset version fix relationships, or is that realistic noise?
+
+**Next milestone:** M5 — Neo4j structured ingestion.
+- Tasks: a safe local connection (from `.env`, nothing assumed), uniqueness constraints, and
+  idempotent batched parameterised loads of products, customers, policies, beneficiaries and
+  claims. Relationship direction and role semantics must be preserved.
+- Acceptance:
+  - a repeat run creates no duplicates;
+  - node and relationship counts reconcile to the CSVs;
+  - orphan checks pass;
+  - sample Cypher queries return the expected records;
+  - no destructive database operations.
 
 ## GPT sync template (from Milestone 4 onward)
 
