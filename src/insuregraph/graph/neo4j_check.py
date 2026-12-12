@@ -67,11 +67,17 @@ class DatabaseInventory:
 
 def open_driver(settings: Neo4jSettings) -> DriverLike:
     """Create a driver from validated settings; ``ConfigError`` if settings are incomplete."""
-    from neo4j import GraphDatabase  # imported here so the rest of the package works offline
+    from neo4j import GraphDatabase, NotificationMinimumSeverity  # imported lazily (offline use)
 
     s = settings.require()
     assert s.uri and s.username and s.password
-    return GraphDatabase.driver(s.uri, auth=(s.username, s.password.reveal()))
+    # Only WARNING notifications and above: INFORMATION ones such as "constraint already exists"
+    # on an idempotent re-run are expected, and would bury the useful output.
+    return GraphDatabase.driver(
+        s.uri,
+        auth=(s.username, s.password.reveal()),
+        notifications_min_severity=NotificationMinimumSeverity.WARNING,
+    )
 
 
 def _read(driver: DriverLike, name: str, database: str) -> list[dict[str, Any]]:
