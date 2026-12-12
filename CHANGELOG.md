@@ -6,7 +6,17 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 6: structured graph query pack
+## Unreleased — Milestone 7a: document corpus foundation
+- ADR-0002: document versions and effective dates live in `corpus/catalog.csv`; contiguous,
+  non-overlapping versions; every policy maps to exactly one wording version. Dataset stays 1.1.0.
+- `corpus/`: authoring format (pandoc Markdown, clause IDs, all content in clauses), catalog,
+  first documents `DD` v1 and `PW-DIS-OWN` v1/v2 (44 clauses), gold clause→concept (31) and
+  clause→product (16) links.
+- `insuregraph.corpus` (source reader on pandoc's JSON AST; validator) and
+  `insuregraph corpus validate`. `docs/DOCUMENT_CORPUS.md`.
+- Tests: 307 → 325.
+
+## Milestone 6: structured graph query pack (PR #14)
 - `queries/golden/`: GQ-001…GQ-014 plus EX-001 (customer 360), EX-002 (claim traceability),
   EX-003 (variable-length traversal) as runnable Cypher with question, definition, parameters,
   extra cases and concepts in the header.

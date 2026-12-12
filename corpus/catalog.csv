@@ -1,0 +1,4 @@
+doc_id,version,doc_type,title,products,effective_from,effective_to,source
+DD,1,disability_definitions,Disability Definitions (shared by all disability products),PR_DIS_OWN|PR_DIS_ANY,2017-01-01,,source/DD/v1.md
+PW-DIS-OWN,1,policy_wording,Disability Own Occupation: Policy Wording,PR_DIS_OWN,2017-01-01,2021-12-31,source/PW-DIS-OWN/v1.md
+PW-DIS-OWN,2,policy_wording,Disability Own Occupation: Policy Wording,PR_DIS_OWN,2022-01-01,,source/PW-DIS-OWN/v2.md
