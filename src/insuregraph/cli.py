@@ -9,6 +9,8 @@ Commands:
     insuregraph ontology release     Rebuild ontology/*.ttl and *.owl from base + additions.
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
+    insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
+    insuregraph neo4j verify   Read-only: reconcile the loaded graph with the dataset.
     insuregraph rdf validate   Validate an RDF data graph against the SHACL shapes
                                (--report-dir DIR also writes Markdown + JSON reports).
 
@@ -31,7 +33,16 @@ from rdflib import OWL, Graph, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
+from insuregraph.graph.loader import (
+    DEFAULT_BATCH_SIZE,
+    LoadError,
+    LoadRefused,
+    guard_target,
+    load_dataset,
+)
+from insuregraph.graph.model import expected_counts
 from insuregraph.graph.neo4j_check import Neo4jCheckError, check_database, open_driver
+from insuregraph.graph.verify import VerificationReport, verify_graph
 from insuregraph.ingestion.gate import run_quality_gate
 from insuregraph.log import configure_logging
 from insuregraph.ontology.inventory import (
@@ -264,6 +275,98 @@ def cmd_neo4j_check(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _validated_dataset(args: argparse.Namespace, settings: Settings, with_shacl: bool):
+    """Quality gate (and, for loading, RDF build + SHACL). Returns the Dataset or None."""
+    data_dir = args.data_dir or settings.data_dir
+    gate = run_quality_gate(data_dir)
+    if not gate.passed or gate.dataset is None:
+        print(f"Quality gate FAILED for {data_dir / 'raw'}; run `insuregraph validate`.")
+        return None
+    print(f"Quality gate: PASS ({len(gate.warnings)} warning(s))")
+    if not with_shacl:
+        return gate.dataset
+    tbox = load_ontology(DEFAULT_ONTOLOGY)
+    inv = build_inventory(tbox)
+    version = str(profiling.load_profile(data_dir).get("version", "unknown"))
+    ontology_version = str(tbox.value(URIRef(inv.ontology_iri), OWL.versionInfo) or "unknown")
+    try:
+        g = build_graph(
+            gate.dataset, load_mapping(DEFAULT_MAPPING), inv, BuildInfo(version, ontology_version)
+        )
+    except RdfBuildError as exc:
+        print(f"RDF build failed: {exc}")
+        return None
+    shacl = validate_graph(g, load_shapes(DEFAULT_SHAPES))
+    if not shacl.conforms:
+        print(f"SHACL: {len(shacl.violations)} violation(s); run `insuregraph rdf validate`.")
+        return None
+    print(f"SHACL: conforms ({len(shacl.warnings)} warning(s))")
+    return gate.dataset
+
+
+def _print_verification(report: VerificationReport) -> None:
+    print(f"Verification of {report.database!r}: {'PASS' if report.passed else 'FAIL'}")
+    for c in report.checks:
+        if c.name.startswith(("nodes:", "relationships:", "total_nodes")):
+            print(f"  {'ok ' if c.ok else 'BAD'} {c.name:<28} expected {c.expected:>5}  "
+                  f"actual {c.actual:>5}")  # fmt: skip
+    other = [c for c in report.checks if not c.name.startswith(("nodes:", "relationships:",
+                                                                "total_nodes"))]  # fmt: skip
+    print(f"  {sum(c.ok for c in other)}/{len(other)} integrity checks passed "
+          "(keys, cardinality, unlinked customers, allocations, sample traversal)")  # fmt: skip
+    for c in report.failures:
+        print(f"  FAILED {c.name}: expected {c.expected!r}, actual {c.actual!r}")
+
+
+def cmd_neo4j_load(args: argparse.Namespace, settings: Settings) -> int:
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    dataset = _validated_dataset(args, settings, with_shacl=True)
+    if dataset is None:
+        print("Nothing was written.")
+        return EXIT_DATA_INVALID
+    nodes, rels = expected_counts(dataset)
+    print(f"Plan: {sum(nodes.values())} nodes {nodes}")
+    print(f"      {sum(rels.values())} relationships {rels}")
+    driver = open_driver(neo)
+    try:
+        inv = check_database(driver, neo.database)
+        guard_target(inv)
+        print(f"Target {inv.database!r}: {inv.database_status}, {inv.total_nodes} nodes before")
+        if args.dry_run:
+            print("Dry run: nothing was written.")
+            return EXIT_OK
+        stats = load_dataset(driver, neo.database, dataset, batch_size=args.batch_size)
+        print(
+            f"Load: {stats.batches} batches; created {stats.nodes_created} nodes, "
+            f"{stats.relationships_created} relationships, {stats.constraints_added} "
+            f"constraints; set {stats.properties_set} properties"
+        )
+        report = verify_graph(driver, neo.database, dataset)
+    except (Neo4jCheckError, LoadRefused, LoadError) as exc:
+        print(f"Load stopped: {exc}")
+        return EXIT_DATA_INVALID
+    finally:
+        driver.close()
+    _print_verification(report)
+    return EXIT_OK if report.passed else EXIT_DATA_INVALID
+
+
+def cmd_neo4j_verify(args: argparse.Namespace, settings: Settings) -> int:
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    driver = open_driver(neo)
+    try:
+        report = verify_graph(driver, neo.database, dataset)
+    finally:
+        driver.close()
+    _print_verification(report)
+    return EXIT_OK if report.passed else EXIT_DATA_INVALID
+
+
 # --------------------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------------------
@@ -325,6 +428,14 @@ def build_parser() -> argparse.ArgumentParser:
     neo_sub = p_neo.add_subparsers(dest="neo4j_command", required=True, metavar="ACTION")
     p_check = neo_sub.add_parser("check", help="Read-only connection check and inventory")
     p_check.set_defaults(handler=cmd_neo4j_check)
+    p_load = neo_sub.add_parser("load", help="Validate, then load the dataset idempotently")
+    p_load.add_argument("--data-dir", type=Path, default=None)
+    p_load.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
+    p_load.add_argument("--dry-run", action="store_true", help="Validate and plan; write nothing")
+    p_load.set_defaults(handler=cmd_neo4j_load)
+    p_verify = neo_sub.add_parser("verify", help="Read-only reconciliation with the dataset")
+    p_verify.add_argument("--data-dir", type=Path, default=None)
+    p_verify.set_defaults(handler=cmd_neo4j_verify)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")

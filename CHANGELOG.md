@@ -6,7 +6,20 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 5a: Neo4j read-only connection check
+## Unreleased — Milestone 5b: idempotent Neo4j load
+- `insuregraph.graph.model`: property-graph model; money as integer minor units, allocations
+  as basis points (exact; Neo4j has no decimal); explicit property sets; no email/phone.
+- `insuregraph.graph.loader`: guard (protected `neo4j`/`system`, foreign data, offline),
+  uniqueness constraints first, batched parameterised `UNWIND … MERGE`, endpoint checks.
+- `insuregraph.graph.verify`: read-only reconciliation with the dataset (counts, keys,
+  cardinality, unlinked customers, allocation totals, sample traversal).
+- CLI: `insuregraph neo4j load [--dry-run] [--batch-size]` (quality gate + SHACL first),
+  `insuregraph neo4j verify`.
+- Live: 1,533 nodes / 2,595 relationships into `insuregraph`; second run created nothing;
+  verification PASS; Lab 01 untouched.
+- Tests: 262 → 289.
+
+## Milestone 5a: Neo4j read-only connection check (PR #12)
 - `insuregraph.graph.neo4j_check` + `insuregraph neo4j check`: connectivity and authentication,
   server version/edition, database existence/status, inventory of labels, relationships and
   constraints. Read-only by construction (`READ_QUERIES`, tested); actionable errors; password

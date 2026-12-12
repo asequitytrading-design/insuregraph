@@ -23,7 +23,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 2 | OWL ontology inspection and mapping | ✅ Done — PR #6 | `docs/ONTOLOGY_MAPPING.md` |
 | 3 | RDF graph construction | ✅ Done — PR #7 (ontology 1.1.0), PR #8 (RDF builder) | `ontology/changes/`, §5a of `docs/ONTOLOGY_MAPPING.md` |
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
-| 5 | Neo4j structured ingestion | 🚧 M5a read-only check done; `insuregraph` DB created (empty, online); M5b load next | `docs/NEO4J_LOADING.md` |
+| 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ⬜ | — |
 | 7 | Synthetic document corpus (versioned, multi-format) | ⬜ | — |
 | 8 | Document ingestion and parsing | ⬜ | — |
@@ -454,6 +454,33 @@ a new `insuregraph`, created by the learner; Lab 01 stays in `neo4j`.
 0 nodes and no constraints.
 
 **Next:** M5b: uniqueness constraints and an idempotent batched load.
+
+### 2026-12-12 — Session 3b: Milestone 5b idempotent Neo4j load
+
+**Built**
+- `graph.model` (graph model, exact integer money/percent), `graph.loader` (guard,
+  constraints, batched `UNWIND … MERGE`), `graph.verify` (reconciliation);
+  CLI `neo4j load [--dry-run]` and `neo4j verify`.
+
+**Findings**
+- Run 1: 1,533 nodes, 2,595 relationships, 5 constraints. Run 2: 0 / 0 / 0. Verification PASS
+  (12 count checks, 19 integrity checks). Lab 01 untouched.
+- "Properties set" is non-zero on re-run: idempotent means the same end state, not no work.
+- Mutation testing found a gap: the missing-endpoint test was caught by the *node* check first,
+  so the relationship check was untested. Fixed with a dataset whose policies reference a
+  product that is never loaded.
+- The fake graph cannot prove `MERGE` semantics; only the live second run can.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| `MERGE` on a constrained key | Find-or-create; the uniqueness constraint backs it with an index and guards races |
+| `UNWIND $rows` batching | One parameterised query per batch, one transaction per batch |
+| Labels are not parameters | Build them from constants, never from data |
+| No decimal in Neo4j | Integer minor units / basis points keep money exact |
+| Reconciliation | Expected values come from the source data, not from the graph |
+
+**Next:** M5 GPT sync, then Milestone 6, the structured graph query pack (golden questions over Neo4j).
 
 ## GPT sync template (from Milestone 4 onward)
 

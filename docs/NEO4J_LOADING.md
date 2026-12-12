@@ -1,6 +1,8 @@
 # Neo4j Loading
 
 Milestone 5. Loads the validated dataset into Neo4j as the operational property graph.
+Commands: `insuregraph neo4j check` (read-only), `insuregraph neo4j load [--dry-run]`,
+`insuregraph neo4j verify` (read-only).
 
 ## 1. Source of the load
 
@@ -63,3 +65,102 @@ The database is empty.
 ```
 
 This is the starting state for M5b: an empty, dedicated database with no constraints yet.
+
+## 3. M5b — the graph model
+
+```mermaid
+graph LR
+  P((Policy)) -- ISSUED_AS --> PR((Product))
+  P -- OWNED_BY --> C((Customer))
+  P -- COVERS --> C
+  P -- HAS_CLAIM --> CL((Claim))
+  P -- DESIGNATES --> B((Beneficiary))
+  B -- IS_PERSON --> C
+```
+
+- Each node is keyed by its business ID (`customer_id`, `policy_id`, …). A uniqueness
+  constraint `insuregraph_<label>_<key>_unique` exists for each.
+- `OWNED_BY` means policyholder and `COVERS` means insured; they may point at the same customer.
+  `Beneficiary` is a designation record (D2). `IS_PERSON` links it to the customer.
+- **Money is stored as integer minor units** (`face_amount_minor`, `paid_amount_minor`, …; paise
+  for INR) and **allocations as basis points** (`allocation_bp`; 10000 = 100%). Neo4j has no
+  decimal type, and floats are inexact (53.69 + 46.31 = 100.00000000000001). The conversion is
+  exact; a value with more than 2 decimal places is refused, never rounded.
+- Dates are Cypher `DATE` values. `email` and `phone` are not loaded (data minimisation).
+
+## 4. M5b — loading
+
+`insuregraph neo4j load` (`--dry-run` validates and plans without writing; `--batch-size`,
+default 500):
+
+1. **Validate offline:** quality gate, RDF build, SHACL. Any failure means nothing is
+   written, and no connection is opened.
+2. **Guard the target (read-only):** refuse `system` and `neo4j` (Lab 01), a database that is
+   not online, or one holding labels/relationship types outside this model.
+3. **Constraints first** (`CREATE CONSTRAINT … IF NOT EXISTS`).
+4. **Nodes, then relationships, in batches**, each batch one managed transaction:
+   ```cypher
+   UNWIND $rows AS row
+   MERGE (n:Policy {policy_id: row.key})
+   SET n += row.props
+   ```
+   ```cypher
+   UNWIND $rows AS row
+   MATCH (a:Policy {policy_id: row.start})
+   MATCH (b:Customer {customer_id: row.end})
+   MERGE (a)-[r:OWNED_BY]->(b)
+   ```
+   If a relationship batch matches fewer rows than it sent, an endpoint is missing and the load
+   stops. Labels and types come from code constants (Cypher cannot parameterise them); every
+   value is a parameter.
+5. **Verify (read-only):** `insuregraph neo4j verify` runs the same checks on its own.
+
+### Live results (2026-12-12, database `insuregraph`)
+
+| Run | Nodes created | Relationships created | Constraints | Properties set | Verification |
+|---|---:|---:|---:|---:|---|
+| 1 | 1,533 | 2,595 | 5 | 11,542 | PASS (12 counts, 19 integrity checks) |
+| 2 | **0** | **0** | **0** | 10,009 | PASS |
+
+The driver asks the server for WARNING-level notifications and above only. On a re-run, Neo4j
+reports each `CREATE CONSTRAINT … IF NOT EXISTS` as "already exists, no effect" (INFORMATION).
+That is expected, and it buried the output until the learner's run 3 showed it.
+
+The second run is the idempotency proof: nothing new is created. It still reports properties
+set, because `SET n += props` rewrites unchanged values and Neo4j counts each write. 11,542 =
+10,009 + 1,533: in run 1, `MERGE` also set the 1,533 keys. Idempotent means the same end
+state, not "no work". Lab 01 in `neo4j` was unchanged afterwards (20 nodes).
+
+Integrity checks:
+- every node has its key, and no key appears twice;
+- every policy has exactly one `OWNED_BY`, `COVERS` and `ISSUED_AS`;
+- every claim has exactly one incoming `HAS_CLAIM`;
+- every designation has exactly one incoming `DESIGNATES` and one `IS_PERSON`;
+- the number of customers with no relationship equals what the CSVs imply;
+- no policy's allocations differ from 10000 bp;
+- the sample traversal for `CLM00001` returns the dataset's policyholder, policy, product,
+  status and amount.
+
+## 5. Try it in Neo4j Browser (`:use insuregraph`)
+
+```cypher
+// A customer's policies, products and claims
+MATCH (c:Customer {customer_id: 'CUST0199'})<-[:OWNED_BY]-(p:Policy)-[:ISSUED_AS]->(pr:Product)
+OPTIONAL MATCH (p)-[:HAS_CLAIM]->(cl:Claim)
+RETURN c.first_name, p.policy_id, pr.product_name, cl.claim_id, cl.claim_status;
+
+// Policyholder and insured are different people
+MATCH (holder:Customer)<-[:OWNED_BY]-(p:Policy)-[:COVERS]->(insured:Customer)
+WHERE holder <> insured
+RETURN count(p) AS policies_with_separate_insured;
+
+// Allocations are exact integers: every policy sums to 10000 bp (expect one row: 10000, 430)
+MATCH (p:Policy)-[:DESIGNATES]->(b:Beneficiary)
+WITH p, sum(b.allocation_bp) AS total
+RETURN total, count(p) AS policies
+ORDER BY total;
+
+// Paid claims in rupees (convert units only for display)
+MATCH (cl:Claim {claim_status: 'PAID'})
+RETURN count(cl) AS paid_claims, sum(cl.paid_amount_minor) / 100.0 AS total_paid_inr;
+```
