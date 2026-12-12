@@ -87,7 +87,7 @@ wording version.
 | M7a | ADR-0002, format, catalog, validator, `DD` + `PW-DIS-OWN` v1/v2, their gold annotations | ✅ |
 | M7b | Remaining documents (table above) and their gold annotations | ✅ |
 | M7c | Render to HTML/DOCX/PDF with pandoc + LibreOffice; gold attributes stripped; render manifest | ✅ |
-| M7d | Gold completeness review, golden questions GQ-015…019 bound to clause IDs, M7 GPT sync | next |
+| M7d | Gold completeness review, golden questions GQ-015…019 bound to clause IDs, M7 GPT sync | ✅ |
 
 ## 5. Rendering (M7c)
 
@@ -113,3 +113,44 @@ them. The run takes about 13 s for 12 document versions, mostly LibreOffice.
 **Seen in the first PDF:** the lead sentence of `PW-DIS-OWN` clause 3.2 falls at the bottom of
 page 1, while its benefit table is on page 2. Clauses can span page breaks, so M8's page
 provenance must allow a *range* of pages per clause.
+
+## 6. Gold completeness and document golden questions (M7d)
+
+**Completeness rule (enforced):** every clause has at least one concept link, **or** is listed in
+`gold/unannotated.csv` with a reason, never both. The review found 25 clauses that needed a
+link (28 rows): defined terms such as monthly income, entry age and revival, benefit clauses, and
+evidence clauses. 22 clauses are administrative and listed with reasons ("The contract",
+fictional-document notices, brochure "this is a summary").
+
+Gold now has **138 clause→concept links** (54 `DEFINES`, 60 `MENTIONS`, 24 `EXCLUDES`). They
+use 7 ontology classes and **34 `proposed:` concepts**, the input to a later ontology extension
+(with backup and approval, as for 1.1.0):
+
+> BenefitSchedule, Bonus, ClaimStatus, CongenitalCondition, CoveredCondition, CriticalIllness,
+> DeathBenefit, EarlyStageCancer, EntryAge, GracePeriod, HazardousActivity, Injury,
+> LumpSumBenefit, MaterialAndSubstantialDuties, MentalHealthCondition, MonthlyBenefit,
+> MonthlyIncome, PartialDisability, PolicyTerm, PreExistingCondition,
+> ReasonablySuitedOccupation, RecurringDisability, RehabilitationBenefit, Revival, SelfInjury,
+> Sickness, SubstanceMisuse, Suicide, SurrenderValue, SurvivalPeriod, TerminalIllnessBenefit,
+> TotalDisability, WaitingPeriod, WarRisk
+
+**Document golden questions** (`gold/document_questions.json`, 5 questions, 8 cases):
+
+| ID | Case | Policy | Gold evidence | Gold facts |
+|---|---|---|---|---|
+| GQ-015 | own-occupation evidence | — | DD-2.1; PW-DIS-OWN-2.1 v1 and v2 | definition; "not working…" vs "even if working…" |
+| GQ-016 | issued 2017-02-17 | POL00333 | PW-DIS-OWN-2.1 **v1** | modified own occupation |
+| GQ-016 | issued 2022-01-25 | POL00199 | PW-DIS-OWN-2.1 **v2** | pure own occupation |
+| GQ-017 | own occupation, 2017 | POL00255 | PW-DIS-OWN-4.1 v1 | **90 days** (the brochure's 60 days does not apply) |
+| GQ-017 | any occupation, 2022 | POL00036 | PW-DIS-ANY-4.1 v1 | 180 days |
+| GQ-017 | critical illness, 2022 | POL00242 | PW-CI-PLUS-2.3 v2 | 90 days |
+| GQ-018 | exclusions v1 → v2 | — | PW-CI-PLUS-5.2 (v1, v2), 5.4 (v1, v2), 5.5 (v2) | 48 → 36 months; narrowed; added |
+| GQ-019 | dental limit, Whole Life | — | none: **abstain** | "dental", "annual limit" appear nowhere |
+
+Checks in `insuregraph corpus validate`:
+- every fact appears literally in a cited clause;
+- every cited policy wording is the version **in force on the policy's issue date**;
+- an abstention case cites nothing, and its absent terms really are absent.
+
+Tests break each rule once, including the brochure-style mistake of citing v2 for a 2017
+policy.

@@ -1,0 +1,23 @@
+doc_id,version,clause_id,reason
+DD,1,DD-1.2,Administrative: fictional-document notice
+PW-DIS-OWN,1,PW-DIS-OWN-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-DIS-OWN,1,PW-DIS-OWN-1.3,Administrative: fictional-document notice
+PW-DIS-OWN,2,PW-DIS-OWN-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-DIS-OWN,2,PW-DIS-OWN-1.3,Administrative: fictional-document notice
+PW-DIS-ANY,1,PW-DIS-ANY-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-DIS-ANY,1,PW-DIS-ANY-1.3,Administrative: fictional-document notice
+PW-CI-PLUS,1,PW-CI-PLUS-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-CI-PLUS,1,PW-CI-PLUS-1.3,Administrative: fictional-document notice
+PW-CI-PLUS,2,PW-CI-PLUS-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-CI-PLUS,2,PW-CI-PLUS-1.3,Administrative: fictional-document notice
+PW-TERM20,1,PW-TERM20-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-TERM20,1,PW-TERM20-1.3,Administrative: fictional-document notice
+PW-TERM30,1,PW-TERM30-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-TERM30,1,PW-TERM30-1.3,Administrative: fictional-document notice
+PW-WHOLE,1,PW-WHOLE-1.1,Administrative: names the contract and the issue-date range already held in catalog.csv
+PW-WHOLE,1,PW-WHOLE-1.3,Administrative: fictional-document notice
+CG,1,CG-1.3,Administrative: fictional-document notice
+BR-DIS-OWN,1,BR-DIS-OWN-2.1,Administrative: states the brochure is a summary and the wording prevails
+BR-DIS-OWN,1,BR-DIS-OWN-2.2,Administrative: fictional-document notice
+BR-CI-PLUS,1,BR-CI-PLUS-2.1,Administrative: states the brochure is a summary and the wording prevails
+BR-CI-PLUS,1,BR-CI-PLUS-2.2,Administrative: fictional-document notice

@@ -37,6 +37,7 @@ from rdflib import OWL, Graph, URIRef
 
 from insuregraph import profiling
 from insuregraph.config import ConfigError, Settings, load_settings
+from insuregraph.corpus.questions import PolicyFacts, validate_questions
 from insuregraph.corpus.render import DEFAULT_OUT as DEFAULT_RENDER_OUT
 from insuregraph.corpus.render import FORMATS, RenderError, render_corpus
 from insuregraph.corpus.source import PandocError
@@ -422,9 +423,14 @@ def _corpus_report(args: argparse.Namespace, settings: Settings):
     policies = read_records(raw / "policies.csv", Policy)
     products = {p.product_id for p in read_records(raw / "products.csv", Product)}
     kinds = build_inventory(load_ontology(args.ontology)).term_kinds()
-    return validate_corpus(
+    report = validate_corpus(
         args.corpus, products, [(p.product_id, p.issue_date) for p in policies], kinds
     )
+    index = {p.policy_id: PolicyFacts(p.product_id, p.issue_date) for p in policies}
+    n_q, n_cases, problems = validate_questions(args.corpus, report, index)
+    report.problems.extend(problems)
+    report.question_counts = (n_q, n_cases)
+    return report
 
 
 def cmd_corpus_render(args: argparse.Namespace, settings: Settings) -> int:
@@ -451,17 +457,8 @@ def cmd_corpus_render(args: argparse.Namespace, settings: Settings) -> int:
 
 
 def cmd_corpus_validate(args: argparse.Namespace, settings: Settings) -> int:
-    from insuregraph.domain.models import Policy, Product
-    from insuregraph.ingestion.readers import read_records
-
-    raw = (args.data_dir or settings.data_dir) / "raw"
-    policies = read_records(raw / "policies.csv", Policy)
-    products = {p.product_id for p in read_records(raw / "products.csv", Product)}
-    kinds = build_inventory(load_ontology(args.ontology)).term_kinds()
     try:
-        report = validate_corpus(
-            args.corpus, products, [(p.product_id, p.issue_date) for p in policies], kinds
-        )
+        report = _corpus_report(args, settings)
     except PandocError as exc:
         print(f"Corpus check could not run: {exc}")
         return EXIT_USAGE
@@ -477,6 +474,8 @@ def cmd_corpus_validate(args: argparse.Namespace, settings: Settings) -> int:
               f"{'|'.join(e.products)}")  # fmt: skip
     for product, counts in report.coverage.items():
         print(f"  coverage {product}: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    n_q, n_cases = report.question_counts
+    print(f"  document golden questions: {n_q} questions, {n_cases} cases")
     if report.problems:
         print(f"Problems ({len(report.problems)}):")
         for p in report.problems[: MAX_LISTED * 3]:

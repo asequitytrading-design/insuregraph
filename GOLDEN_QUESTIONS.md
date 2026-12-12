@@ -27,3 +27,9 @@ For each question, later add expected entity IDs, expected relationship path, an
 from the CSVs. `insuregraph neo4j golden` runs them, and `reports/golden_questions.md` lists
 the answers. See `docs/QUERY_PACK.md`, which also records how ambiguous questions were
 defined (GQ-008, GQ-013). GQ-015 needs the document corpus (M7+).
+
+**Status (Milestone 7):** the document golden questions GQ-015…GQ-019 have gold answers in
+`corpus/gold/document_questions.json`. Each case has the expected answer, the facts that must
+appear in the evidence, and the exact evidence clauses (document, version, clause ID).
+Version-aware cases name a policy, and the validator checks that the cited wording was in force
+on its issue date. GQ-019 is an abstention case. GQ-020 (access control) belongs to M13.

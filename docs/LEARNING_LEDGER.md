@@ -25,7 +25,7 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 4 | SHACL validation — *start GPT sync* | ✅ Done — PR #9 (Policy shape), #10 (entities + SPARQL rules), #11 (reports + GPT sync) | `docs/SHACL_VALIDATION.md` |
 | 5 | Neo4j structured ingestion | ✅ Done — PR #12 (read-only check), PR #13 (idempotent load + verification) | `docs/NEO4J_LOADING.md` |
 | 6 | Structured graph query pack | ✅ Done — PR #14 | `docs/QUERY_PACK.md`, `reports/golden_questions.md` |
-| 7 | Synthetic document corpus (versioned, multi-format) | 🚧 M7a (PR #15), M7b (PR #16), M7c rendering done; M7d gold review + GPT sync next | `docs/DOCUMENT_CORPUS.md` |
+| 7 | Synthetic document corpus (versioned, multi-format) | ✅ Done — PR #15 (foundation), #16 (corpus), #17 (rendering), #18 (gold + questions) | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ⬜ | — |
 | 9 | Chunking, embeddings, vector index | ⬜ | — |
 | 10 | Baseline vector RAG + evaluation harness | ⬜ | — |
@@ -655,6 +655,112 @@ open question since M0.
 | Reproducible builds | `SOURCE_DATE_EPOCH` makes timestamped formats deterministic where tools honour it |
 
 **Next:** M7d, then the M7 GPT sync.
+
+### 2026-12-12 — Session 4d: Milestone 7d gold completeness and document questions
+
+**Built**
+- A gold completeness rule and `unannotated.csv`, 28 new concept links (25 clauses), and
+  `document_questions.json` (GQ-015…019) with a consistency validator.
+
+**Findings**
+- The review showed that "annotate the interesting clauses" leaves silent gaps (defined terms
+  such as monthly income). The completeness rule makes every omission explicit.
+- Writing gold answers forced concrete version-aware cases: a 2017 PR_DIS_OWN policy must get
+  90 days from v1, even though the current brochure says 60.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Self-consistent gold | Gold facts must be traceable to cited text, or the benchmark itself is wrong |
+| Abstention needs proof | "No evidence" is a claim about the whole corpus; check it |
+| Version-aware evaluation | The right answer depends on the policy's issue date, not on the newest document |
+
+### GPT sync — Milestone 7: synthetic document corpus (2026-12-12)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** the structured graph is verified (M6 query pack, 21/21). M7 starts
+the unstructured side: fictional insurance documents with known answers, so later parsing,
+linking and GraphRAG can be scored.
+
+**What was built**
+- **ADR-0002.** Document versions and effective dates live in `corpus/catalog.csv`, not in the
+  structured dataset. Versions are contiguous and non-overlapping, and every policy maps to
+  exactly one wording version (2022-01-01 boundary for versioned wordings).
+- **Authoring format.** pandoc Markdown in which every sentence sits inside a clause with a
+  stable ID (`PW-DIS-OWN-4.1`). Clause IDs persist across versions, and cross-references are
+  links to clause IDs.
+- **Corpus.** 12 document versions, 139 clauses:
+  - six policy wordings (own-occupation and critical illness each in v1 and v2);
+  - shared disability definitions;
+  - shared claim guidelines;
+  - two brochures.
+- **Gold data.**
+  - 138 clause→concept links (`DEFINES`/`MENTIONS`/`EXCLUDES`), using ontology classes or
+    honest `proposed:` names (34);
+  - 55 clause→product links;
+  - a completeness rule;
+  - GQ-015…019 with evidence clauses, facts and policy-bound version-aware cases.
+- **Rendering.** HTML, DOCX and PDF via pandoc + LibreOffice. A Lua filter strips clause IDs
+  and links so parsers cannot read the answers; HTML and DOCX are byte-reproducible.
+- **Validation.** `insuregraph corpus validate` and `insuregraph corpus render`; 349 tests.
+
+**Results**
+- Coverage: all 430 policies map to exactly one wording version (for example, PR_DIS_OWN v1=29,
+  v2=37; PR_CI_PLUS v1=36, v2=31).
+- Traps were built in on purpose:
+  - near-duplicate products (own vs any occupation; Term 20 vs Term 30);
+  - brochures that paraphrase only v2;
+  - critical-illness exclusions that change between versions;
+  - a claim guide shared by several products, with clause-level product links;
+  - an unanswerable question (GQ-019).
+- Default pandoc HTML leaked every clause ID. The filter fixes this, and a test catches a
+  regression.
+
+**Concepts I can now explain**
+- Ground truth by construction, and why rendered test data must not contain the answers.
+- Effective dating and version-aware answering.
+- Stable identity across document versions (diff by clause ID).
+- Self-consistent gold data (facts traceable to cited text) and provable abstention.
+- Reproducible rendering with `SOURCE_DATE_EPOCH`.
+
+**Decisions made**
+- ADR-0002, the effective-dates catalog.
+- Toolchain: pandoc + LibreOffice (no new Python packages).
+- A focused corpus driven by the golden questions.
+- Gold relations are `DEFINES`/`MENTIONS`/`EXCLUDES`.
+- Rendered files are build outputs, not committed.
+
+**Where I disagreed with or changed the original plan**
+- Added `EXCLUDES` to the gold relations: exclusion clauses neither define nor merely mention a
+  concept.
+- Brochures are dated from 2022 so that they can act as version traps.
+- GQ-019 is concrete (a dental limit for Whole Life), and the test proves that abstaining is
+  correct.
+
+**Open questions for GPT**
+1. **Ontology extension.** The gold uses 34 `proposed:` concepts. Should the next ontology
+   version add all of them? Or should it split into a domain module (WaitingPeriod, Exclusion
+   types) and keep document concepts (Clause, Section, DocumentVersion) in a separate module,
+   as HANDOVER_SPEC §6a suggests?
+2. **Modelling exclusions.** `EXCLUDES proposed:SelfInjury` makes each excluded cause a concept.
+   Is an `Exclusion` class with a "cause" property better for GraphRAG reasoning about what is
+   excluded?
+3. **Brochure authority.** Should the graph mark brochures as non-authoritative (e.g. an
+   `authority` level), so that retrieval prefers the wording? Or should that be the generator's
+   job?
+4. **M8 parser choice.** PDF parsing needs a new dependency (e.g. pdfplumber, pypdf, docling,
+   unstructured). Which would you recommend for table extraction and page provenance on these
+   simple, born-digital PDFs?
+5. **Page ranges.** A clause can span a page break (PW-DIS-OWN 3.2). Store `page_start`/
+   `page_end` on the clause, or attach pages only to chunks?
+
+**Next milestone:** M8, document ingestion and parsing.
+- Tasks: parse PDF, DOCX and HTML into one normalised document model (text, tables, sections,
+  clauses, pages, metadata, version, checksum), and load the Document/Section/Clause structure
+  into Neo4j idempotently, with provenance.
+- Acceptance: section and clause recall per format against the authored source; tables
+  extracted as tables.
 
 ## GPT sync template (from Milestone 4 onward)
 

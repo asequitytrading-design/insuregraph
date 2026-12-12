@@ -58,6 +58,7 @@ class CorpusReport:
     gold_products: int = 0
     coverage: dict[str, Counter] = field(default_factory=dict)  # product -> version -> policies
     problems: list[str] = field(default_factory=list)
+    question_counts: tuple[int, int] = (0, 0)  # (questions, cases), set by the CLI
 
     @property
     def ok(self) -> bool:
@@ -209,6 +210,30 @@ def _check_gold(corpus: Path, entries: list[CatalogEntry], docs: Docs,
             problems.append(f"{where}: {concept} is not an ontology class (use proposed:{concept})")
     dupes = Counter(tuple(r.values()) for r in rows)
     problems += [f"gold/clause_concepts.csv: duplicate row {k}" for k, n in dupes.items() if n > 1]
+    annotated = {(r["doc_id"], r["version"], r["clause_id"]) for r in rows}
+
+    # Completeness: every clause has a concept link, or is listed (with a reason) as
+    # deliberately unannotated — never both, never neither.
+    skipped_rows = _rows(corpus / "gold" / "unannotated.csv",
+                         ("doc_id", "version", "clause_id", "reason"), problems)  # fmt: skip
+    skipped = set()
+    for i, r in enumerate(skipped_rows, start=2):
+        where = f"gold/unannotated.csv:{i}"
+        if clause_ok(where, r):
+            key = (r["doc_id"], r["version"], r["clause_id"])
+            skipped.add(key)
+            if not r["reason"].strip():
+                problems.append(f"{where}: a reason is required")
+            if key in annotated:
+                problems.append(f"{where}: {r['clause_id']} has concept links; remove it here")
+    for (doc_id, version), doc in sorted(docs.items()):
+        for c in doc.clauses:
+            key = (doc_id, str(version), c.clause_id)
+            if key not in annotated and key not in skipped:
+                problems.append(
+                    f"{doc_id} v{version} {c.clause_id}: no concept link and not in "
+                    "gold/unannotated.csv"
+                )
 
     rows = _rows(corpus / "gold" / "clause_products.csv",
                  ("doc_id", "version", "clause_id", "product_id"), problems)  # fmt: skip
