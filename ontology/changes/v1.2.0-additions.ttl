@@ -1,0 +1,311 @@
+# InsureGraph ontology 1.1.0 -> 1.2.0: additions only (no term removed or redefined).
+#
+# STATUS: approved by the learner as written (2026-12-13, Milestone 12a) and released.
+#
+# ontology/insuregraph.owl.ttl == ontology/archive/v1.1.0/insuregraph.owl.ttl + this file, with
+# this file's owl:versionInfo replacing 1.1.0 (checked by tests/test_ontology.py).
+#
+# Source: learner decision 1a (2026-12-13) and docs/ONTOLOGY_MAPPING.md §8.
+# Part A, document module: a separate namespace (doc:) for document structure, provenance and
+#   the links from text to the domain. Kept apart from domain terms, as §8 recommends.
+# Part B, domain: the 34 `proposed:` concepts of the M11 vocabulary become classes, placed under
+#   existing classes where one fits and otherwise under six new grouping classes.
+#
+# Deliberately NOT added here:
+# - owl:imports of PROV-O. Its IRIs are reused (declared below), not imported, so reasoning
+#   needs no network (local-first).
+# - Disjointness axioms between the new groups. They would let the reasoner reject data, which
+#   is a separate, explicit decision (same rule as functional properties in 1.1.0).
+# - Object properties from a clause to a concept. Concepts are CLASSES; an object property would
+#   make each one also an individual (OWL 2 punning: legal, but a statement about the individual
+#   says nothing about the class, which misleads readers; the :hasDisabilityDefinition problem in
+#   ONTOLOGY_MAPPING.md §7). doc:defines / doc:excludes / doc:mentions are annotation properties
+#   instead: plainly metadata, ignored by a reasoner. In Neo4j they are ordinary relationships.
+# - Per-link provenance in RDF. A link's method, confidence and run are relationship properties
+#   in Neo4j (M12c); the RDF equivalent would need RDF-star and is not built.
+
+@prefix : <https://example.org/insuregraph/ontology#> .
+@prefix doc: <https://example.org/insuregraph/ontology/doc#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+: owl:versionInfo "1.2.0" .
+
+# =================================================================================================
+# Part A: document module (doc:)
+# =================================================================================================
+
+# ---- reused PROV-O terms (declared, not imported) ----------------------------------------------
+
+prov:Activity a owl:Class .
+prov:Entity a owl:Class .
+prov:wasDerivedFrom a owl:ObjectProperty .
+prov:wasGeneratedBy a owl:ObjectProperty .
+prov:generatedAtTime a owl:DatatypeProperty .
+
+# ---- structure ---------------------------------------------------------------------------------
+
+doc:Document a owl:Class ;
+    rdfs:label "Document" ;
+    rdfs:comment "A published insurance document (policy wording, brochure, claims guide, definitions), independent of version." .
+
+doc:DocumentVersion a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "DocumentVersion" ;
+    rdfs:comment "One immutable version of a document, in force from its effective-from date to its effective-to date (ADR-0002)." .
+
+doc:Section a owl:Class ;
+    rdfs:label "Section" ;
+    rdfs:comment "A numbered section of a document version." .
+
+doc:Clause a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Clause" ;
+    rdfs:comment "The smallest citable unit of a document version, with an ID stable across versions. The provenance unit for extracted links and answer citations." .
+
+doc:Table a owl:Class ;
+    rdfs:label "Table" ;
+    rdfs:comment "A table inside a clause, kept as rows." .
+
+doc:Chunk a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Chunk" ;
+    rdfs:comment "A retrieval unit derived from one clause, with an embedding (M9)." .
+
+doc:ExtractionRun a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "ExtractionRun" ;
+    rdfs:comment "One run of the extraction and resolution pipeline that produced clause links (M11)." .
+
+doc:hasVersion a owl:ObjectProperty ;
+    rdfs:label "hasVersion" ;
+    rdfs:comment "A document has this version." ;
+    rdfs:domain doc:Document ;
+    rdfs:range doc:DocumentVersion .
+
+doc:hasSection a owl:ObjectProperty ;
+    rdfs:label "hasSection" ;
+    rdfs:comment "A document version contains this section." ;
+    rdfs:domain doc:DocumentVersion ;
+    rdfs:range doc:Section .
+
+doc:containsClause a owl:ObjectProperty ;
+    rdfs:label "containsClause" ;
+    rdfs:comment "A section contains this clause." ;
+    rdfs:domain doc:Section ;
+    rdfs:range doc:Clause .
+
+doc:hasTable a owl:ObjectProperty ;
+    rdfs:label "hasTable" ;
+    rdfs:comment "A clause contains this table." ;
+    rdfs:domain doc:Clause ;
+    rdfs:range doc:Table .
+
+doc:supersedes a owl:ObjectProperty ;
+    rdfs:label "supersedes" ;
+    rdfs:comment "A clause replaces the clause with the same ID in the previous version." ;
+    rdfs:domain doc:Clause ;
+    rdfs:range doc:Clause .
+
+doc:fromClause a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasDerivedFrom ;
+    rdfs:label "fromClause" ;
+    rdfs:comment "A chunk is derived from this clause." ;
+    rdfs:domain doc:Chunk ;
+    rdfs:range doc:Clause .
+
+doc:effectiveFrom a owl:DatatypeProperty ;
+    rdfs:label "effectiveFrom" ;
+    rdfs:comment "First date on which a document version applies to newly issued policies." ;
+    rdfs:domain doc:DocumentVersion ;
+    rdfs:range xsd:date .
+
+doc:effectiveTo a owl:DatatypeProperty ;
+    rdfs:label "effectiveTo" ;
+    rdfs:comment "Last date on which a document version applies to newly issued policies; absent while it is current." ;
+    rdfs:domain doc:DocumentVersion ;
+    rdfs:range xsd:date .
+
+doc:clauseKey a owl:DatatypeProperty ;
+    rdfs:label "clauseKey" ;
+    rdfs:comment "Version-specific clause identifier, e.g. PW-DIS-OWN@2#PW-DIS-OWN-4.1." ;
+    rdfs:domain doc:Clause ;
+    rdfs:range xsd:string .
+
+# ---- links between the document side and the domain --------------------------------------------
+
+doc:appliesTo a owl:ObjectProperty ;
+    rdfs:label "appliesTo" ;
+    rdfs:comment "A document version or clause applies to this product (catalog for document versions; M11 resolution for clauses)." ;
+    rdfs:range :InsuranceProduct .
+
+doc:governedBy a owl:ObjectProperty ;
+    rdfs:label "governedBy" ;
+    rdfs:comment "A policy is governed by the wording version in force for its product on its issue date. Derived from the catalog, never inferred by a model (ADR-0002)." ;
+    rdfs:domain :Policy ;
+    rdfs:range doc:DocumentVersion .
+
+doc:defines a owl:AnnotationProperty ;
+    rdfs:label "defines" ;
+    rdfs:comment "A clause states what the concept (a class) means or how it is determined." .
+
+doc:excludes a owl:AnnotationProperty ;
+    rdfs:label "excludes" ;
+    rdfs:comment "A clause removes cover for the concept (a class)." .
+
+doc:mentions a owl:AnnotationProperty ;
+    rdfs:label "mentions" ;
+    rdfs:comment "A clause says something about the concept (a class) without defining or excluding it. Not every occurrence of the word: see the MENTIONS guideline in docs/DOCUMENT_CORPUS.md." .
+
+# =================================================================================================
+# Part B: domain concepts (the 34 proposed: concepts of the M11 vocabulary)
+# =================================================================================================
+
+# ---- six new grouping classes --------------------------------------------------------------------
+
+:Benefit a owl:Class ;
+    rdfs:subClassOf :PolicyProvision ;
+    rdfs:label "Benefit" ;
+    rdfs:comment "A provision describing an amount the insurer pays and when." .
+
+:ContractPeriod a owl:Class ;
+    rdfs:subClassOf :PolicyProvision ;
+    rdfs:label "ContractPeriod" ;
+    rdfs:comment "A period of time set by the contract that affects cover or payment." .
+
+:PolicyCondition a owl:Class ;
+    rdfs:subClassOf :PolicyProvision ;
+    rdfs:label "PolicyCondition" ;
+    rdfs:comment "A provision setting a condition for taking out, keeping or restoring a policy." .
+
+:MedicalCondition a owl:Class ;
+    rdfs:label "MedicalCondition" ;
+    rdfs:comment "An illness, injury or other state of health that a provision covers, limits or excludes." .
+
+:Hazard a owl:Class ;
+    rdfs:label "Hazard" ;
+    rdfs:comment "A cause, act or activity that brings about or increases the chance of a loss, typically named in exclusions." .
+
+:DisabilityAssessmentCriterion a owl:Class ;
+    rdfs:label "DisabilityAssessmentCriterion" ;
+    rdfs:comment "A defined term used when deciding whether, and how far, an insured person is disabled." .
+
+# ---- benefits ------------------------------------------------------------------------------------
+
+:DeathBenefit a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "DeathBenefit" ;
+    rdfs:comment "The amount paid when the insured person dies during the policy term." .
+
+:LumpSumBenefit a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "LumpSumBenefit" ;
+    rdfs:comment "A benefit paid once as a single amount." .
+
+:MonthlyBenefit a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "MonthlyBenefit" ;
+    rdfs:comment "A benefit paid every month while the conditions for it are met." .
+
+:RehabilitationBenefit a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "RehabilitationBenefit" ;
+    rdfs:comment "A benefit that pays towards an approved programme to help the insured person return to work." .
+
+:TerminalIllnessBenefit a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "TerminalIllnessBenefit" ;
+    rdfs:comment "Early payment of the death benefit when the insured person is diagnosed with a terminal illness." .
+
+:Bonus a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "Bonus" ;
+    rdfs:comment "An addition to the sum assured declared by the insurer and paid with the benefit." .
+
+:SurrenderValue a owl:Class ; rdfs:subClassOf :Benefit ; rdfs:label "SurrenderValue" ;
+    rdfs:comment "The amount paid when the policyholder ends the policy before its term." .
+
+:BenefitSchedule a owl:Class ; rdfs:subClassOf :PolicyProvision ; rdfs:label "BenefitSchedule" ;
+    rdfs:comment "A table setting out the amounts or percentages paid for each benefit or condition." .
+
+# ---- contract periods --------------------------------------------------------------------------
+
+:WaitingPeriod a owl:Class ; rdfs:subClassOf :ContractPeriod ; rdfs:label "WaitingPeriod" ;
+    rdfs:comment "A period at the start of a claim or of cover during which no benefit is payable." .
+
+:SurvivalPeriod a owl:Class ; rdfs:subClassOf :ContractPeriod ; rdfs:label "SurvivalPeriod" ;
+    rdfs:comment "The period the insured person must survive after diagnosis before a critical illness benefit is paid." .
+
+:GracePeriod a owl:Class ; rdfs:subClassOf :ContractPeriod ; rdfs:label "GracePeriod" ;
+    rdfs:comment "The period after a missed premium during which cover continues." .
+
+:PolicyTerm a owl:Class ; rdfs:subClassOf :ContractPeriod ; rdfs:label "PolicyTerm" ;
+    rdfs:comment "The length of time for which the policy provides cover." .
+
+# ---- policy conditions -------------------------------------------------------------------------
+
+:EntryAge a owl:Class ; rdfs:subClassOf :PolicyCondition ; rdfs:label "EntryAge" ;
+    rdfs:comment "The ages at which a policy can be taken out." .
+
+:Revival a owl:Class ; rdfs:subClassOf :PolicyCondition ; rdfs:label "Revival" ;
+    rdfs:comment "Restoring a lapsed policy to force, subject to conditions." .
+
+# ---- medical conditions ------------------------------------------------------------------------
+
+:Sickness a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "Sickness" ;
+    rdfs:comment "An illness or disease, as defined in the policy wording." .
+
+:Injury a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "Injury" ;
+    rdfs:comment "Bodily injury caused by an accident, as defined in the policy wording." .
+
+:CriticalIllness a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "CriticalIllness" ;
+    rdfs:comment "A serious illness named in a critical illness product, with its own definition." .
+
+:EarlyStageCancer a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "EarlyStageCancer" ;
+    rdfs:comment "A cancer at an early stage, which may be covered for a partial benefit or excluded." .
+
+:CongenitalCondition a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "CongenitalCondition" ;
+    rdfs:comment "A condition present from birth." .
+
+:MentalHealthCondition a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "MentalHealthCondition" ;
+    rdfs:comment "A mental or psychiatric illness." .
+
+:PreExistingCondition a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "PreExistingCondition" ;
+    rdfs:comment "A condition the insured person had, or had symptoms of, before cover started." .
+
+:CoveredCondition a owl:Class ; rdfs:subClassOf :MedicalCondition ; rdfs:label "CoveredCondition" ;
+    rdfs:comment "A condition listed in the policy as covered." .
+
+# ---- hazards -----------------------------------------------------------------------------------
+
+:Suicide a owl:Class ; rdfs:subClassOf :Hazard ; rdfs:label "Suicide" ;
+    rdfs:comment "Death by the insured person's own act." .
+
+:SelfInjury a owl:Class ; rdfs:subClassOf :Hazard ; rdfs:label "SelfInjury" ;
+    rdfs:comment "Injury the insured person causes to themselves on purpose." .
+
+:SubstanceMisuse a owl:Class ; rdfs:subClassOf :Hazard ; rdfs:label "SubstanceMisuse" ;
+    rdfs:comment "Misuse of alcohol or drugs." .
+
+:WarRisk a owl:Class ; rdfs:subClassOf :Hazard ; rdfs:label "WarRisk" ;
+    rdfs:comment "War, invasion, terrorism or civil unrest." .
+
+:HazardousActivity a owl:Class ; rdfs:subClassOf :Hazard ; rdfs:label "HazardousActivity" ;
+    rdfs:comment "A dangerous pursuit or occupation named in the policy." .
+
+# ---- disability ----------------------------------------------------------------------------------
+
+:TotalDisability a owl:Class ; rdfs:subClassOf :DisabilityDefinition ; rdfs:label "TotalDisability" ;
+    rdfs:comment "Disability that prevents the insured person from performing all the material and substantial duties of the relevant occupation." .
+
+:PartialDisability a owl:Class ; rdfs:subClassOf :DisabilityDefinition ; rdfs:label "PartialDisability" ;
+    rdfs:comment "Disability that prevents the insured person from performing some, but not all, of those duties." .
+
+:RecurringDisability a owl:Class ; rdfs:subClassOf :DisabilityDefinition ; rdfs:label "RecurringDisability" ;
+    rdfs:comment "A disability that returns from the same cause soon after a claim ended, treated as a continuation." .
+
+:MaterialAndSubstantialDuties a owl:Class ; rdfs:subClassOf :DisabilityAssessmentCriterion ;
+    rdfs:label "MaterialAndSubstantialDuties" ;
+    rdfs:comment "The duties normally required for an occupation that cannot reasonably be omitted or modified." .
+
+:ReasonablySuitedOccupation a owl:Class ; rdfs:subClassOf :DisabilityAssessmentCriterion ;
+    rdfs:label "ReasonablySuitedOccupation" ;
+    rdfs:comment "An occupation the insured person could do given their education, training and experience." .
+
+:MonthlyIncome a owl:Class ; rdfs:subClassOf :DisabilityAssessmentCriterion ; rdfs:label "MonthlyIncome" ;
+    rdfs:comment "The insured person's income before disability, used to work out the benefit." .
+
+# ---- claims ------------------------------------------------------------------------------------
+
+:ClaimStatus a owl:Class ; rdfs:label "ClaimStatus" ;
+    rdfs:comment "The stage a claim is at: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED or PAID (the values in claims.csv)." .

@@ -214,7 +214,7 @@ def test_turtle_round_trips(g: Graph) -> None:
 
 def test_committed_report_is_current(g: Graph) -> None:
     """The report holds the SHA-256 of the Turtle written by another process: determinism."""
-    expected = render_report(g, serialize(g), "1.1.0", "1.1.0")
+    expected = render_report(g, serialize(g), "1.1.0", "1.2.0")
     assert REPORT.read_text(encoding="utf-8") == expected
 
 
@@ -248,7 +248,7 @@ def test_cli_rdf_build(tmp_path: Path, capsys) -> None:
     out, report = tmp_path / "data.ttl", tmp_path / "summary.md"
     args = ["rdf", "build", "--out", str(out), "--report", str(report)]
     assert main([*env, *args, "--data-dir", str(DATA_DIR)]) == EXIT_OK
-    assert "Built 15688 triples (dataset 1.1.0, ontology 1.1.0)" in capsys.readouterr().out
+    assert "Built 15688 triples (dataset 1.1.0, ontology 1.2.0)" in capsys.readouterr().out
     assert report.read_text(encoding="utf-8") == REPORT.read_text(encoding="utf-8")
     assert len(Graph().parse(out, format="turtle")) == 15688
 

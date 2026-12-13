@@ -29,9 +29,9 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 8 | Document ingestion and parsing | ✅ Done — PR #19 (parsing), PR #20 (document graph) | `docs/DOCUMENT_PARSING.md` |
 | 9 | Chunking, embeddings, vector index | ✅ Done — PR #21 | `docs/EMBEDDINGS.md` |
 | 10 | Baseline vector RAG + evaluation harness | ✅ Done — PR #22 (M10a retrieval eval + M10b generation, answer metrics) | `docs/EVALUATION.md`, `reports/retrieval_eval.md`, `reports/answer_eval.md` |
-| 11 | Entity/relation extraction, entity resolution | ✅ Done — rules + LLM extraction, resolution with review; PR pending | `docs/EXTRACTION.md`, `reports/extraction_*.md` |
-| 12 | Semantic linking into the knowledge graph | ⏭ | — |
-| 13 | Hybrid GraphRAG | ⬜ | — |
+| 11 | Entity/relation extraction, entity resolution | ✅ Done — PR #23 (rules + LLM extraction, resolution with review) | `docs/EXTRACTION.md`, `reports/extraction_*.md` |
+| 12 | Semantic linking into the knowledge graph | ✅ Done — ontology 1.2.0, GOVERNED_BY, concept links, link SHACL + pack; PR pending | `docs/ONTOLOGY_MAPPING.md` §8, `docs/NEO4J_LOADING.md` §7, `docs/SHACL_VALIDATION.md` §9, `docs/QUERY_PACK.md` §6 |
+| 13 | Hybrid GraphRAG | ⏭ | — |
 | 14 | Comparison, evaluation and hardening | ⬜ | — |
 
 Legend: ✅ done · 🔍 in review · 🚧 in progress · ⏭ next · ⬜ not started
@@ -1159,6 +1159,100 @@ concepts and products, resolved to ontology and graph IRIs, as input to graph li
 
 **Next milestone:** M12, semantic linking into the knowledge graph: write accepted clause→concept
 and clause→product links into Neo4j with provenance, after the MENTIONS and ontology decisions.
+
+### 2026-12-13 — Session 8: Milestone 12 semantic linking
+
+**Decisions (learner):**
+- 1a: ontology 1.2.0 as written: a `doc:` document module (separate namespace, PROV-O reused
+  not imported) and the 34 proposed concepts as domain classes under 6 new grouping classes.
+- 2a: write down the gold's `MENTIONS` rule (says something *about* the concept); gold links
+  unchanged, extractor re-runs deferred to M14.
+- 3a: only accepted links enter the graph; review items stay in files.
+- `GOVERNED_BY` to policy wordings only; SHACL for links via an RDF export (option a).
+
+**Built**
+- 12a: `ontology/changes/v1.2.0-additions.ttl`, 1.1.0 archived, release builder replaces
+  `owl:versionInfo`; gold names lose `proposed:` (validator rule); HermiT: consistent.
+- 12b: `neo4j link-policies` / `verify-policy-links`: 430 `GOVERNED_BY` from the catalog.
+- 12c: `neo4j link-concepts` / `verify-concept-links`: 56 concepts, hierarchy, 120 concept and
+  180 product links with run provenance; the acceptance traversal.
+- 12d: `rdf links` + `shacl/insuregraph-link-shapes.ttl`; link pack `queries/links` +
+  `neo4j golden-links`; docs.
+- Fixed the flaky DOCX reproducibility test (pandoc's reference DOCX lacked the fixed date).
+
+**Findings**
+- The acceptance traversal works; the graph answers "which definition applies to POL00333?"
+  (OwnOccupation, v1), the question M10 had to refuse.
+- `GOVERNED_BY` is exact (two independent derivations agree); concept links inherit M11's ~45%
+  precision, `MENTIONS` weakest.
+- Concepts as classes: annotation properties avoid OWL punning; a first OWL-RL test of that was
+  vacuous and was replaced by a structural one.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Ontology modules | A separate namespace keeps document structure apart from domain meaning |
+| Punning vs annotation properties | Linking to a class with an object property makes it an individual too |
+| PROV-O reuse | Reuse IRIs without importing; per-link provenance lives on graph edges |
+| Derived links | Derive offline, fail on ambiguity, make reloads remove stale edges |
+| Layered SHACL | Validate derived links on data ∪ links ∪ ontology, not inside the base shapes |
+| Oracle tests | Compare graph answers with an independent computation of the same rows |
+
+**Next:** open the M12 PR into `dev`; then M13, hybrid GraphRAG: resolve the policy and version
+in the graph first, then retrieve and generate, scored with the M10 harness.
+
+### GPT sync — Milestone 12: semantic linking into the knowledge graph (2026-12-13)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M11 extracted clause → concept/product links with a rules baseline
+and a local LLM, accepted where both agree (120 concept links, ~45% precise against gold) and
+put the rest in a review list. M12 puts the links into the knowledge graph.
+
+**What was built**
+- Ontology 1.2.0: a `doc:` module (Document, DocumentVersion, Clause, Chunk, ExtractionRun;
+  `governedBy`, `appliesTo`; `defines`/`excludes`/`mentions` as annotation properties; PROV-O
+  reused) and 40 domain classes (34 concepts + 6 groups such as `Hazard`, `ContractPeriod`).
+- `GOVERNED_BY`: each of 430 policies → the wording version in force at its issue date, from the
+  catalog; verified against an independent Cypher derivation and 5 gold policies.
+- Concept graph: 56 domain classes with `SUBCLASS_OF`; accepted clause links with run
+  provenance; the acceptance traversal Customer → Policy → Product → DocumentVersion → Clause →
+  Concept.
+- Link SHACL on data ∪ links ∪ ontology (conforms, 0/0); a link query pack (6/6).
+- Tests: 487 → 538.
+
+**Results**
+- "Which disability definition applies to POL00333?" → OwnOccupation from `PW-DIS-OWN@1`; the
+  M10 baseline refused this.
+- HermiT: ontology consistent. All loads idempotent (second run: 0 created, 0 removed).
+
+**Concepts I can now explain**
+- OWL punning and why annotation properties suit text → class links; ontology modules.
+- PROV-O reuse; provenance on edges; derived vs extracted links.
+- Layered SHACL validation; oracle-based graph tests.
+
+**Decisions made**
+- Ontology extension as one reviewed change file, backed up and approved (1a).
+- Accepted links only (3a); `GOVERNED_BY` from the catalog, to wordings only.
+- MENTIONS guideline documented; re-extraction deferred to M14 (2a).
+
+**Where I disagreed with or changed the original plan**
+- A separate `rdf links` command instead of extending `rdf build`, so the M3/M4 outputs stay
+  byte-identical.
+- Gold concept names changed (`proposed:` dropped) because the ontology now has them; links
+  and relations did not change.
+
+**Open questions for GPT**
+1. **Using noisy links in GraphRAG.** With ~45%-precise `MENTIONS` edges, should M13 use only
+   `DEFINES`/`EXCLUDES` for expansion, weight by relation, or re-rank with the LLM?
+2. **Annotation properties vs reified links.** Is a `doc:ConceptLink` node (with PROV-O on it)
+   better than annotation properties once the links are exported to RDF?
+3. **Grouping classes.** Are `Hazard` and `MedicalCondition` sensible top-level classes, or
+   should they align with an external vocabulary (e.g. FIBO, ACORD)?
+
+**Next milestone:** M13, hybrid GraphRAG: resolve policy → governing wording in the graph,
+expand through concepts, then retrieve and generate; compare with the M10 baseline on the same
+golden set.
 
 ## GPT sync template (from Milestone 4 onward)
 

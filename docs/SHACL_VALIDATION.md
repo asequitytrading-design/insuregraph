@@ -198,3 +198,29 @@ On the real data both layers report the same thing: no errors, and the two
 There are no timestamps; inputs are identified by SHA-256. The data hash equals the one in
 `reports/rdf_build_summary.md`. Without `--report-dir` nothing is written, so validating a
 fixture never overwrites the committed real-data report.
+
+## 9. M12 link shapes (`shacl/insuregraph-link-shapes.ttl`)
+
+The M12 links are derived, so they are validated as their own layer:
+`insuregraph rdf links --report-dir reports` writes them as RDF
+(`build/rdf/insuregraph-links.ttl`, from the same offline rows the Neo4j loaders use) and runs
+the link shapes on **data graph ∪ links graph ∪ ontology**. The M4 shapes and their report are
+unchanged: the data graph alone has no links, so a "one wording per policy" rule could not live
+in `PolicyShape`.
+
+| Shape | Rule | Source |
+|---|---|---|
+| `Policy-governedBy` | exactly one `doc:governedBy`, to a `doc:DocumentVersion` | ADR-0002 coverage rule |
+| `Policy-governedInForce` (SPARQL) | the issue date lies within the version's effective dates | ADR-0002 |
+| `DocumentVersion-*` | one `effectiveFrom` date, at most one `effectiveTo`, applies to ≥ 1 product | Catalog |
+| `Clause-clauseKey` | one key of the form `DOC@version#CLAUSE` | M8b |
+| `Clause-linksPointAtDomainClasses` (SPARQL) | `defines`/`excludes`/`mentions` values are domain classes | Ontology 1.2.0 (annotation properties) |
+
+**Result (2026-12-13):** 1,052 link triples (430 `governedBy`, 120 clause → concept, 180 clause
+→ product): **conforms, 0 violations, 0 warnings** (`reports/link_validation_report.md`).
+Tests show that each shape catches its defect: two wordings, none, a wording not yet in force
+(`POL00333` → v2), and a link to a product instead of a class.
+
+Two details learned on the way: the SHACL spec forbids `VALUES` inside a SPARQL constraint
+(pySHACL refuses it; `FILTER (?p IN (…))` does the same job), and the clause IRI percent-encodes
+the `#` of the clause key, which would otherwise end the IRI's path.

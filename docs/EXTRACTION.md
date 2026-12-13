@@ -123,12 +123,14 @@ to graph nodes. Review: 75 ambiguous, 121 low-confidence, 1 product.
 
 ## 6. Open questions and known issues
 
-1. **Gold guideline for `MENTIONS` (open).** The gold appears to link a concept as `MENTIONS`
+1. **Gold guideline for `MENTIONS` (decided in M12a: document the existing rule; the guideline is
+   in `docs/DOCUMENT_CORPUS.md` §6; re-running the extractors with it is deferred to M14).** The gold appears to link a concept as `MENTIONS`
    only when the clause says something *about* it, not every time the word occurs. That rule is
    not written down, so neither extractor was told it. Decide whether to document the rule (and
    re-check the gold against it) or to annotate every mention; then re-run both extractors.
 2. **Proposed concepts.** 23 accepted proposed concepts are input to the ontology extension
    (with backup and approval), before M12 writes links into the graph.
-3. **Known issue: one unreproduced test failure.** During step 4 one full `pytest` run had a
-   single failure that was not captured; the three full runs since all passed. Probably a
-   flaky test; capture the name if it happens again.
+3. **Fixed in M12a: the flaky test.** It was `test_html_and_docx_are_byte_reproducible`.
+   pandoc's reference DOCX was built without `SOURCE_DATE_EPOCH`, so its zip parts carried the
+   current time into every DOCX; two renders that straddled a 2-second zip-timestamp boundary
+   differed. A regression test pins the date; 650 repeated renders then matched.

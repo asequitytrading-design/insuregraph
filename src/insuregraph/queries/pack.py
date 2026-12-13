@@ -116,15 +116,22 @@ class CaseResult:
 
 
 def run_pack(
-    driver: Any, database: str, pack: tuple[GoldenQuery, ...], dataset: Any
+    driver: Any,
+    database: str,
+    pack: tuple[GoldenQuery, ...],
+    dataset: Any,
+    oracles: dict[str, Any] | None = None,
 ) -> list[CaseResult]:
+    """Run each query and compare with its oracle. ``dataset`` is whatever the oracles take:
+    the validated Dataset for the structured pack, a LinkContext for the link pack (M12d)."""
     from neo4j import RoutingControl
 
     from insuregraph.queries.oracle import ORACLES
 
+    oracles = ORACLES if oracles is None else oracles
     results = []
     for q in pack:
-        oracle = ORACLES[q.id]
+        oracle = oracles[q.id]
         for params in q.cases:
             records, _, _ = driver.execute_query(
                 q.cypher, parameters_=params, database_=database, routing_=RoutingControl.READ

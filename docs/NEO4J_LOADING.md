@@ -233,3 +233,64 @@ WITH c, s, old WHERE old IS NULL OR s.text_changed
 RETURN c.clause_id, c.title, CASE WHEN old IS NULL THEN 'added in v2' ELSE 'changed' END;
 // → 5.2 changed, 5.4 changed, 5.5 added in v2
 ```
+
+## 7. M12 — links between the graphs
+
+M12 joins the structured graph, the document graph and the ontology. All links are derived
+offline from files in the repository, loaded idempotently, and re-derivable: a reload removes
+links that the current derivation no longer produces.
+
+```mermaid
+graph LR
+  C((Customer)) -- COVERS --- P((Policy))
+  P -- ISSUED_AS --> PR((Product))
+  P -- "GOVERNED_BY {derived_from: catalog}" --> V((DocumentVersion))
+  V -- APPLIES_TO --> PR
+  V -- HAS_SECTION --> S((Section)) -- CONTAINS_CLAUSE --> CL((Clause))
+  CL -- "DEFINES / EXCLUDES / MENTIONS {run_id, methods, confidence}" --> K((Concept))
+  CL -- "APPLIES_TO {run_id}" --> PR
+  K -- SUBCLASS_OF --> K2((Concept))
+  X((ExtractionRun))
+```
+
+| Step | Command | What it writes | Source |
+|---|---|---|---|
+| 12b | `neo4j link-policies [--dry-run]` | 430 `GOVERNED_BY` (one per policy) | Catalog effective dates + `policies.csv` (ADR-0002); never a model |
+| 12c | `neo4j link-concepts [--dry-run]` | 56 `Concept`, 44 `SUBCLASS_OF`, 1 `ExtractionRun`, 120 concept links, 180 clause `APPLIES_TO` | Ontology 1.2.0 + the M11 resolution of `build/extraction/{llm,rules}.json` |
+| 12d | `neo4j golden-links` | nothing (read-only) | The link pack, `queries/links/` |
+
+Read-only checks: `neo4j verify-policy-links`, `neo4j verify-concept-links`.
+
+| Rule | Why |
+|---|---|
+| `GOVERNED_BY` only to **policy wordings** | The wording is the contract; brochures, shared definitions and the claims guide stay reachable through `APPLIES_TO` with their own dates |
+| Derivation fails on a gap or overlap | ADR-0002 coverage rule: exactly one wording per issue date, or no link at all |
+| Concepts come from the **ontology**, not the extraction | All 56 domain classes and their hierarchy, so a query can roll up to `Hazard`, not only `Suicide` |
+| Only **accepted** links (both extractors agree) | Learner decision 3a; the 197 review items stay in the file |
+| Every link carries `run_id`, `methods`, `confidence` | PROV-O pattern (ontology 1.2.0); the run ID is a hash of the extraction inputs |
+| A link with no IRI is refused | Nothing real to point at (M2 rule: no invented IRIs) |
+
+### Live results (2026-12-13)
+
+| Step | First run | Second run | Verification |
+|---|---|---|---|
+| `link-policies` | 430 created | 0 created, 0 removed | PASS: 6 checks incl. agreement with the M8b in-force query, 5 gold policies |
+| `link-concepts` | 57 nodes, 344 relationships | 0, 0 | PASS: 8 counts, 5 acceptance traversals (21, 24, 11, 21, 21 rows) |
+| `golden-links` | — | — | 6/6 cases match |
+
+**The acceptance traversal works:** Customer → Policy → Product → DocumentVersion → Clause →
+Concept (`queries/links/LX-001.cypher`). For `POL00333` (insured `CUST0350`, issued under
+`PW-DIS-OWN@1`) it returns 21 links, e.g. `PW-DIS-OWN-2.1 DEFINES OwnOccupation`,
+`5.1 EXCLUDES SelfInjury` (root `Hazard`), `5.2 EXCLUDES PreExistingCondition` (root
+`MedicalCondition`).
+
+**What M10 could not answer:** "Which disability definition applies to POL00333?"
+(`LX-002`): **OwnOccupation**, from the v1 wording in force at its issue date; `POL00036`:
+**AnyOccupation**. The M10 baseline refused this (GQ-017): the documents alone do not say
+which version applies.
+
+**Caveat for M13: the concept links are only as good as M11.** Accepted links are about 45%
+precise against the gold (`docs/EXTRACTION.md` §5). `EXCLUDES` is the most reliable (both
+extractors had recall 1.0); many `MENTIONS` are common words such as `Insured`, which the gold
+guideline would not link. Treat `MENTIONS` as a retrieval hint, not a fact. `GOVERNED_BY` is
+exact: it is derived, not extracted.

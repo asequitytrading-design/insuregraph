@@ -60,6 +60,33 @@ def test_resolve_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> N
         assert option in out, option
 
 
+def test_link_concepts_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["neo4j", "link-concepts", "--help"])
+    out = capsys.readouterr().out
+    assert exc.value.code == 0
+    for option in ("--dry-run", "--extraction", "--corpus"):
+        assert option in out, option
+
+
+def test_rdf_links_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["rdf", "links", "--help"])
+    out = capsys.readouterr().out
+    assert exc.value.code == 0
+    for option in ("--shapes", "--out", "--report-dir", "--extraction"):
+        assert option in out, option
+
+
+def test_link_policies_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["neo4j", "link-policies", "--help"])
+    out = capsys.readouterr().out
+    assert exc.value.code == 0
+    for option in ("--dry-run", "--corpus", "--data-dir"):
+        assert option in out, option
+
+
 def test_eval_answers_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["eval", "answers", "--help"])

@@ -165,3 +165,18 @@ def test_the_report_groups_low_confidence_items_by_concept() -> None:
     text = render_resolution_report(r, gold, methods=("llm", "rules"))
     assert "### Low-confidence items by concept" in text
     assert "| Claim | 3 | only llm 3 |" in text
+
+
+def test_a_proposed_name_resolves_to_the_class_once_the_ontology_has_it() -> None:
+    """Extractions saved before ontology 1.2.0 say "proposed:X"; after the extension, X is real."""
+    classes = {**CLASSES, "WaitingPeriod": NS + "WaitingPeriod"}
+    both = ex([("proposed:WaitingPeriod", "DEFINES")])
+    (c,) = resolve({"llm": both, "rules": both}, classes, PRODUCTS).concepts
+    assert (c.concept, c.iri, c.status) == ("WaitingPeriod", NS + "WaitingPeriod", "ontology")
+
+
+def test_old_and_new_names_for_the_same_concept_agree() -> None:
+    classes = {**CLASSES, "WaitingPeriod": NS + "WaitingPeriod"}
+    llm, rules = ex([("WaitingPeriod", "DEFINES")]), ex([("proposed:WaitingPeriod", "DEFINES")])
+    r = resolve({"llm": llm, "rules": rules}, classes, PRODUCTS)
+    assert [c.concept for c in r.concepts] == ["WaitingPeriod"] and r.review == []

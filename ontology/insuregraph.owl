@@ -4,8 +4,23 @@
    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
 >
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#Activity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#Entity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#generatedAtTime">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#wasDerivedFrom">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.w3.org/ns/prov#wasGeneratedBy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#">
-    <owl:versionInfo>1.1.0</owl:versionInfo>
+    <owl:versionInfo>1.2.0</owl:versionInfo>
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>
     <rdfs:comment>A learning ontology for fictional life, disability and critical illness insurance. It defines the domain vocabulary and relationships; instance data is maintained separately.</rdfs:comment>
     <rdfs:label>InsureGraph Insurance Ontology</rdfs:label>
@@ -21,10 +36,57 @@
     <rdfs:comment>A person or entity designated to receive policy benefits, subject to contract terms and applicable rules.</rdfs:comment>
     <rdfs:label>Beneficiary</rdfs:label>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Benefit">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A provision describing an amount the insurer pays and when.</rdfs:comment>
+    <rdfs:label>Benefit</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyProvision"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#BenefitSchedule">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A table setting out the amounts or percentages paid for each benefit or condition.</rdfs:comment>
+    <rdfs:label>BenefitSchedule</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyProvision"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Bonus">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An addition to the sum assured declared by the insurer and paid with the benefit.</rdfs:comment>
+    <rdfs:label>Bonus</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Claim">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>A request for benefits made under an insurance policy. The ontology does not determine claim approval.</rdfs:comment>
     <rdfs:label>Claim</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#ClaimStatus">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The stage a claim is at: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED or PAID (the values in claims.csv).</rdfs:comment>
+    <rdfs:label>ClaimStatus</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#CongenitalCondition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A condition present from birth.</rdfs:comment>
+    <rdfs:label>CongenitalCondition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#ContractPeriod">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A period of time set by the contract that affects cover or payment.</rdfs:comment>
+    <rdfs:label>ContractPeriod</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyProvision"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#CoveredCondition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A condition listed in the policy as covered.</rdfs:comment>
+    <rdfs:label>CoveredCondition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#CriticalIllness">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A serious illness named in a critical illness product, with its own definition.</rdfs:comment>
+    <rdfs:label>CriticalIllness</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#CriticalIllnessProduct">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -37,6 +99,17 @@
     <rdfs:comment>A person represented as a customer in the source learning dataset.</rdfs:comment>
     <rdfs:label>Customer</rdfs:label>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#DeathBenefit">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The amount paid when the insured person dies during the policy term.</rdfs:comment>
+    <rdfs:label>DeathBenefit</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#DisabilityAssessmentCriterion">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A defined term used when deciding whether, and how far, an insured person is disabled.</rdfs:comment>
+    <rdfs:label>DisabilityAssessmentCriterion</rdfs:label>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#DisabilityDefinition">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>A contractual definition used to assess disability coverage eligibility.</rdfs:comment>
@@ -47,6 +120,41 @@
     <rdfs:comment>An insurance product providing disability-related benefits under its contract.</rdfs:comment>
     <rdfs:label>DisabilityInsuranceProduct</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#InsuranceProduct"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#EarlyStageCancer">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A cancer at an early stage, which may be covered for a partial benefit or excluded.</rdfs:comment>
+    <rdfs:label>EarlyStageCancer</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#EntryAge">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The ages at which a policy can be taken out.</rdfs:comment>
+    <rdfs:label>EntryAge</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#GracePeriod">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The period after a missed premium during which cover continues.</rdfs:comment>
+    <rdfs:label>GracePeriod</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#ContractPeriod"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Hazard">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A cause, act or activity that brings about or increases the chance of a loss, typically named in exclusions.</rdfs:comment>
+    <rdfs:label>Hazard</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#HazardousActivity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A dangerous pursuit or occupation named in the policy.</rdfs:comment>
+    <rdfs:label>HazardousActivity</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Hazard"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Injury">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Bodily injury caused by an accident, as defined in the policy wording.</rdfs:comment>
+    <rdfs:label>Injury</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#InsuranceProduct">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -65,16 +173,63 @@
     <rdfs:label>LifeInsuranceProduct</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#InsuranceProduct"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#LumpSumBenefit">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A benefit paid once as a single amount.</rdfs:comment>
+    <rdfs:label>LumpSumBenefit</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#MaterialAndSubstantialDuties">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The duties normally required for an occupation that cannot reasonably be omitted or modified.</rdfs:comment>
+    <rdfs:label>MaterialAndSubstantialDuties</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityAssessmentCriterion"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#MedicalCondition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An illness, injury or other state of health that a provision covers, limits or excludes.</rdfs:comment>
+    <rdfs:label>MedicalCondition</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#MentalHealthCondition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A mental or psychiatric illness.</rdfs:comment>
+    <rdfs:label>MentalHealthCondition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#MonthlyBenefit">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A benefit paid every month while the conditions for it are met.</rdfs:comment>
+    <rdfs:label>MonthlyBenefit</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#MonthlyIncome">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The insured person's income before disability, used to work out the benefit.</rdfs:comment>
+    <rdfs:label>MonthlyIncome</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityAssessmentCriterion"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#OwnOccupation">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>A disability definition assessed with reference to the insured person’s own occupation, as specified by the contract.</rdfs:comment>
     <rdfs:label>OwnOccupation</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityDefinition"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#PartialDisability">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Disability that prevents the insured person from performing some, but not all, of those duties.</rdfs:comment>
+    <rdfs:label>PartialDisability</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityDefinition"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Policy">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>An insurance contract. A policy may have a policyholder, one or more insured parties, a product, beneficiaries and claims.</rdfs:comment>
     <rdfs:label>Policy</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#PolicyCondition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A provision setting a condition for taking out, keeping or restoring a policy.</rdfs:comment>
+    <rdfs:label>PolicyCondition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyProvision"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#PolicyParty">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
@@ -86,17 +241,113 @@
     <rdfs:comment>A contractual provision that defines coverage, exclusions, conditions or limitations.</rdfs:comment>
     <rdfs:label>PolicyProvision</rdfs:label>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#PolicyTerm">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The length of time for which the policy provides cover.</rdfs:comment>
+    <rdfs:label>PolicyTerm</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#ContractPeriod"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Policyholder">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>The person or entity that owns or holds the insurance contract.</rdfs:comment>
     <rdfs:label>Policyholder</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyParty"/>
   </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#PreExistingCondition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A condition the insured person had, or had symptoms of, before cover started.</rdfs:comment>
+    <rdfs:label>PreExistingCondition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#ReasonablySuitedOccupation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An occupation the insured person could do given their education, training and experience.</rdfs:comment>
+    <rdfs:label>ReasonablySuitedOccupation</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityAssessmentCriterion"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#RecurringDisability">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A disability that returns from the same cause soon after a claim ended, treated as a continuation.</rdfs:comment>
+    <rdfs:label>RecurringDisability</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#RehabilitationBenefit">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A benefit that pays towards an approved programme to help the insured person return to work.</rdfs:comment>
+    <rdfs:label>RehabilitationBenefit</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Revival">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Restoring a lapsed policy to force, subject to conditions.</rdfs:comment>
+    <rdfs:label>Revival</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyCondition"/>
+  </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Rider">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
     <rdfs:comment>An additional contractual provision attached to and extending or modifying a policy.</rdfs:comment>
     <rdfs:label>Rider</rdfs:label>
     <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#PolicyProvision"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#SelfInjury">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Injury the insured person causes to themselves on purpose.</rdfs:comment>
+    <rdfs:label>SelfInjury</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Hazard"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Sickness">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>An illness or disease, as defined in the policy wording.</rdfs:comment>
+    <rdfs:label>Sickness</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#MedicalCondition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#SubstanceMisuse">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Misuse of alcohol or drugs.</rdfs:comment>
+    <rdfs:label>SubstanceMisuse</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Hazard"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#Suicide">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Death by the insured person's own act.</rdfs:comment>
+    <rdfs:label>Suicide</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Hazard"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#SurrenderValue">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The amount paid when the policyholder ends the policy before its term.</rdfs:comment>
+    <rdfs:label>SurrenderValue</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#SurvivalPeriod">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The period the insured person must survive after diagnosis before a critical illness benefit is paid.</rdfs:comment>
+    <rdfs:label>SurvivalPeriod</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#ContractPeriod"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#TerminalIllnessBenefit">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Early payment of the death benefit when the insured person is diagnosed with a terminal illness.</rdfs:comment>
+    <rdfs:label>TerminalIllnessBenefit</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Benefit"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#TotalDisability">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Disability that prevents the insured person from performing all the material and substantial duties of the relevant occupation.</rdfs:comment>
+    <rdfs:label>TotalDisability</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#DisabilityDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#WaitingPeriod">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A period at the start of a claim or of cover during which no benefit is payable.</rdfs:comment>
+    <rdfs:label>WaitingPeriod</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#ContractPeriod"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology#WarRisk">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>War, invasion, terrorism or civil unrest.</rdfs:comment>
+    <rdfs:label>WarRisk</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://example.org/insuregraph/ontology#Hazard"/>
   </rdf:Description>
   <rdf:Description rdf:about="https://example.org/insuregraph/ontology#allocationPct">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
@@ -401,5 +652,136 @@
     <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology#Claim"/>
     <rdfs:label>submittedDate</rdfs:label>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#Chunk">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A retrieval unit derived from one clause, with an embedding (M9).</rdfs:comment>
+    <rdfs:label>Chunk</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#Clause">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>The smallest citable unit of a document version, with an ID stable across versions. The provenance unit for extracted links and answer citations.</rdfs:comment>
+    <rdfs:label>Clause</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#Document">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A published insurance document (policy wording, brochure, claims guide, definitions), independent of version.</rdfs:comment>
+    <rdfs:label>Document</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#DocumentVersion">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>One immutable version of a document, in force from its effective-from date to its effective-to date (ADR-0002).</rdfs:comment>
+    <rdfs:label>DocumentVersion</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Entity"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#ExtractionRun">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>One run of the extraction and resolution pipeline that produced clause links (M11).</rdfs:comment>
+    <rdfs:label>ExtractionRun</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.w3.org/ns/prov#Activity"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#Section">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A numbered section of a document version.</rdfs:comment>
+    <rdfs:label>Section</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#Table">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>A table inside a clause, kept as rows.</rdfs:comment>
+    <rdfs:label>Table</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#appliesTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A document version or clause applies to this product (catalog for document versions; M11 resolution for clauses).</rdfs:comment>
+    <rdfs:label>appliesTo</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology#InsuranceProduct"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#clauseKey">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>Version-specific clause identifier, e.g. PW-DIS-OWN@2#PW-DIS-OWN-4.1.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#Clause"/>
+    <rdfs:label>clauseKey</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#containsClause">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A section contains this clause.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#Section"/>
+    <rdfs:label>containsClause</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#Clause"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#defines">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AnnotationProperty"/>
+    <rdfs:comment>A clause states what the concept (a class) means or how it is determined.</rdfs:comment>
+    <rdfs:label>defines</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#effectiveFrom">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>First date on which a document version applies to newly issued policies.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#DocumentVersion"/>
+    <rdfs:label>effectiveFrom</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#effectiveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>Last date on which a document version applies to newly issued policies; absent while it is current.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#DocumentVersion"/>
+    <rdfs:label>effectiveTo</rdfs:label>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#excludes">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AnnotationProperty"/>
+    <rdfs:comment>A clause removes cover for the concept (a class).</rdfs:comment>
+    <rdfs:label>excludes</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#fromClause">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A chunk is derived from this clause.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#Chunk"/>
+    <rdfs:label>fromClause</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#Clause"/>
+    <rdfs:subPropertyOf rdf:resource="http://www.w3.org/ns/prov#wasDerivedFrom"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#governedBy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A policy is governed by the wording version in force for its product on its issue date. Derived from the catalog, never inferred by a model (ADR-0002).</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology#Policy"/>
+    <rdfs:label>governedBy</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#DocumentVersion"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#hasSection">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A document version contains this section.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#DocumentVersion"/>
+    <rdfs:label>hasSection</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#Section"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#hasTable">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A clause contains this table.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#Clause"/>
+    <rdfs:label>hasTable</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#Table"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#hasVersion">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A document has this version.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#Document"/>
+    <rdfs:label>hasVersion</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#DocumentVersion"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#mentions">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AnnotationProperty"/>
+    <rdfs:comment>A clause says something about the concept (a class) without defining or excluding it. Not every occurrence of the word: see the MENTIONS guideline in docs/DOCUMENT_CORPUS.md.</rdfs:comment>
+    <rdfs:label>mentions</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://example.org/insuregraph/ontology/doc#supersedes">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>A clause replaces the clause with the same ID in the previous version.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://example.org/insuregraph/ontology/doc#Clause"/>
+    <rdfs:label>supersedes</rdfs:label>
+    <rdfs:range rdf:resource="https://example.org/insuregraph/ontology/doc#Clause"/>
   </rdf:Description>
 </rdf:RDF>

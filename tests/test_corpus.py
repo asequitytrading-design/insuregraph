@@ -228,12 +228,10 @@ def test_source_not_in_catalog(copy: Path, context) -> None:
 
 def test_gold_concept_must_exist_or_be_proposed(copy: Path, context) -> None:
     gold = copy / "gold" / "clause_concepts.csv"
-    edit(
-        gold, "DD,1,DD-3.2,proposed:TotalDisability,DEFINES", "DD,1,DD-3.2,TotalDisability,DEFINES"
-    )
+    edit(gold, "DD,1,DD-3.2,TotalDisability,DEFINES", "DD,1,DD-3.2,TotalIncapacity,DEFINES")
     edit(gold, "DD,1,DD-2.1,OwnOccupation,DEFINES", "DD,1,DD-2.1,proposed:OwnOccupation,DEFINES")
     problems = run(copy, context).problems
-    assert any("TotalDisability is not an ontology class" in p for p in problems)
+    assert any("TotalIncapacity is not an ontology class" in p for p in problems)
     assert any("proposed:OwnOccupation exists in the ontology" in p for p in problems)
 
 

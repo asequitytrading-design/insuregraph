@@ -17,6 +17,7 @@ from insuregraph.corpus.render import (
     effective_label,
     pdf_page_count,
     render_corpus,
+    ruled_reference_docx,
 )
 from insuregraph.corpus.validate import CatalogEntry
 
@@ -97,6 +98,15 @@ def test_html_and_docx_are_byte_reproducible(rendered, tmp_path: Path) -> None:
     sha = lambda m: {(d["doc_id"], d["version"], f): o["sha256"]  # noqa: E731
                      for d in m["documents"] for f, o in d["outputs"].items()}  # fmt: skip
     assert sha(first) == sha(second)
+
+
+def test_reference_docx_parts_carry_the_fixed_date_not_the_current_time(tmp_path: Path) -> None:
+    """Regression: pandoc copies these zip parts into every DOCX. With the current time in them,
+    two renders that straddle a 2-second zip-timestamp boundary differed (a flaky
+    byte-reproducibility test, found in M12a)."""
+    ref = ruled_reference_docx(shutil.which("pandoc"), tmp_path / "reference.docx")
+    with zipfile.ZipFile(ref) as z:
+        assert {i.date_time for i in z.infolist()} == {(2026, 12, 31, 0, 0, 0)}
 
 
 def test_manifest_records_provenance(rendered) -> None:
