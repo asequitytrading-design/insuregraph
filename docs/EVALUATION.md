@@ -140,3 +140,93 @@ invented-citation and faithfulness metrics). Results and failure modes:
 
 The M13 bar is met: the 6 refused document cases are answered, plus 6 of 7 entity-anchored
 structured cases, with 0 unsupported answers and 0 invented citations.
+
+## 6. The M14 comparison: per category, regressions, repeatability
+
+`insuregraph eval compare --repeat 2 --report reports/comparison.md` runs every system on every
+case **twice**, through one interface (`rag/systems.py`), and writes:
+
+- **Inputs**: git commit and dirty flag, golden-set hash, Ollama model digests, graph counts,
+  settings (k, threshold, fetch, `as_of`, temperature, seed), dataset version. Two reports can be
+  compared only when these match.
+- **Repeatability**: a case is *stable* when outcome, answer text and citations are identical in
+  every run.
+- **Per category** (HANDOVER_SPEC §9 groups, plus "access control" for GQ-020).
+- **Changes** case by case, for three pairs: baseline → hybrid, baseline → hybrid-v2, and
+  **hybrid → hybrid-v2**, which attributes a change to v2's fixes alone. A regression is a right
+  outcome turning wrong, a lower fact or citation recall, more invented citations, or more
+  leaked customer data.
+- **Learner review**: verdicts in `corpus/gold/answer_review.csv`, tied to the answer by a hash,
+  so a reworded answer shows as *stale* rather than inheriting a verdict.
+
+### The systems
+
+| System | What it is |
+|---|---|
+| baseline | M10: nearest chunks in the whole vector index |
+| hybrid | M13 unchanged: entities → graph facts with paths → scoped retrieval |
+| hybrid-v2 | hybrid + two prompt rules (a "there are none" fact answers the question; state what the cited evidence says, not only a title, a label or "yes") + diff facts kept only for pinned clauses |
+
+### Results (24 cases, 2 runs, 2026-12-13, after 14c)
+
+| Metric (run 1) | baseline | hybrid | hybrid-v2 |
+|---|---:|---:|---:|
+| Right outcome | 10 / 24 | 23 / 24 | **24 / 24** |
+| False abstain / unsupported answer | 14 / 0 | 1 / 0 | 0 / 0 |
+| Fact recall (phrase match) | 0.000 | 0.631 | 0.867 |
+| Citation recall, strict | 0.667 | 0.952 | 0.952 |
+| Invented citations / leaking cases | 0 / 0 | 0 / 0 | 0 / 0 |
+| Stable over 2 runs | 24 / 24 | 23 / 24 | 24 / 24 |
+| Prompt tokens | 13,787 | 21,228 | 22,719 |
+| **Learner review** (correct / partly / wrong) | — | 8 / 4 / 2 | **13 / 2 / 0** |
+
+Changes: hybrid vs baseline 14 improvements, **0 regressions**; hybrid-v2 vs baseline 15 / 0;
+hybrid-v2 vs hybrid 5 / 0. Right outcomes per category (baseline / hybrid / hybrid-v2): one
+entity 0/6/7 of 7, portfolio 7/7/7, document 1/1/1, graph + document 0/5/5, versions 0/1/1,
+negative 1/1/1, access control 1/2/2.
+
+21 of the 30 verdicts are provisional (proposed by Claude against the sources, marked
+`PROVISIONAL`, to be confirmed by the learner). The learner's standard: an item the question asks
+for that appears only in the citations, not in the answer, is `partly`.
+
+### Regressions and near-regressions found on the way
+
+There were no regressions in the final run, but the runs before it found three:
+
+| Run | What looked like a regression | What it was |
+|---|---|---|
+| 14b | `GQ-020#2 access_leaks 0 → 1` ("Neha Reddy") | **A false alarm in the checker.** A visible beneficiary shares a name with an invisible customer. Names now count only when no visible customer has them. |
+| 14a-2 | hybrid-v2 GQ-016#1: full definition in run 1, title only in run 2 | **A prompt rule on a 9b model is probabilistic.** Two runs told two stories. |
+| 14a-1, 14a-2 | baseline GQ-015 and hybrid GQ-006 changed wording between runs at temperature 0 with a fixed seed | **Ollama on an Apple GPU is not bit-deterministic.** Determinism also varied between sessions. |
+
+### Failure cases that remain
+
+| Case | System | Failure |
+|---|---|---|
+| GQ-016#1 | hybrid (v1) | Unstable: the clause title in one run, the definition in the other |
+| GQ-016#2, GQ-016#1 | hybrid (v1) | Answers with the clause title only (`wrong`) |
+| GQ-003 | both hybrids | Product ID without its name (`partly`) |
+| GQ-017#3 | both hybrids | Number right, clause only in the citations (`partly`) |
+| GQ-007 | both hybrids | "Yes": judged `correct`, but rule 7, which names exactly this case, had no effect |
+| GQ-005 | hybrid (v1) | Refuses "each claim" when the fact says there are none (fixed in v2) |
+| GQ-008…014 | all | Portfolio questions abstain: neighbourhood GraphRAG needs an anchor |
+| GQ-015 | baseline | Says where the definitions are, not what they say |
+
+## 7. Limitations (what these numbers do not show)
+
+- **24 cases.** One case moves a mean by about 4 points. The direction of the differences is
+  reliable; their size is not.
+- **Two runs.** Enough to *detect* instability, not to estimate how often it happens.
+- **Fact recall is phrase matching.** It scored hybrid GQ-015 at 0.33 while the learner's review
+  (provisional) says `correct`; paraphrases are missed. Human review is the reference; the metric
+  is the cheap, repeatable signal.
+- **One verdict per case and system.** A reworded answer needs a new verdict; an unstable case
+  shows as stale in some runs.
+- **Prompt rules are not guarantees.** Rule 7 fixed GQ-017#1 and not the near-identical
+  GQ-017#3. v2's gains are measured on the cases that inspired it (no held-out set), so they
+  are optimistic.
+- **The golden set was written by the same project** that built the systems (synthetic data,
+  authored corpus). Real questions would be messier.
+- **One model** (qwen3.5:9b, local). The ranking of systems may not hold for other models.
+- **No production-readiness claim.** See [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) for the open
+  controls (authenticated principal, read-only database user, runtime citation check).

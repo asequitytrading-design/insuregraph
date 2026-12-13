@@ -75,9 +75,17 @@ insuregraph rag context --retrieve "Which disability definition applies to polic
                             # hybrid GraphRAG: entities, graph facts with paths, scoped clauses
 insuregraph eval answers --system hybrid --report reports/answer_eval_hybrid.md
                             # baseline vs hybrid GraphRAG on the golden set (local LLM)
+insuregraph rag ask "Who is insured under policy POL00199?" --as customer:CUST0001
+                            # one answer with cited graph facts; access checked before retrieval
+insuregraph eval compare --repeat 2 --report reports/comparison.md
+                            # baseline | hybrid | hybrid-v2 per category, regressions, repeatability
 ```
 
-Exit codes: `0` success, `1` data failed validation, `2` usage or configuration error.
+Exit codes: `0` success, `1` data failed validation, `2` usage or configuration error,
+`3` a service the command needs (Neo4j, Ollama) is unavailable.
+Retrieval settings: `RAG_K` (5), `RAG_THRESHOLD` (0.75), `RAG_FETCH` (20) in `.env`; command
+flags override them for one run. Security review and open controls:
+[`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md).
 Logs go to stderr; set `INSUREGRAPH_LOG_LEVEL` or pass `--log-level DEBUG`.
 
 ## Recommended implementation sequence

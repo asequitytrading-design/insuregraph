@@ -6,6 +6,29 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
+## Unreleased — Milestone 14: comparison, evaluation and hardening
+- Learner decisions (ADR-0004): customer/staff principals with authorisation before retrieval
+  (1a), hybrid v2 as a third system (2a), learner review as the reference (3a), no M11 re-run
+  (4a).
+- 14a: `rag/systems.py` (one interface per system); `evaluation/comparison.py` +
+  `comparison_report.py`; `insuregraph eval compare --repeat N` → `reports/comparison.md` and
+  `.json`: inputs fingerprint, repeatability, per-category results, case-by-case changes for
+  three pairs, learner review tied to the answer hash (`corpus/gold/answer_review.csv`).
+- 14a-2: hybrid-v2: negative-fact and supporting-detail prompt rules, diff facts filtered to
+  pinned clauses; `Fact.clauses`.
+- 14b: `rag/access.py` (`Principal`, `ACCESS_PREDICATE` in every policy-scoped query, not
+  authorised = not found, no default principal); GQ-020 (`corpus/gold/access_questions.json`);
+  `evaluation/access.py` leak checker from the CSVs (names count only when no visible customer
+  has them); leaks counted as regressions; `rag context --as`.
+- 14c: status facts dated to the snapshot (`as of 2026-12-31`); exit code 3 with one line when
+  Neo4j or Ollama is unavailable, plus a fail-fast connection check in `open_driver`;
+  `rag/request_log.py` (one allow-listed JSON line per request, no question, IDs or names);
+  `RAG_K`/`RAG_THRESHOLD`/`RAG_FETCH` settings; `insuregraph rag ask`.
+- 14d: `docs/SECURITY_REVIEW.md` (threat model, evidence, open controls), `EVALUATION.md` §6–7,
+  `GRAPHRAG.md` §8, ADR-0004.
+- Results (2 runs): hybrid-v2 24/24 right outcomes, 0 regressions, 0 leaks, 24/24 stable.
+- Tests: 580 → 623.
+
 ## Unreleased — Milestone 13: hybrid GraphRAG
 - Learner decisions (ADR-0003): graph expectations for entity-anchored structured questions
   (1a), `DEFINES`/`EXCLUDES` pins only behind a relation word (2a), vector fallback without an

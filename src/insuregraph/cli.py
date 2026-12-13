@@ -26,6 +26,7 @@ Commands:
     insuregraph neo4j link-concepts  Concepts and accepted clause links (M12c).
     insuregraph rdf links          The M12 links as RDF, validated with SHACL (M12d).
     insuregraph rag context "…"    Entities and graph facts with paths for a question (M13a).
+    insuregraph eval compare       Baseline vs hybrid per category, regressions (M14a).
     insuregraph neo4j embed        Load chunks, embed them locally (Ollama), build the vector index.
     insuregraph neo4j verify-embeddings  Read-only: chunk/embedding/index checks.
     insuregraph neo4j search TEXT  Read-only: nearest chunks to a query (smoke test).
@@ -90,12 +91,34 @@ from insuregraph.ontology.release import (
 )
 from insuregraph.queries.pack import DEFAULT_PACK_DIR, load_pack, run_pack
 from insuregraph.queries.report import render_report as render_query_report
+from insuregraph.rag.access import Principal
 from insuregraph.rdf.builder import BuildInfo, RdfBuildError, build_graph
 from insuregraph.rdf.report import render_report, serialize
 from insuregraph.validation.shacl import DEFAULT_SHAPES, load_shapes, validate_graph
 from insuregraph.validation.shacl_report import Inputs, report_to_dict, sha256_file, write_reports
 
 EXIT_OK, EXIT_DATA_INVALID, EXIT_USAGE = 0, 1, 2
+EXIT_UNAVAILABLE = 3  # a service the command needs (Neo4j, Ollama) is down or refused us (M14c)
+
+
+def service_error(exc: BaseException) -> str | None:
+    """A one-line, actionable message when ``exc`` means Neo4j or Ollama is unavailable, else
+    None. Used by ``main`` so no command shows a traceback for a stopped service (M14c)."""
+    from neo4j.exceptions import AuthError, ServiceUnavailable, SessionExpired
+
+    from insuregraph.rag.embeddings import EmbeddingError
+    from insuregraph.rag.generate import GenerationError
+
+    if isinstance(exc, AuthError):
+        return "Neo4j refused the login: check NEO4J_USERNAME / NEO4J_PASSWORD in .env"
+    if isinstance(exc, (ServiceUnavailable, SessionExpired)):
+        return ("Neo4j is not reachable at NEO4J_URI: is the database started in Neo4j Desktop, "
+                "and is the Bolt port right? (check with `insuregraph neo4j check`)")  # fmt: skip
+    if isinstance(exc, (EmbeddingError, GenerationError)):
+        return f"Ollama: {exc}"
+    return None
+
+
 MAX_LISTED = 10
 
 logger = logging.getLogger("insuregraph.cli")
@@ -158,6 +181,9 @@ def cmd_config_show(args: argparse.Namespace, settings: Settings) -> int:
         ("EMBEDDING_MODEL", settings.embedding_model),
         ("OLLAMA_URL", settings.ollama_url),
         ("LLM_MODEL", settings.llm_model),
+        ("RAG_K", settings.rag_k),
+        ("RAG_THRESHOLD", settings.rag_threshold),
+        ("RAG_FETCH", settings.rag_fetch),
     ]
     print(f"env file: {settings.env_file or 'none found'}")
     for name, value in rows:
@@ -1068,6 +1094,50 @@ def cmd_neo4j_verify_embeddings(args: argparse.Namespace, settings: Settings) ->
     return EXIT_OK if ok else EXIT_DATA_INVALID
 
 
+def _snapshot(args: argparse.Namespace, settings: Settings) -> date | None:
+    """The data snapshot date status facts are true on (M14c), from DATASET_PROFILE.json."""
+    data_dir = getattr(args, "data_dir", None) or settings.data_dir
+    return profiling.snapshot_date(profiling.load_profile(data_dir))
+
+
+def cmd_rag_ask(args: argparse.Namespace, settings: Settings) -> int:
+    """Answer one question as a principal (M14c). Writes one ``rag_request`` log line; a
+    stopped Neo4j or Ollama ends with a one-line message and exit code 3 (see ``main``)."""
+    from insuregraph.evaluation.goldset import EvalCase
+    from insuregraph.rag.generate import OllamaChat
+    from insuregraph.rag.systems import BaselineSystem, HybridSystem
+    from insuregraph.rag.systems import Settings as SystemSettings
+
+    principal = Principal.parse(args.principal)  # refuse a malformed principal before any I/O
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    chat = OllamaChat(model=args.llm_model or settings.llm_model, url=settings.ollama_url)
+    driver = open_driver(neo)
+    try:
+        shared = SystemSettings(driver, neo.database, _embedder(args, settings), chat, args.k,
+                                args.threshold, args.fetch,
+                                as_of=_snapshot(args, settings))  # fmt: skip
+        variant = "v1" if args.system == "hybrid" else "v2"
+        system = (BaselineSystem(shared) if args.system == "baseline"
+                  else HybridSystem(shared, variant=variant))  # fmt: skip
+        case = EvalCase(case_id="ask", question_id="ask", question=args.question, kind="ask",
+                        expect_abstain=False, principal=str(principal))  # fmt: skip
+        out = system.answer(case)
+    finally:
+        driver.close()
+    print(f"Asked as: {principal}   system: {system.name}")
+    print(f"Answer: {out.rag.answer}")
+    print(f"Citations: {', '.join(out.rag.citations) or '—'}")
+    if out.rag.abstained:
+        print(f"(abstained: {out.rag.abstained_by})")
+    if out.detail is not None:
+        cited = set(out.rag.citations)
+        for f in out.detail.context.facts:
+            if f.fid in cited:
+                print(f"  {f.fid}  {f.text}\n       path: {f.path}")
+    return EXIT_OK
+
+
 def cmd_rag_context(args: argparse.Namespace, settings: Settings) -> int:
     """Entities in a question and the graph facts (with paths) they lead to (M13a, read-only)."""
     from insuregraph.rag.entities import load_lexicon, resolve
@@ -1078,7 +1148,9 @@ def cmd_rag_context(args: argparse.Namespace, settings: Settings) -> int:
     driver = open_driver(neo)
     try:
         resolution = resolve(args.question, load_lexicon(driver, neo.database))
-        ctx = build_context(driver, neo.database, resolution)
+        ctx = build_context(driver, neo.database, resolution,
+                            principal=Principal.parse(args.principal),
+                            as_of=_snapshot(args, settings))  # fmt: skip
         retrieval = None
         if args.retrieve:
             from insuregraph.rag.hybrid import hybrid_retrieve
@@ -1087,6 +1159,7 @@ def cmd_rag_context(args: argparse.Namespace, settings: Settings) -> int:
     finally:
         driver.close()
     print(f"Question: {args.question}")
+    print(f"Asked as: {args.principal}")
     print("Entities:")
     for note in resolution.notes or ("none resolved",):
         print(f"  - {note}")
@@ -1136,7 +1209,8 @@ def cmd_neo4j_search(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
-def _eval_retrieval_hybrid(args: argparse.Namespace, neo, cases: list, embedder) -> int:
+def _eval_retrieval_hybrid(args: argparse.Namespace, neo, cases: list, embedder,
+                           settings: Settings) -> int:  # fmt: skip
     """Baseline and hybrid retrieval on the same cases, compared (M13b)."""
     from insuregraph.evaluation.hybrid_retrieval import CaseComparison, render_comparison
     from insuregraph.evaluation.retrieval import score_case, summarise
@@ -1152,7 +1226,9 @@ def _eval_retrieval_hybrid(args: argparse.Namespace, neo, cases: list, embedder)
         lexicon = load_lexicon(driver, neo.database)
         for c in cases:
             base = score_case(c, search(driver, neo.database, embedder, c.question, args.fetch))
-            ctx = build_context(driver, neo.database, resolve(c.question, lexicon))
+            ctx = build_context(driver, neo.database, resolve(c.question, lexicon),
+                                principal=Principal.parse(c.principal),
+                                as_of=_snapshot(args, settings))  # fmt: skip
             ret = hybrid_retrieve(driver, neo.database, embedder, ctx, args.fetch)
             rows.append(CaseComparison(base, score_case(c, ret.hits), ctx, ret))
     except EmbeddingError as exc:
@@ -1190,7 +1266,7 @@ def cmd_eval_retrieval(args: argparse.Namespace, settings: Settings) -> int:
     cases = golden_set(args.corpus, args.pack, dataset)
     embedder = _embedder(args, settings)
     if args.system == "hybrid":
-        return _eval_retrieval_hybrid(args, neo, cases, embedder)
+        return _eval_retrieval_hybrid(args, neo, cases, embedder, settings)
     driver = open_driver(neo)
     try:
         results = [score_case(c, search(driver, neo.database, embedder, c.question, args.fetch))
@@ -1399,7 +1475,9 @@ def _eval_answers_hybrid(args: argparse.Namespace, settings: Settings, neo, data
             base.retrieval_seconds = time.perf_counter() - started
             baseline.append(score_answer(case, base))
             started = time.perf_counter()
-            ctx = build_context(driver, neo.database, resolve(case.question, lexicon))
+            ctx = build_context(driver, neo.database, resolve(case.question, lexicon),
+                                principal=Principal.parse(case.principal),
+                                as_of=_snapshot(args, settings))  # fmt: skip
             ret = hybrid_retrieve(driver, neo.database, embedder, ctx, args.fetch)
             seconds = time.perf_counter() - started
             ans = answer_hybrid(ctx, ret, chat, k=args.k, threshold=args.threshold)
@@ -1433,6 +1511,116 @@ def _eval_answers_hybrid(args: argparse.Namespace, settings: Settings, neo, data
             baseline, hybrid, embed_model=embedder.model, llm_model=chat.model, k=args.k,
             threshold=args.threshold, fetch=args.fetch), encoding="utf-8")  # fmt: skip
         print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
+DEFAULT_REVIEW = Path("corpus/gold/answer_review.csv")
+
+
+def cmd_eval_compare(args: argparse.Namespace, settings: Settings) -> int:
+    """Baseline vs hybrid per category, with regressions, repeatability and review (M14a)."""
+    from insuregraph.evaluation import comparison as cmp
+    from insuregraph.evaluation.access import AccessIndex
+    from insuregraph.evaluation.answers import score_answer
+    from insuregraph.evaluation.comparison_report import (
+        comparison_json,
+        git_state,
+        graph_counts,
+        ollama_digests,
+        render_comparison,
+    )
+    from insuregraph.evaluation.goldset import golden_set
+    from insuregraph.rag.embeddings import EmbeddingError
+    from insuregraph.rag.generate import SEED, GenerationError, OllamaChat
+    from insuregraph.rag.systems import BaselineSystem, HybridSystem
+    from insuregraph.rag.systems import Settings as SystemSettings
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    cases = golden_set(args.corpus, args.pack, dataset, expectations="graph")
+    review = cmp.load_review(args.review)
+    embedder = _embedder(args, settings)
+    try:
+        chat = OllamaChat(model=args.llm_model or settings.llm_model, url=settings.ollama_url)
+    except GenerationError as exc:
+        print(f"Comparison stopped: {exc}")
+        return EXIT_USAGE
+    driver = open_driver(neo)
+    runs = []
+    try:
+        shared = SystemSettings(driver, neo.database, embedder, chat, args.k, args.threshold,
+                                args.fetch, as_of=_snapshot(args, settings))  # fmt: skip
+        # one request-log line per answer would bury the progress lines; the report has it all
+        logging.getLogger("insuregraph.rag.request").setLevel(logging.WARNING)
+        lexicon = None
+        systems = [BaselineSystem(shared)]
+        for variant in ("v1", "v2"):  # hybrid v2 (M14a-2): v1 + two prompt rules + diff filter
+            systems.append(HybridSystem(shared, lexicon, variant=variant))
+            lexicon = systems[-1].lexicon
+        inputs = {
+            "code": git_state(), "golden_set_sha256": cmp.golden_set_sha256(cases)[:16],
+            "cases": len(cases), "expectations": "graph (decision 1a)",
+            "models": ollama_digests(settings.ollama_url, [chat.model, embedder.model]),
+            "graph": graph_counts(driver, neo.database),
+            "settings": {"k": args.k, "threshold": args.threshold, "fetch": args.fetch,
+                         "as_of": str(shared.as_of),
+                         "temperature": 0, "seed": SEED},
+            "dataset": str(profiling.load_profile(args.data_dir or settings.data_dir)
+                           .get("version", "unknown")),
+        }  # fmt: skip
+        access = AccessIndex.from_dataset(dataset)
+
+        def score(case, rag):  # M10b scoring + the M14b leak check on what the model saw
+            scored = score_answer(case, rag)
+            seen = [text for _, text in rag.contexts] + [rag.answer]
+            scored.leaked = access.leaks(Principal.parse(case.principal), seen)
+            return scored
+
+        for i in range(args.repeat):
+            print(f"Run {i + 1} of {args.repeat}")
+            runs.append(cmp.run_systems(cases, systems, score,
+                                        progress=lambda line: print(f"  {line}")))  # fmt: skip
+    except (EmbeddingError, GenerationError) as exc:
+        print(f"Comparison stopped: {exc}")
+        return EXIT_USAGE
+    finally:
+        driver.close()
+    stab = cmp.stability(runs)
+    first = runs[0]
+    print(f"Per category, right outcomes ({' / '.join(first)}):")
+    summaries = {s: cmp.category_summary(rows) for s, rows in first.items()}
+    for cat, row in summaries["baseline"].items():
+        cells = " / ".join(str(summaries[s][cat]["right"]) for s in first)
+        print(f"  {cat:<26} {cells:>9}  of {row['cases']}")
+    for ref, cand in cmp.comparison_pairs(list(first)):
+        changes = cmp.compare(first[ref], first[cand])
+        n_imp = sum(c.kind == "improvement" for c in changes)
+        n_reg = sum(c.kind == "regression" for c in changes)
+        print(f"{cand} vs {ref}: {n_imp} improvement(s), {n_reg} regression(s)")
+        for c in changes:
+            if c.kind == "regression":
+                print(f"  regression {c.case_id} {c.metric}: {c.reference} → {c.candidate}")
+    for name, rows in first.items():
+        leaked = [f"{r.score.case.case_id}: {', '.join(r.score.leaked)}" for r in rows
+                  if r.score.leaked]  # fmt: skip
+        detail = f" ({'; '.join(leaked)})" if leaked else ""
+        print(f"Access leaks {name}: {len(leaked)}{detail}")
+    for s in stab:
+        note = f" (unstable: {', '.join(s.unstable)})" if s.unstable else ""
+        print(f"Repeatability {s.system}: {s.stable}/{s.total} stable over {len(runs)} run(s)"
+              f"{note}")  # fmt: skip
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(render_comparison(runs, stab, inputs, review), encoding="utf-8")
+        js = args.report.with_suffix(".json")
+        js.write_text(comparison_json(runs, stab, inputs, review), encoding="utf-8")
+        todo = cmp.review_template(first, review)
+        template = args.report.parent / "answer_review_template.csv"
+        cmp.write_review_template(template, todo)
+        print(f"Wrote {args.report}, {js} and {template} ({len(todo)} answer(s) to review)")
     return EXIT_OK
 
 
@@ -1681,7 +1869,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_er.add_argument("--pack", type=Path, default=DEFAULT_PACK_DIR)
     p_er.add_argument("--data-dir", type=Path, default=None)
     p_er.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
-    p_er.add_argument("--fetch", type=int, default=20, help="Chunks fetched per question")
+    p_er.add_argument("--fetch", type=int, help="Chunks fetched per question (default RAG_FETCH)")
     p_er.add_argument("--report", type=Path, default=None, help="e.g. reports/retrieval_eval.md")
     p_er.add_argument("--system", choices=("vector", "hybrid"), default="vector",
                       help="hybrid: compare the baseline with hybrid GraphRAG (M13b)")  # fmt: skip
@@ -1692,10 +1880,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_ea.add_argument("--data-dir", type=Path, default=None)
     p_ea.add_argument("--model", default=None, help="Embedding model. Default: EMBEDDING_MODEL")
     p_ea.add_argument("--llm-model", default=None, help="Default: LLM_MODEL (qwen3.5:9b)")
-    p_ea.add_argument("--fetch", type=int, default=20, help="Chunks fetched per question")
-    p_ea.add_argument("--k", type=int, default=5, help="Clauses given to the model")
-    p_ea.add_argument("--threshold", type=float, default=0.75,
-                      help="Abstain without calling the model below this top-1 score")  # fmt: skip
+    p_ea.add_argument("--fetch", type=int, help="Chunks fetched per question (default RAG_FETCH)")
+    p_ea.add_argument("--k", type=int, help="Clauses given to the model (default RAG_K)")
+    p_ea.add_argument("--threshold", type=float,
+                      help="Abstain below this top-1 score (default RAG_THRESHOLD)")  # fmt: skip
     p_ea.add_argument(
         "--limit", type=int, default=None, help="Only the first N cases (a quick run)"
     )
@@ -1705,6 +1893,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_ea.add_argument("--only", action="append", default=None, metavar="ID",
                       help="Hybrid only: these questions/cases (GQ-016#2)")  # fmt: skip
     p_ea.set_defaults(handler=cmd_eval_answers)
+    p_ec = eval_sub.add_parser(
+        "compare", help="Baseline vs hybrid per category, regressions, repeatability (M14)"
+    )
+    p_ec.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_ec.add_argument("--pack", type=Path, default=DEFAULT_PACK_DIR)
+    p_ec.add_argument("--data-dir", type=Path, default=None)
+    p_ec.add_argument("--model", default=None, help="Embedding model. Default: EMBEDDING_MODEL")
+    p_ec.add_argument("--llm-model", default=None, help="Default: LLM_MODEL (qwen3.5:9b)")
+    p_ec.add_argument("--fetch", type=int, help="Chunks fetched per question (default RAG_FETCH)")
+    p_ec.add_argument("--k", type=int, help="Clauses given to the model (default RAG_K)")
+    p_ec.add_argument("--threshold", type=float, help="Answer threshold (default RAG_THRESHOLD)")
+    p_ec.add_argument("--repeat", type=int, default=1, help="Runs, to measure repeatability")
+    p_ec.add_argument("--review", type=Path, default=DEFAULT_REVIEW,
+                      help="Learner verdicts per answer (decision 3a)")  # fmt: skip
+    p_ec.add_argument("--report", type=Path, default=None, help="e.g. reports/comparison.md")
+    p_ec.set_defaults(handler=cmd_eval_compare)
 
     p_ex = sub.add_parser("extract", help="Extract concept and product links from clauses (M11)")
     p_ex.add_argument("--method", choices=("rules", "llm"), default="rules",
@@ -1741,11 +1945,25 @@ def build_parser() -> argparse.ArgumentParser:
         "context", help="Resolve a question's entities; show graph facts and paths (read-only)"
     )
     p_ctx.add_argument("question")
+    p_ctx.add_argument("--as", dest="principal", default="staff", metavar="PRINCIPAL",
+                       help="Who asks: staff (default) or customer:CUST0001 (M14b)")  # fmt: skip
     p_ctx.add_argument("--retrieve", action="store_true",
                        help="Also run hybrid retrieval (M13b)")  # fmt: skip
-    p_ctx.add_argument("-k", type=int, default=5, help="Clauses to show with --retrieve")
+    p_ctx.add_argument("-k", type=int, help="Clauses to show with --retrieve (default RAG_K)")
     p_ctx.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
     p_ctx.set_defaults(handler=cmd_rag_context)
+    p_ask = rag_sub.add_parser("ask", help="Answer one question with citations (M14c; LLM)")
+    p_ask.add_argument("question")
+    p_ask.add_argument("--as", dest="principal", default="staff", metavar="PRINCIPAL",
+                       help="Who asks: staff (default) or customer:CUST0001")  # fmt: skip
+    p_ask.add_argument("--system", choices=("baseline", "hybrid", "hybrid-v2"),
+                       default="hybrid-v2", help="Default: hybrid-v2 (best in M14a)")  # fmt: skip
+    p_ask.add_argument("--k", type=int, help="Clauses given to the model (default RAG_K)")
+    p_ask.add_argument("--threshold", type=float, help="Default RAG_THRESHOLD")
+    p_ask.add_argument("--fetch", type=int, help="Default RAG_FETCH")
+    p_ask.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
+    p_ask.add_argument("--llm-model", default=None, help="Default: LLM_MODEL")
+    p_ask.set_defaults(handler=cmd_rag_ask)
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
     p_build = rdf_sub.add_parser("build", help="Gate the data, then build Turtle + report")
@@ -1791,6 +2009,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return EXIT_USAGE
 
+    # RAG flags left unset take the configured value (M14c): one source of truth for k etc.
+    for flag, value in (("k", settings.rag_k), ("threshold", settings.rag_threshold),
+                        ("fetch", settings.rag_fetch)):  # fmt: skip
+        if hasattr(args, flag) and getattr(args, flag) is None:
+            setattr(args, flag, value)
     configure_logging(args.log_level or settings.log_level, secrets=settings.secrets())
     logger.debug("Running command %r", args.command)
     try:
@@ -1798,6 +2021,13 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, FileNotFoundError, ValueError) as exc:
         logger.error("%s", exc)
         return EXIT_USAGE
+    except Exception as exc:
+        message = service_error(exc)
+        if message is None:
+            raise
+        logger.debug("Service error", exc_info=True)  # the traceback, only with --log-level DEBUG
+        print(f"Service unavailable: {message}", file=sys.stderr)
+        return EXIT_UNAVAILABLE
 
 
 if __name__ == "__main__":

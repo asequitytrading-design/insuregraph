@@ -73,11 +73,19 @@ def open_driver(settings: Neo4jSettings) -> DriverLike:
     assert s.uri and s.username and s.password
     # Only WARNING notifications and above: INFORMATION ones such as "constraint already exists"
     # on an idempotent re-run are expected, and would bury the useful output.
-    return GraphDatabase.driver(
+    driver = GraphDatabase.driver(
         s.uri,
         auth=(s.username, s.password.reveal()),
         notifications_min_severity=NotificationMinimumSeverity.WARNING,
     )
+    # Fail fast (M14c): one connection attempt now, rather than the driver retrying the first
+    # query for ~30 s with a warning per attempt when the database is stopped.
+    try:
+        driver.verify_connectivity()
+    except Exception:
+        driver.close()
+        raise
+    return driver
 
 
 def _read(driver: DriverLike, name: str, database: str) -> list[dict[str, Any]]:
