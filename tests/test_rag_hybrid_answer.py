@@ -136,3 +136,48 @@ def test_report_shows_paths_for_facts_chunks_for_clauses_and_flags_invented() ->
     assert "- Cited **`G9`**: INVENTED (never given to the model)" in report
     assert hyb.invented_citations == ["G9"]
     assert hyb.citation_recall_strict == 1.0  # G-keys do not affect clause citation metrics
+
+
+# ---- hybrid v2 (M14a-2) --------------------------------------------------------------------
+
+
+def _diff_ctx() -> tuple[GraphContext, HybridRetrieval]:
+    ctx = GraphContext(Resolution("Which exclusions changed between versions 1 and 2?"))
+    ctx.add("PW-CI-PLUS@2 is version 2", "(:Document)-[:HAS_VERSION]->()")
+    ctx.add("1.1 changed", "p", ("PW-CI-PLUS@2#PW-CI-PLUS-1.1", "PW-CI-PLUS@1#PW-CI-PLUS-1.1"))
+    ctx.add("5.2 changed", "p", ("PW-CI-PLUS@2#PW-CI-PLUS-5.2", "PW-CI-PLUS@1#PW-CI-PLUS-5.2"))
+    ctx.diff = [{"change": "changed"}]
+    ret = HybridRetrieval("q", "scoped", [], pins={"PW-CI-PLUS@2#PW-CI-PLUS-5.2": "EXCLUDES"})
+    return ctx, ret
+
+
+def test_v2_keeps_only_diff_facts_about_pinned_clauses_and_keeps_their_ids() -> None:
+    from insuregraph.rag.hybrid_answer import facts_for
+
+    ctx, ret = _diff_ctx()
+    assert [f.fid for f in facts_for(ctx, ret, "v1")] == ["G1", "G2", "G3"]
+    assert [f.fid for f in facts_for(ctx, ret, "v2")] == ["G1", "G3"]  # G2 (1.1) dropped
+    ret.pins = {}
+    assert len(facts_for(ctx, ret, "v2")) == 3  # nothing pinned: nothing to filter by
+
+
+def test_v2_uses_the_v1_prompt_plus_two_rules() -> None:
+    from insuregraph.rag.generate import HYBRID_V2_SYSTEM_PROMPT
+
+    assert HYBRID_V2_SYSTEM_PROMPT.startswith(HYBRID_SYSTEM_PROMPT)
+    assert "there are none" in HYBRID_V2_SYSTEM_PROMPT
+    assert "not only a title" in HYBRID_V2_SYSTEM_PROMPT
+    chat = Chat()
+    answer_hybrid(_ctx(), _retrieval(0.9), chat, variant="v2")
+    assert chat.calls[0]["system"] == HYBRID_V2_SYSTEM_PROMPT
+    with pytest.raises(ValueError, match="variant"):
+        answer_hybrid(_ctx(), _retrieval(0.9), chat, variant="v3")
+
+
+def test_hybrid_system_names_keep_v1_reviews_valid() -> None:
+    from insuregraph.rag.entities import Lexicon
+    from insuregraph.rag.systems import HybridSystem, Settings
+
+    s = Settings(None, "db", None, None)
+    assert HybridSystem(s, Lexicon((), ())).name == "hybrid"
+    assert HybridSystem(s, Lexicon((), ()), variant="v2").name == "hybrid-v2"

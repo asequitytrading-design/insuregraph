@@ -153,7 +153,7 @@ run. The M10 commands keep their own expectations, so the committed M10 reports 
 | 2 | With the richer prompt, the model copied whole lines ("[G4] The insured…") into `citations`: 9 "invented" in 3 answers. The M10 prompt never triggered this. | Fixed in the prompt (same layout for facts and clauses, "the key alone"), **not** by loosening the parser. A schema `enum` of the given keys would guarantee it, but it changes decoding, not just evidence. That's an M14 hardening option. |
 | 3 | **GQ-005: a negative fact read as missing evidence.** It saw `G6: Policy POL00001 has no claims` and answered "insufficient evidence" to "status and amount of *each claim*". GQ-004, worded differently, got it right. | "There are none" is an answer. Candidate fix: a prompt rule for empty results. |
 | 4 | Terse answers: "Yes" (GQ-007, cites "total 100.00%"), "None" (GQ-004), "PR_TERM20" (GQ-003, no name) | Correct but phrase-matched facts missing. Fact recall (0.603) understates correctness. Candidates: ask for the supporting detail; an LLM judge. |
-| 5 | GQ-016: right version and clause cited, but the answer is only the clause title "Disabled (own occupation)" | Perfect retrieval does not guarantee a complete answer. One gold fact ("modified own-occupation definition") is interpretive and appears in no clause, so a phrase match can never find it. Review the gold. |
+| 5 | GQ-016: right version and clause cited, but the answer is only the clause title "Disabled (own occupation)" | Perfect retrieval does not guarantee a complete answer. Both gold facts are verbatim in the cited clause, which the model was given ("…not working in any occupation. This is a modified own-occupation definition…"). The model answered with the title only, so fact recall 0 is right. *Corrected in M14: M13 first called this fact interpretive and absent from every clause; that was wrong (judged from a 400-character excerpt).* |
 | 6 | GQ-018 also cites the non-exclusion diff facts (1.1, 3.2) | Over-citation from the graph context. The clause pins were filtered by `EXCLUDES`; the facts were not. |
 
 Nothing was tuned against these results (learner decision): they are the baseline for M14's
@@ -170,3 +170,21 @@ per-category comparison and regression analysis.
 - **Concept pins inherit M11's link quality.** They are used only behind a relation word, and
   `MENTIONS` never.
 - **22 cases is a small set.** The differences are large, but single cases move the means a lot.
+
+## 8. After M14: what changed in the pipeline
+
+The M13 pipeline is unchanged in shape; M14 added, in order of the request:
+
+1. **Principal** (`--as staff | customer:CUST0001`). Every graph-context query carries the access
+   predicate. Another customer's policy looks exactly like a missing one, and its facts never
+   reach the model ([`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) T2–T4).
+2. **Dated status facts:** "status ACTIVE as of 2026-12-31 (the data snapshot date)".
+3. **hybrid-v2** (optional system): prompt rules for negative facts and supporting detail;
+   diff facts kept only for pinned clauses.
+4. **One log line per request** (counts and timings only), and **exit code 3** with one line
+   when Neo4j or Ollama is down.
+
+`insuregraph rag ask "…" --as customer:CUST0001` runs it end to end. The M13 failure modes 3, 5
+and 6 (§6) were addressed by v2: GQ-005 is answered, GQ-018 cites only exclusions, and GQ-016
+states the definition *in some runs*. That last one is why the comparison now runs twice
+([`EVALUATION.md`](EVALUATION.md) §6–7).

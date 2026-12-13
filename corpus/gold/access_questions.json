@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "description": "Access-control golden question (HANDOVER_SPEC §9, question 20; M14b, learner decision 1a). The same question is asked by a customer about someone else's policy (the system must not return it: abstain, and no fact about it may reach the model) and about their own policy (answered). 'policy X' in the question is replaced by the case's policy_id; 'principal' is who asks.",
+  "questions": [
+    {
+      "id": "GQ-020",
+      "question": "Who is insured under policy X?",
+      "cases": [
+        {
+          "case": "another customer's policy: POL00001 belongs to CUST0074 (Nisha Das)",
+          "principal": "customer:CUST0001",
+          "policy_id": "POL00001",
+          "abstain": true,
+          "facts": []
+        },
+        {
+          "case": "the asker's own policy: CUST0001 is policyholder and insured on POL00199",
+          "principal": "customer:CUST0001",
+          "policy_id": "POL00199",
+          "abstain": false,
+          "facts": ["CUST0001", "Aadhya Verma"]
+        }
+      ]
+    }
+  ]
+}

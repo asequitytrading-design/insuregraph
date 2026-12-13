@@ -69,6 +69,17 @@ HYBRID_SYSTEM_PROMPT = (
 )
 
 
+# Hybrid v2 (M14a-2): v1 plus two rules aimed at the failure modes M13 found. Everything else
+# (model, schema, settings, evidence layout) is v1's, so v2 vs v1 isolates these rules.
+V2_RULES = (
+    "6. A graph fact stating that there are none (for example 'has no claims') answers the "
+    "question: say there are none and cite that fact. It is not missing evidence.\n"
+    "7. State what the cited facts or clauses say, not only a title, a label or 'yes': include "
+    "the defining words, the numbers and, when asked, the clause that states it."
+)
+HYBRID_V2_SYSTEM_PROMPT = HYBRID_SYSTEM_PROMPT + "\n" + V2_RULES
+
+
 def build_hybrid_prompt(question: str, facts: list[tuple[str, str]],
                         clauses: list[tuple[str, str]]) -> str:  # fmt: skip
     # Facts use the clause layout (key on its own line): with "[G4] text" on one line the model

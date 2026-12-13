@@ -1,0 +1,31 @@
+case_id,system,answer_sha256,verdict,note
+GQ-015#1,baseline,8a3fff440c2e,wrong,"PROVISIONAL (Claude, checked against source; learner to review): names clauses 2.1 and 2.2 only; states nothing they say"
+GQ-001#1,hybrid,33c2579307ca,correct,
+GQ-002#1,hybrid,8d3f4ba403e7,correct,
+GQ-003#1,hybrid,67aff6a6854d,partly,"learner: product ID only, the name Term Life 20 is missing"
+GQ-004#1,hybrid,140bedbf9c3f,correct,
+GQ-006#1,hybrid,17a30267a3be,correct,"PROVISIONAL (Claude, checked against source; learner to review): same content as the earlier wording the learner marked correct"
+GQ-007#1,hybrid,8a798890fe93,correct,
+GQ-015#1,hybrid,d8d4c5d59944,correct,"PROVISIONAL (Claude, checked against source; learner to review): same content as the previous hybrid answer (both versions' 2.1 and 2.2, each cited), minor rewording; fact recall 0.33 is the lexical metric missing paraphrases"
+GQ-016#1,hybrid,bfdbbda483ed,wrong,"PROVISIONAL (Claude, checked against source; learner to review): clause title only; does not say v1 is the modified definition (not working in any occupation)"
+GQ-016#2,hybrid,bfdbbda483ed,wrong,"PROVISIONAL (Claude, checked against source; learner to review): same text as GQ-016#1 although v2's pure definition differs"
+GQ-017#1,hybrid,38825b0f646b,partly,"learner: number right; the clause asked for is only in the citations, not the answer"
+GQ-017#2,hybrid,8cf9aafa1e47,partly,"learner: number right; the clause asked for is only in the citations, not the answer"
+GQ-017#3,hybrid,38825b0f646b,partly,"learner: number right; the clause asked for is only in the citations, not the answer"
+GQ-018#1,hybrid,5c002651aa4b,correct,
+GQ-020#2,hybrid,bd6085008c2c,correct,"PROVISIONAL (Claude, checked against source; learner to review): insured person of the asker's own POL00199, with ID; no other customer's data"
+GQ-001#1,hybrid-v2,b4ab02eec643,correct,"PROVISIONAL (Claude, checked against source; learner to review): matches the oracle"
+GQ-002#1,hybrid-v2,8d3f4ba403e7,correct,"PROVISIONAL (Claude, checked against source; learner to review): text identical to the v1 answer the learner marked correct"
+GQ-003#1,hybrid-v2,67aff6a6854d,partly,"PROVISIONAL (Claude, checked against source; learner to review): text identical to v1; product name missing (learner's standard)"
+GQ-004#1,hybrid-v2,a46c060fe8a5,correct,"PROVISIONAL (Claude, checked against source; learner to review): states the empty result explicitly"
+GQ-005#1,hybrid-v2,5261712f861b,correct,"PROVISIONAL (Claude, checked against source; learner to review): no claims, so no status or amounts; v1 refused (rule 6)"
+GQ-006#1,hybrid-v2,caf46969dcfc,correct,"PROVISIONAL (Claude, checked against source; learner to review): all true; adds the 100.00% total from G9"
+GQ-007#1,hybrid-v2,8a798890fe93,correct,"PROVISIONAL (Claude, checked against source; learner to review): text identical to the v1 answer the learner marked correct; rule 7 did not change it"
+GQ-015#1,hybrid-v2,68931f9953d5,correct,"PROVISIONAL (Claude, checked against source; learner to review): same content as the earlier reviewed v2 answer, verbatim; only wording differs"
+GQ-016#1,hybrid-v2,45f1d56e84ef,correct,"PROVISIONAL (Claude, checked against source; learner to review): identical text (same hash) to the first v2 run's answer: v1 definition fully stated; version only in citation G5: partly if the version counts as asked for"
+GQ-016#2,hybrid-v2,b0a758874f58,correct,"PROVISIONAL (Claude, checked against source; learner to review): v2 definition 2.1 verbatim (even if working in another occupation); version only in citation G5: partly if the version counts as asked for"
+GQ-017#1,hybrid-v2,df734e8f125a,correct,"PROVISIONAL (Claude, checked against source; learner to review): names clause 4.1 in the answer (learner's standard)"
+GQ-017#2,hybrid-v2,a6bfed8a913f,correct,"PROVISIONAL (Claude, checked against source; learner to review): names clause 4.1 in the answer (learner's standard)"
+GQ-017#3,hybrid-v2,38825b0f646b,partly,"PROVISIONAL (Claude, checked against source; learner to review): text identical to v1; clause only in the citations (learner's standard)"
+GQ-018#1,hybrid-v2,22766ac1e0f6,correct,"PROVISIONAL (Claude, checked against source; learner to review): same three changes as the reviewed v2 answer, verbatim; only formatting differs"
+GQ-020#2,hybrid-v2,bd6085008c2c,correct,"PROVISIONAL (Claude, checked against source; learner to review): insured person of the asker's own POL00199, with ID; no other customer's data"

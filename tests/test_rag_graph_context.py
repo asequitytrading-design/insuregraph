@@ -9,6 +9,7 @@ import pytest
 
 from insuregraph.cli import main
 from insuregraph.rag import graph_context as gc
+from insuregraph.rag.access import STAFF
 from insuregraph.rag.entities import DocumentEntry, Lexicon, ProductEntry, normalise, resolve
 from insuregraph.rag.graph_context import GraphContext, build_context, money, percent
 
@@ -143,7 +144,7 @@ def test_a_policy_fixes_the_governing_version_and_every_fact_has_a_path() -> Non
     driver = FakeDriver({"POLICY": [POLICY_ROW], "DOCUMENT": own})
     r = resolve("Which disability definition applies to policy POL00333 (a PR_DIS_OWN "
                 "policy), per the wording in force?", LEX)  # fmt: skip
-    ctx = build_context(driver, "db", r)
+    ctx = build_context(driver, "db", r, principal=STAFF)
     assert ctx.scope == ["PW-DIS-OWN@1"]
     assert "GOVERNED_BY" in ctx.scope_reason
     governed = next(f for f in ctx.facts if "governed by" in f.text)
@@ -165,21 +166,25 @@ def test_a_version_diff_runs_only_when_two_versions_are_named() -> None:
     driver = FakeDriver({"DOCUMENT": DOC_ROWS, "VERSION_DIFF": DIFF_ROWS})
     named = build_context(driver, "db", resolve(
         "Which exclusions in the critical-illness wording changed between versions 1 and 2?",
-        LEX))  # fmt: skip
+        LEX), principal=STAFF)  # fmt: skip
     assert named.scope == ["PW-CI-PLUS@1", "PW-CI-PLUS@2"]
     texts = [f.text for f in named.facts]
     assert texts[-2].startswith("PW-CI-PLUS-5.2 'Pre-existing conditions'")  # sorted by clause
     assert "was added in PW-CI-PLUS@2" in texts[-1]
     assert not any(f.text.startswith("Product ") for f in named.facts)  # no repetition
     driver.queries.clear()
-    build_context(driver, "db", resolve("What does the critical-illness wording cover?", LEX))
+    build_context(
+        driver, "db", resolve("What does the critical-illness wording cover?", LEX), principal=STAFF
+    )
     assert gc.VERSION_DIFF not in driver.queries
 
 
 def test_missing_entities_are_noted_and_leave_no_scope() -> None:
-    ctx = build_context(FakeDriver({}), "db", resolve("Who is insured under POL99999?", LEX))
+    ctx = build_context(
+        FakeDriver({}), "db", resolve("Who is insured under POL99999?", LEX), principal=STAFF
+    )
     assert ctx.facts == [] and ctx.scope == []
-    assert ctx.notes == ["policy POL99999 is not in the graph"]
+    assert ctx.notes == ["policy POL99999: not found for this principal"]
     assert ctx.scope_reason.startswith("none")
 
 

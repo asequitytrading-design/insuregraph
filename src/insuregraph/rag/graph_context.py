@@ -15,15 +15,20 @@ policy is GOVERNED_BY (version-aware: never a later or earlier version), or the 
 resolved document. Nothing here calls a language model.
 
 **Data minimisation:** customers appear only with their ID and name. Date of birth, income,
-occupation and contact details are in the graph but never sent to the model; M14 adds
-authorisation before retrieval.
+occupation and contact details are in the graph but never sent to the model.
+
+**Authorisation before retrieval (M14b):** every policy-scoped query carries
+``rag.access.ACCESS_PREDICATE``, and a customer can look up only their own customer record.
+What the principal may not see is never read.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
+from insuregraph.rag.access import ACCESS_PREDICATE, Principal, not_found
 from insuregraph.rag.entities import Resolution
 
 
@@ -32,6 +37,7 @@ class Fact:
     fid: str  # "G1", "G2", …, cited like a clause key
     text: str
     path: str
+    clauses: tuple[str, ...] = ()  # clause keys a version-diff fact is about (M14 v2 filter)
 
 
 @dataclass
@@ -42,9 +48,19 @@ class GraphContext:
     scope_reason: str = ""
     diff: list[dict[str, Any]] = field(default_factory=list)  # version-diff clause pairs
     notes: list[str] = field(default_factory=list)
+    as_of: date | None = None  # the data snapshot date status facts are true on (M14c)
 
-    def add(self, text: str, path: str) -> None:
-        self.facts.append(Fact(f"G{len(self.facts) + 1}", text, path))
+    def add(self, text: str, path: str, clauses: tuple[str, ...] = ()) -> None:
+        self.facts.append(Fact(f"G{len(self.facts) + 1}", text, path, clauses))
+
+    def status(self, value: str) -> str:
+        """A policy or claim status is a fact *at a date*: the snapshot, not the issue date.
+
+        Without the date, "status LAPSED" on a policy issued in 2018 reads as if it lapsed at
+        issue; with it, the model can tell "now" (snapshot) from "at issue" (issue_date)."""
+        if self.as_of is None:
+            return f"status {value} (date of this status not known)"
+        return f"status {value} as of {self.as_of.isoformat()} (the data snapshot date)"
 
 
 # ---- formatting ----------------------------------------------------------------------------
@@ -83,6 +99,7 @@ def _name(row: dict[str, Any], prefix: str) -> str:
 
 POLICY = """
 MATCH (p:Policy {policy_id: $id})-[:ISSUED_AS]->(pr:Product)
+WHERE {ACCESS}
 OPTIONAL MATCH (p)-[:OWNED_BY]->(h:Customer)
 OPTIONAL MATCH (p)-[:COVERS]->(i:Customer)
 OPTIONAL MATCH (p)-[g:GOVERNED_BY]->(v:DocumentVersion)
@@ -94,24 +111,27 @@ RETURN p.policy_id AS policy_id, p.policy_status AS status, p.issue_date AS issu
        i.customer_id AS insured_id, i.first_name AS insured_first, i.last_name AS insured_last,
        v.key AS version_key, v.title AS version_title, v.effective_from AS effective_from,
        v.effective_to AS effective_to
-"""
+""".replace("{ACCESS}", ACCESS_PREDICATE)
 CLAIMS = """
-MATCH (:Policy {policy_id: $id})-[:HAS_CLAIM]->(c:Claim)
+MATCH (p:Policy {policy_id: $id})-[:HAS_CLAIM]->(c:Claim)
+WHERE {ACCESS}
 RETURN c.claim_id AS claim_id, c.claim_type AS claim_type, c.claim_status AS status,
        c.submitted_date AS submitted, c.requested_amount_minor AS requested_minor,
        c.paid_amount_minor AS paid_minor, c.currency AS currency
 ORDER BY claim_id
-"""
+""".replace("{ACCESS}", ACCESS_PREDICATE)
 BENEFICIARIES = """
-MATCH (:Policy {policy_id: $id})-[:DESIGNATES]->(b:Beneficiary)
+MATCH (p:Policy {policy_id: $id})-[:DESIGNATES]->(b:Beneficiary)
+WHERE {ACCESS}
 OPTIONAL MATCH (b)-[:IS_PERSON]->(c:Customer)
 RETURN b.beneficiary_id AS beneficiary_id, b.beneficiary_name AS name,
        b.relationship_to_insured AS relationship, b.allocation_bp AS allocation_bp,
        c.customer_id AS customer_id
 ORDER BY beneficiary_id
-"""
+""".replace("{ACCESS}", ACCESS_PREDICATE)
 CUSTOMER = """
 MATCH (c:Customer {customer_id: $id})
+WHERE $principal IS NULL OR c.customer_id = $principal
 OPTIONAL MATCH (p:Policy)-[r:OWNED_BY|COVERS]->(c)
 OPTIONAL MATCH (p)-[:ISSUED_AS]->(pr:Product)
 RETURN c.customer_id AS customer_id, c.first_name AS first, c.last_name AS last,
@@ -121,8 +141,9 @@ ORDER BY policy_id, role
 """
 CLAIM = """
 MATCH (p:Policy)-[:HAS_CLAIM]->(c:Claim {claim_id: $id})
+WHERE {ACCESS}
 RETURN c.claim_id AS claim_id, p.policy_id AS policy_id
-"""
+""".replace("{ACCESS}", ACCESS_PREDICATE)
 PRODUCT = """
 MATCH (pr:Product {product_id: $id})
 OPTIONAL MATCH (v:DocumentVersion)-[:APPLIES_TO]->(pr)
@@ -160,7 +181,7 @@ RETURN o.clause_id AS clause_id, o.title AS title, s.number AS section,
 def add_policy(ctx: GraphContext, row: dict[str, Any]) -> None:
     pid, pol = row["policy_id"], _node("Policy", "policy_id", row["policy_id"])
     ctx.add(
-        f"Policy {pid}: status {row['status']}, issued {row['issue_date']}, face amount "
+        f"Policy {pid}: {ctx.status(row['status'])}, issued {row['issue_date']}, face amount "
         f"{money(row['face_minor'], row['currency'])}, annual premium "
         f"{money(row['premium_minor'], row['currency'])}",
         pol,
@@ -200,7 +221,7 @@ def add_claims(ctx: GraphContext, policy_id: str, rows: list[dict[str, Any]]) ->
         paid = "" if r["paid_minor"] is None else f", paid {money(r['paid_minor'], r['currency'])}"
         ctx.add(
             f"Claim {r['claim_id']} under {policy_id}: {r['claim_type']}, submitted "
-            f"{r['submitted']}, status {r['status']}, requested "
+            f"{r['submitted']}, {ctx.status(r['status'])}, requested "
             f"{money(r['requested_minor'], r['currency'])}{paid}",
             f"{pol}-[:HAS_CLAIM]->{_node('Claim', 'claim_id', r['claim_id'])}",
         )
@@ -237,7 +258,7 @@ def add_customer(ctx: GraphContext, rows: list[dict[str, Any]]) -> None:
     for r in held:
         ctx.add(
             f"Customer {cid} is the {roles[r['role']]} of policy {r['policy_id']} "
-            f"({r['product_id']}, status {r['status']})",
+            f"({r['product_id']}, {ctx.status(r['status'])})",
             f"{_node('Policy', 'policy_id', r['policy_id'])}-[:{r['role']}]->{cust}",
         )
 
@@ -288,14 +309,15 @@ def add_diff(ctx: GraphContext, old: str, new: str, rows: list[dict[str, Any]]) 
         else:
             text = f"{where} was removed: nothing in {new} supersedes it"
             path = f"{_node('Clause', 'key', r['old_key'])} (not superseded)"
-        ctx.add(text, path)
+        ctx.add(text, path, tuple(k for k in (r["new_key"], r["old_key"]) if k))
     ctx.diff = rows
 
 
 # ---- orchestration ------------------------------------------------------------------------
 
 
-def build_context(driver: Any, database: str, resolution: Resolution) -> GraphContext:
+def build_context(driver: Any, database: str, resolution: Resolution, *,
+                  principal: Principal, as_of: date | None = None) -> GraphContext:  # fmt: skip
     """Run the read-only queries for every resolved entity and assemble the facts.
 
     Scope priority: a resolved policy fixes its governing version; otherwise a resolved
@@ -306,17 +328,18 @@ def build_context(driver: Any, database: str, resolution: Resolution) -> GraphCo
     from neo4j import RoutingControl
 
     def rows(query: str, **params: Any) -> list[dict[str, Any]]:
+        params["principal"] = principal.param  # every query, so none can run unrestricted
         records, _, _ = driver.execute_query(
             query, parameters_=params, database_=database, routing_=RoutingControl.READ
         )
         return [dict(r) for r in records]
 
-    ctx = GraphContext(resolution)
+    ctx = GraphContext(resolution, as_of=as_of)
     policies = list(resolution.policies)
     for claim_id in resolution.claims:
         found = rows(CLAIM, id=claim_id)
         if not found:
-            ctx.notes.append(f"claim {claim_id} is not in the graph")
+            ctx.notes.append(not_found("claim", claim_id))
             continue
         pid = found[0]["policy_id"]
         ctx.notes.append(f"claim {claim_id} belongs to policy {pid}")
@@ -325,7 +348,7 @@ def build_context(driver: Any, database: str, resolution: Resolution) -> GraphCo
     for pid in policies:
         found = rows(POLICY, id=pid)
         if not found:
-            ctx.notes.append(f"policy {pid} is not in the graph")
+            ctx.notes.append(not_found("policy", pid))
             continue
         add_policy(ctx, found[0])
         add_claims(ctx, pid, rows(CLAIMS, id=pid))
@@ -337,7 +360,7 @@ def build_context(driver: Any, database: str, resolution: Resolution) -> GraphCo
         if found:
             add_customer(ctx, found)
         else:
-            ctx.notes.append(f"customer {cid} is not in the graph")
+            ctx.notes.append(not_found("customer", cid))
     by_policy = bool(ctx.scope)
     for doc_id in resolution.documents:
         versions = rows(DOCUMENT, id=doc_id)

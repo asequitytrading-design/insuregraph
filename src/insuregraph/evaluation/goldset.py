@@ -44,6 +44,7 @@ class EvalCase:
     facts: tuple[str, ...] = ()
     policy_id: str | None = None
     structured_answer: tuple[dict[str, Any], ...] = field(default=(), compare=False)
+    principal: str = "staff"  # who asks (M14b): "staff" or "customer:CUST0001"
 
     @property
     def evidence_clause_ids(self) -> frozenset[str]:
@@ -129,7 +130,39 @@ def structured_cases(pack_dir: Path, dataset: Any, expectations: str = "document
     return cases
 
 
+ACCESS_QUESTIONS = Path("gold/access_questions.json")
+
+
+def access_cases(corpus: Path) -> list[EvalCase]:
+    """GQ-020 (M14b): the same question asked by a customer about another customer's policy
+    (must abstain) and about their own (answered). Graph expectations only: with documents
+    alone, every case abstains and there is nothing about access to measure."""
+    import json
+
+    from insuregraph.rag.access import Principal
+
+    path = corpus / ACCESS_QUESTIONS
+    if not path.exists():
+        return []
+    cases = []
+    for q in json.loads(path.read_text(encoding="utf-8"))["questions"]:
+        for i, case in enumerate(q["cases"], start=1):
+            Principal.parse(case["principal"])  # refuses a malformed principal
+            abstain = bool(case.get("abstain"))
+            if abstain == bool(case.get("facts")):
+                raise ValueError(f"{q['id']}#{i}: needs facts, or abstain: true (not both)")
+            cases.append(EvalCase(
+                case_id=f"{q['id']}#{i}", question_id=q["id"],
+                question=instantiate(q["question"], case.get("policy_id")), kind="access",
+                expect_abstain=abstain, facts=tuple(case.get("facts", [])),
+                policy_id=case.get("policy_id"), principal=case["principal"],
+            ))  # fmt: skip
+    return cases
+
+
 def golden_set(corpus: Path, pack_dir: Path, dataset: Any,
                expectations: str = "documents") -> list[EvalCase]:  # fmt: skip
     cases = structured_cases(pack_dir, dataset, expectations) + document_cases(corpus)
+    if expectations == "graph":
+        cases += access_cases(corpus)
     return sorted(cases, key=lambda c: c.case_id)

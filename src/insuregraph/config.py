@@ -21,6 +21,7 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from dotenv import dotenv_values
@@ -35,6 +36,10 @@ DEFAULT_LOG_LEVEL = "INFO"
 DEFAULT_EMBEDDING_MODEL = "bge-m3"  # learner-approved in M9 (local, via Ollama)
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_LLM_MODEL = "qwen3.5:9b"  # learner-approved in M10 (local, via Ollama)
+# RAG retrieval settings (M14c): the M10 values, now configurable and validated.
+DEFAULT_RAG_K = 5  # clauses given to the model
+DEFAULT_RAG_THRESHOLD = 0.75  # min top cosine score to answer when there are no graph facts
+DEFAULT_RAG_FETCH = 20  # chunks fetched per question before re-ordering and cutting to k
 
 
 class ConfigError(ValueError):
@@ -108,6 +113,9 @@ class Settings:
     embedding_model: str = DEFAULT_EMBEDDING_MODEL
     ollama_url: str = DEFAULT_OLLAMA_URL
     llm_model: str = DEFAULT_LLM_MODEL
+    rag_k: int = DEFAULT_RAG_K
+    rag_threshold: float = DEFAULT_RAG_THRESHOLD
+    rag_fetch: int = DEFAULT_RAG_FETCH
 
     def secrets(self) -> tuple[str, ...]:
         """Raw secret values, for log redaction only."""
@@ -183,6 +191,22 @@ def load_settings(
             "(a remote or paid provider needs learner approval and a code change)"
         )
 
+    def number(name: str, default: float, kind: type, low: float, high: float) -> Any:
+        raw = get(name, str(default))
+        try:
+            value = kind(raw)
+        except (TypeError, ValueError):
+            raise ConfigError(f"{name} {raw!r} is not a valid {kind.__name__}") from None
+        if not low <= value <= high:
+            raise ConfigError(f"{name} {value} must be between {low} and {high}")
+        return value
+
+    rag_k = number("RAG_K", DEFAULT_RAG_K, int, 1, 20)
+    rag_threshold = number("RAG_THRESHOLD", DEFAULT_RAG_THRESHOLD, float, 0.0, 1.0)
+    rag_fetch = number("RAG_FETCH", DEFAULT_RAG_FETCH, int, 1, 200)
+    if rag_fetch < rag_k:
+        raise ConfigError(f"RAG_FETCH {rag_fetch} must be at least RAG_K {rag_k}")
+
     logging.getLogger(__name__).debug("Loaded settings (env file: %s)", used_env_file or "none")
     return Settings(
         neo4j=neo4j,
@@ -193,4 +217,7 @@ def load_settings(
         embedding_model=embedding_model,
         ollama_url=ollama_url,
         llm_model=llm_model,
+        rag_k=rag_k,
+        rag_threshold=rag_threshold,
+        rag_fetch=rag_fetch,
     )

@@ -78,6 +78,7 @@ class AnswerScore:
     output_tokens: int = 0
     seconds: float = 0.0
     model_called: bool = False
+    leaked: list[str] = field(default_factory=list)  # M14b: customer data the asker may not see
 
 
 def score_answer(case: EvalCase, answer: RagAnswer) -> AnswerScore:

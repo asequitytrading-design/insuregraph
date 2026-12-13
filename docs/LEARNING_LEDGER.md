@@ -1292,7 +1292,8 @@ golden set.
 - Blind concept pins would hurt: `DEFINES WaitingPeriod` → 2.3, but the answer is in 4.1.
 - New failure modes: citation format drift with a richer prompt (fixed in the prompt); a
   negative fact ("has no claims") read as missing evidence (GQ-005); terse answers that the
-  phrase-based fact recall undercounts; one interpretive gold fact no phrase match can find.
+  phrase-based fact recall undercounts; GQ-016 answered with the clause title only, although both
+  gold facts were verbatim in the cited clause (M14 corrected an earlier "gold error" reading).
 
 **Concepts learned**
 | Concept | Takeaway |
@@ -1348,7 +1349,8 @@ M13 uses the graph at query time and compares with the M10 vector baseline.
 1. **Negative facts.** How do production GraphRAG systems stop a model from treating "no
    records" as "no evidence"? A prompt rule, a typed "empty result" fact, or a template answer?
 2. **Fact recall vs an LLM judge.** Is an LLM-as-judge worth its own bias for 22 cases, or should
-   the gold facts be reviewed (e.g. the interpretive "modified own-occupation definition")?
+   the gold facts be reviewed? (M14 note: the suspected GQ-016 gold error was not one; the
+   phrase is verbatim in the clause, and the model left it out.)
 3. **Text2Cypher.** For portfolio questions (GQ-008…014), is generated Cypher with a read-only
    guard and a query allow-list a reasonable next step, or should those stay out of a RAG system?
 4. **Schema-constrained citations.** Is an `enum` of given keys good practice, or does it hide
@@ -1356,6 +1358,115 @@ M13 uses the graph at query time and compares with the M10 vector baseline.
 
 **Next milestone:** M14: comparison per category, regressions, hardening (authorisation before
 retrieval, temporal status, errors, logging, configuration, security review).
+
+### 2026-12-13 — Session 10: Milestone 14 comparison, evaluation and hardening
+
+**Decisions (learner):**
+- 1a: principals customer and staff; customers see their own policies with those policies'
+  claims and beneficiaries; documents public; not authorised = not found; GQ-020 with 2 cases.
+- 2a: hybrid v2 as a third system; v1 unchanged.
+- 3a: answers reviewed by the learner; Claude may propose verdicts marked `PROVISIONAL`.
+- 4a: no M11 extraction re-run (future work).
+- Verdict standard: an item asked for that is only in the citations is `partly` (GQ-003,
+  GQ-017).
+- Kept the "modified own-occupation" gold fact: it is verbatim in clause 2.1 (M13 note corrected).
+
+**Built**
+- 14a: comparison framework and report; 14a-2: hybrid-v2; 14b: authorisation before retrieval,
+  GQ-020, leak checker; 14c: dated status, service errors, request log, settings, `rag ask`;
+  14d: security review, limitations, ADR-0004, docs.
+
+**Results (final run, 2 runs, 24 cases)**
+| | baseline | hybrid | hybrid-v2 |
+|---|---:|---:|---:|
+| Right outcome | 10 | 23 | 24 |
+| Regressions vs baseline | — | 0 | 0 |
+| Leaks | 0 | 0 | 0 |
+| Stable | 24 | 23 | 24 |
+| Review: correct / partly / wrong | — | 8 / 4 / 2 | 13 / 2 / 0 |
+
+21 of 30 verdicts are still provisional (to confirm).
+
+**Findings**
+- A prompt rule on a 9b model is probabilistic: GQ-016 gave the full definition in one run and
+  the title in the next. One run would have told either story.
+- Temperature 0 and a fixed seed are not bit-deterministic on Ollama on an Apple GPU, and
+  stability varied between sessions.
+- The leak checker's first "leak" was a shared name. IDs identify people; names do not.
+- A stopped Neo4j cost ~30 s of driver retries before any error: fail fast at connect.
+- Phrase-based fact recall (0.33) and human review (`correct`) disagree on paraphrased
+  answers. The metric is the cheap signal, the review is the reference.
+- Invented citations are measured in the evaluation but not blocked at runtime (open control).
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Authorisation before retrieval | Put the rule in the query; what is not read cannot leak |
+| Existence disclosure | "Not authorised" must look like "not found" |
+| Independent checker | Verify access with data the enforcing code does not use |
+| Repeatability | Run twice; a single run hides instability |
+| Regression analysis | Compare case by case, attribute each change to one variable |
+| Temporal facts | A status is true *on a date*; say which |
+| Privacy-safe logging | Allow-list counts and outcomes; never log text |
+| Threat model | Threat → control → evidence → residual risk |
+
+**Next:** confirm the provisional verdicts; commit and PR when asked; then the reasoning session
+with Claude and GPT, then the single RAG vs GraphRAG learning document.
+
+### GPT sync — Milestone 14: comparison, evaluation and hardening (2026-12-13)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M13 built hybrid GraphRAG (graph facts with paths, version-scoped
+retrieval) and beat the vector baseline in one run, with failure modes left untuned. M14 makes
+the comparison repeatable and hardens the question path.
+
+**What was built**
+- A comparison command that runs baseline, hybrid and hybrid-v2 on 24 cases N times. The
+  report has an inputs fingerprint (commit, model digests, graph counts, settings), a
+  repeatability table, per-category results, case-by-case improvements and regressions for
+  three pairs, and a learner-review table tied to each answer's hash.
+- hybrid-v2: v1 plus two prompt rules (negative facts, supporting detail) and a diff-fact filter.
+- Authorisation before retrieval: a customer/staff principal, an access predicate inside every
+  policy-scoped Cypher query, "not found" for both missing and forbidden records, no default
+  principal; GQ-020; a leak checker built from the CSVs.
+- Status facts dated to the data snapshot; exit code 3 and a one-line message when Neo4j or
+  Ollama is down (fail-fast connect); one allow-listed JSON log line per request; retrieval
+  settings in `.env`; a `rag ask` command.
+- A security review (14 threats, with control, evidence and residual risk). Tests: 580 → 623.
+
+**Results:** hybrid-v2 24/24 right outcomes vs baseline 10/24; 0 regressions, 0 leaks, 0
+invented citations; 24/24 stable over 2 runs. Human review (partly provisional): hybrid-v2 13
+correct, 2 partly, 0 wrong; hybrid v1 8 / 4 / 2.
+
+**Concepts I can now explain**
+- Why access control belongs in the retrieval query, not in the prompt or a post-filter.
+- Why one evaluation run is not enough with a local LLM, and how to measure stability.
+- Attributing a change to one variable (v2 vs v1, not just v2 vs baseline).
+- Why phrase-based metrics and human review disagree, and which is the reference.
+- Threat modelling a RAG system: trust boundaries, existence disclosure, log privacy.
+
+**Decisions made:** ADR-0004 (1a/2a/3a/4a, hardening choices).
+
+**Where I disagreed with or changed the original plan**
+- I asked to remove a gold fact as "interpretive". Checking the source showed it is verbatim in
+  the clause; the M13 note was wrong, and the gold stayed.
+- The spec's "temporal status handling" became dated facts rather than a time-travel model: the
+  data holds one status per record, so the honest fix is to say on which date it is true.
+
+**Open questions for GPT**
+1. **Identity:** in a real deployment, where should the principal come from (an API gateway
+   token, a session), and how is it passed to the retrieval layer without being forgeable?
+2. **Database-level access control:** is Neo4j's fine-grained access (property and label
+   privileges) a better control than a Cypher predicate, or a complement to it?
+3. **Non-determinism:** how do teams evaluate local LLMs that aren't bit-reproducible? More runs
+   with confidence intervals, or a different backend?
+4. **Held-out evaluation:** v2's rules were written after seeing the failures. How large should a
+   held-out set be before those gains can be trusted?
+5. **Runtime citation checks:** drop unknown citations, fail the answer, or retry?
+
+**Next milestone:** none planned in the spec. Next is a reasoning session, then one learning
+document on RAG vs GraphRAG.
 
 ## GPT sync template (from Milestone 4 onward)
 

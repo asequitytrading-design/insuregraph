@@ -40,8 +40,10 @@ These technologies complement each other; none replaces all the others.
 4. Load accepted records into Neo4j using an explicit mapping.
 5. Parse synthetic policy documents and preserve provenance.
 6. Build vector and graph retrieval.
-7. Assemble evidence and generate answers.
-8. Evaluate against a fixed golden question set.
+7. Assemble evidence and generate answers: entities → access-checked graph facts (M14b) →
+   version-scoped clauses → local model (`GRAPHRAG.md`).
+8. Evaluate against a fixed golden question set: per category, regressions, repeatability and
+   learner review (`EVALUATION.md` §6), with a security review (`SECURITY_REVIEW.md`).
 
 ## Architectural decision: why validate RDF before Neo4j?
 
