@@ -28,7 +28,7 @@ flowchart LR
 - **SHACL:** checks whether a particular RDF data graph satisfies declared shapes. It is suited to required fields, datatype checks, cardinality and value constraints.
 - **Neo4j:** stores and traverses operational property-graph data. It supports graph queries and application access.
 - **Python:** orchestrates data reading, validation, mapping, ingestion and evaluation.
-- **RAG/GraphRAG:** retrieves evidence from documents and graph relationships to support answers.
+- **RAG/GraphRAG:** retrieves evidence from documents and graph relationships to support answers. The hybrid pipeline (entity resolution, graph facts with paths, version-scoped retrieval) is described in [`GRAPHRAG.md`](GRAPHRAG.md).
 
 These technologies complement each other; none replaces all the others.
 

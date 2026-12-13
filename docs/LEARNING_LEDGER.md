@@ -30,9 +30,9 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 9 | Chunking, embeddings, vector index | ✅ Done — PR #21 | `docs/EMBEDDINGS.md` |
 | 10 | Baseline vector RAG + evaluation harness | ✅ Done — PR #22 (M10a retrieval eval + M10b generation, answer metrics) | `docs/EVALUATION.md`, `reports/retrieval_eval.md`, `reports/answer_eval.md` |
 | 11 | Entity/relation extraction, entity resolution | ✅ Done — PR #23 (rules + LLM extraction, resolution with review) | `docs/EXTRACTION.md`, `reports/extraction_*.md` |
-| 12 | Semantic linking into the knowledge graph | ✅ Done — ontology 1.2.0, GOVERNED_BY, concept links, link SHACL + pack; PR pending | `docs/ONTOLOGY_MAPPING.md` §8, `docs/NEO4J_LOADING.md` §7, `docs/SHACL_VALIDATION.md` §9, `docs/QUERY_PACK.md` §6 |
-| 13 | Hybrid GraphRAG | ⏭ | — |
-| 14 | Comparison, evaluation and hardening | ⬜ | — |
+| 12 | Semantic linking into the knowledge graph | ✅ Done — PR #24 (ontology 1.2.0, GOVERNED_BY, concept links, link SHACL + pack) | `docs/ONTOLOGY_MAPPING.md` §8, `docs/NEO4J_LOADING.md` §7, `docs/SHACL_VALIDATION.md` §9, `docs/QUERY_PACK.md` §6 |
+| 13 | Hybrid GraphRAG | ✅ Done — entity resolution, graph facts with paths, scoped retrieval, comparison; PR pending | `docs/GRAPHRAG.md`, ADR-0003, `reports/*_hybrid.md` |
+| 14 | Comparison, evaluation and hardening | ⏭ | — |
 
 Legend: ✅ done · 🔍 in review · 🚧 in progress · ⏭ next · ⬜ not started
 
@@ -1253,6 +1253,109 @@ put the rest in a review list. M12 puts the links into the knowledge graph.
 **Next milestone:** M13, hybrid GraphRAG: resolve policy → governing wording in the graph,
 expand through concepts, then retrieve and generate; compare with the M10 baseline on the same
 golden set.
+
+### 2026-12-13 — Session 9: Milestone 13 hybrid GraphRAG
+
+**Decisions (learner):**
+- 1a: GQ-001…007 (one customer or policy) answerable from the graph, scored by oracle facts;
+  GQ-008…014 (portfolio-wide) still abstain; baseline re-scored under the same expectations.
+- 2a: concept links only `DEFINES`/`EXCLUDES`, and only when the question names the relation.
+- 3a: no anchor → vector fallback, recorded as such.
+- Results recorded without tuning; the failure modes go to M14 (ADR-0003).
+- Plan: GPT syncs for M1–M14 are logged here and sent together later; after M14, a reasoning
+  session, then one learning document on RAG vs GraphRAG.
+
+**Built**
+- 13a: `rag/entities.py` (rules, lexicon from the graph), `rag/graph_context.py` (facts with
+  paths, scope, version diff); `insuregraph rag context`.
+- 13b: `rag/hybrid.py` (scope → exact cosine in Neo4j, relation pins, fallback);
+  `eval retrieval --system hybrid` → `reports/retrieval_eval_hybrid.md`.
+- 13c: `rag/hybrid_answer.py`, hybrid prompt, `expectations="graph"`;
+  `eval answers --system hybrid` → `reports/answer_eval_hybrid.md` (paths + chunks per answer).
+- 13d: `docs/GRAPHRAG.md`, ADR-0003, docs.
+
+**Results**
+| | Baseline | Hybrid |
+|---|---:|---:|
+| Retrieval recall@5 / MRR (strict) | 0.381 / 0.214 | 0.952 / 0.905 |
+| Abstention accuracy | 0.409 | 0.955 |
+| Answered / false abstain / unsupported | 1 / 13 / 0 | 13 / 1 / 0 |
+| Citation recall strict | 0.667 | 0.952 |
+| Invented citations | 0 | 0 |
+| Prompt tokens | 12,215 | 18,917 |
+
+**Findings**
+- Embeddings live in Neo4j (node property + native vector index), so traversal and vector
+  scoring run in one query: "filter, then rank" is one Cypher statement.
+- The version problem disappears once the policy is resolved: GQ-016 #2 went from rank 13 (wrong
+  version) to 1.
+- Blind concept pins would hurt: `DEFINES WaitingPeriod` → 2.3, but the answer is in 4.1.
+- New failure modes: citation format drift with a richer prompt (fixed in the prompt); a
+  negative fact ("has no claims") read as missing evidence (GQ-005); terse answers that the
+  phrase-based fact recall undercounts; one interpretive gold fact no phrase match can find.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Query-time entity resolution | Anchor the question in the graph before retrieving |
+| Neighbourhood GraphRAG | Facts around an entity, each with a citable path |
+| Filter, then rank | Restrict by graph, then score exactly; ANN is for large sets |
+| Graph pins vs similarity | Use links only when the question names the relation |
+| Like-for-like evaluation | Change only the evidence; same model, settings, expectations, run |
+| Negative facts | "There are none" is an answer, not missing evidence |
+
+**Next:** M14: per-category comparison and regression analysis; authorisation before
+retrieval, temporal status, error handling, logging, configuration and security review.
+
+### GPT sync — Milestone 13: hybrid GraphRAG (2026-12-13)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M12 linked policies to the wording version in force
+(`GOVERNED_BY`, exact) and clauses to ontology concepts (accepted M11 links, ~45% precise).
+M13 uses the graph at query time and compares with the M10 vector baseline.
+
+**What was built**
+- Rule-based entity resolution (IDs, product names or unique types, document kind + product,
+  versions); ambiguity reported, never guessed.
+- Graph context: numbered facts with their Cypher paths, the versions in scope, and version
+  diffs from `SUPERSEDES` edges. Customer data minimised to ID and name.
+- Hybrid retrieval: chunks of the scoped versions ranked by exact cosine in Neo4j (embeddings
+  are node properties); `DEFINES`/`EXCLUDES` pins only when the question names the relation;
+  otherwise the baseline.
+- Same model and settings as M10; graph facts as citable evidence; one-run comparison reports
+  with paths and chunks for every answer. Tests: 538 → 580.
+
+**Results:** abstention accuracy 0.409 → 0.955; retrieval recall@5 0.381 → 0.952; citation recall
+0.667 → 0.952; 0 unsupported answers and 0 invented citations for both; prompt tokens +55%.
+
+**Concepts I can now explain**
+- Why vector RAG cannot answer version-specific questions, and how a graph anchor fixes it.
+- Filter-then-rank vs approximate nearest neighbours; one store for graph and vectors.
+- Like-for-like evaluation; why phrase-based fact recall undercounts terse answers.
+
+**Decisions made**
+- 1a/2a/3a (above); rules instead of an LLM for entity resolution; threshold only without
+  graph facts; no tuning against the results.
+
+**Where I disagreed with or changed the original plan**
+- The spec's "combine graph evidence with vector chunks" became "the graph decides the scope,
+  vectors rank inside it". A union of both lists would have let the wrong version back in.
+- A prompt fix for citation format instead of a lenient parser or a schema enum, to keep the
+  comparison like-for-like.
+
+**Open questions for GPT**
+1. **Negative facts.** How do production GraphRAG systems stop a model from treating "no
+   records" as "no evidence"? A prompt rule, a typed "empty result" fact, or a template answer?
+2. **Fact recall vs an LLM judge.** Is an LLM-as-judge worth its own bias for 22 cases, or should
+   the gold facts be reviewed (e.g. the interpretive "modified own-occupation definition")?
+3. **Text2Cypher.** For portfolio questions (GQ-008…014), is generated Cypher with a read-only
+   guard and a query allow-list a reasonable next step, or should those stay out of a RAG system?
+4. **Schema-constrained citations.** Is an `enum` of given keys good practice, or does it hide
+   model weaknesses that the evaluation should see?
+
+**Next milestone:** M14: comparison per category, regressions, hardening (authorisation before
+retrieval, temporal status, errors, logging, configuration, security review).
 
 ## GPT sync template (from Milestone 4 onward)
 

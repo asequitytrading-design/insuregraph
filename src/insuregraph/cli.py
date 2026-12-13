@@ -25,6 +25,7 @@ Commands:
     insuregraph neo4j link-policies  GOVERNED_BY: policy to wording in force at issue (M12b).
     insuregraph neo4j link-concepts  Concepts and accepted clause links (M12c).
     insuregraph rdf links          The M12 links as RDF, validated with SHACL (M12d).
+    insuregraph rag context "…"    Entities and graph facts with paths for a question (M13a).
     insuregraph neo4j embed        Load chunks, embed them locally (Ollama), build the vector index.
     insuregraph neo4j verify-embeddings  Read-only: chunk/embedding/index checks.
     insuregraph neo4j search TEXT  Read-only: nearest chunks to a query (smoke test).
@@ -1067,6 +1068,50 @@ def cmd_neo4j_verify_embeddings(args: argparse.Namespace, settings: Settings) ->
     return EXIT_OK if ok else EXIT_DATA_INVALID
 
 
+def cmd_rag_context(args: argparse.Namespace, settings: Settings) -> int:
+    """Entities in a question and the graph facts (with paths) they lead to (M13a, read-only)."""
+    from insuregraph.rag.entities import load_lexicon, resolve
+    from insuregraph.rag.graph_context import build_context
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    driver = open_driver(neo)
+    try:
+        resolution = resolve(args.question, load_lexicon(driver, neo.database))
+        ctx = build_context(driver, neo.database, resolution)
+        retrieval = None
+        if args.retrieve:
+            from insuregraph.rag.hybrid import hybrid_retrieve
+
+            retrieval = hybrid_retrieve(driver, neo.database, _embedder(args, settings), ctx)
+    finally:
+        driver.close()
+    print(f"Question: {args.question}")
+    print("Entities:")
+    for note in resolution.notes or ("none resolved",):
+        print(f"  - {note}")
+    if resolution.versions:
+        print(f"  - versions named: {', '.join(map(str, resolution.versions))}")
+    print(f"Scope for retrieval: {', '.join(ctx.scope) or '—'} ({ctx.scope_reason})")
+    print(f"Graph facts: {len(ctx.facts)}")
+    for f in ctx.facts:
+        print(f"  {f.fid:<4} {f.text}")
+        print(f"       path: {f.path}")
+    for note in ctx.notes:
+        print(f"  note: {note}")
+    if retrieval is not None:
+        from insuregraph.evaluation.retrieval import dedupe_by_clause
+
+        print(f"Retrieval: {retrieval.mode}; relation cues: {', '.join(retrieval.cues) or '—'};"
+              f" concepts named: {', '.join(retrieval.concepts) or '—'}")  # fmt: skip
+        keys, scores = dedupe_by_clause(retrieval.hits)
+        for i, (key, score) in enumerate(zip(keys[: args.k], scores, strict=False), start=1):
+            why = retrieval.pins.get(key)
+            source = f"graph: {why}" if why else "vector"
+            print(f"  {i}. {key:<32} {score:.4f}  ({source})")
+    return EXIT_OK
+
+
 def cmd_neo4j_search(args: argparse.Namespace, settings: Settings) -> int:
     from insuregraph.graph.chunks import search
     from insuregraph.rag.embeddings import EmbeddingError
@@ -1091,6 +1136,46 @@ def cmd_neo4j_search(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _eval_retrieval_hybrid(args: argparse.Namespace, neo, cases: list, embedder) -> int:
+    """Baseline and hybrid retrieval on the same cases, compared (M13b)."""
+    from insuregraph.evaluation.hybrid_retrieval import CaseComparison, render_comparison
+    from insuregraph.evaluation.retrieval import score_case, summarise
+    from insuregraph.graph.chunks import search
+    from insuregraph.rag.embeddings import EmbeddingError
+    from insuregraph.rag.entities import load_lexicon, resolve
+    from insuregraph.rag.graph_context import build_context
+    from insuregraph.rag.hybrid import hybrid_retrieve
+
+    driver = open_driver(neo)
+    rows = []
+    try:
+        lexicon = load_lexicon(driver, neo.database)
+        for c in cases:
+            base = score_case(c, search(driver, neo.database, embedder, c.question, args.fetch))
+            ctx = build_context(driver, neo.database, resolve(c.question, lexicon))
+            ret = hybrid_retrieve(driver, neo.database, embedder, ctx, args.fetch)
+            rows.append(CaseComparison(base, score_case(c, ret.hits), ctx, ret))
+    except EmbeddingError as exc:
+        print(f"Evaluation stopped: {exc}")
+        return EXIT_USAGE
+    finally:
+        driver.close()
+    base_s = summarise([r.baseline for r in rows])
+    hyb_s = summarise([r.hybrid for r in rows])
+    scoped = sum(1 for r in rows if r.retrieval.mode == "scoped")
+    print(f"Golden set: {hyb_s['cases']} cases, {hyb_s['cases_with_evidence']} with gold "
+          f"evidence; {scoped} scoped by the graph, {len(rows) - scoped} fell back")  # fmt: skip
+    print(f"  {'metric':<12} {'baseline':>9} {'hybrid':>9}   (strict)")
+    for m in ("precision@1", "recall@1", "recall@5", "recall@10", "mrr"):
+        print(f"  {m:<12} {base_s['strict'][m]:>9.3f} {hyb_s['strict'][m]:>9.3f}")
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(render_comparison(rows, embedder.model, args.fetch),
+                               encoding="utf-8")  # fmt: skip
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
 def cmd_eval_retrieval(args: argparse.Namespace, settings: Settings) -> int:
     from insuregraph.evaluation.goldset import golden_set
     from insuregraph.evaluation.retrieval import render_report, score_case, summarise
@@ -1104,6 +1189,8 @@ def cmd_eval_retrieval(args: argparse.Namespace, settings: Settings) -> int:
         return EXIT_DATA_INVALID
     cases = golden_set(args.corpus, args.pack, dataset)
     embedder = _embedder(args, settings)
+    if args.system == "hybrid":
+        return _eval_retrieval_hybrid(args, neo, cases, embedder)
     driver = open_driver(neo)
     try:
         results = [score_case(c, search(driver, neo.database, embedder, c.question, args.fetch))
@@ -1275,6 +1362,84 @@ def cmd_resolve(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def _eval_answers_hybrid(args: argparse.Namespace, settings: Settings, neo, dataset,
+                         chat, embedder) -> int:  # fmt: skip
+    """Baseline and hybrid GraphRAG answers on the same cases and expectations (M13c)."""
+    import time
+
+    from insuregraph.evaluation.answers import score_answer, summarise_answers
+    from insuregraph.evaluation.goldset import golden_set
+    from insuregraph.evaluation.hybrid_answers import render_answer_comparison
+    from insuregraph.graph.chunks import search
+    from insuregraph.rag.baseline import answer_question
+    from insuregraph.rag.embeddings import EmbeddingError
+    from insuregraph.rag.entities import load_lexicon, resolve
+    from insuregraph.rag.generate import GenerationError
+    from insuregraph.rag.graph_context import build_context
+    from insuregraph.rag.hybrid import hybrid_retrieve
+    from insuregraph.rag.hybrid_answer import answer_hybrid
+
+    cases = golden_set(args.corpus, args.pack, dataset, expectations="graph")
+    if args.only:
+        cases = [c for c in cases if c.case_id in args.only or c.question_id in args.only]
+        if not cases:
+            raise ValueError(f"No cases match {args.only}")
+        if args.report is not None:
+            raise ValueError("--report needs every case (do not combine with --only)")
+    if args.limit is not None:
+        cases = cases[: args.limit]
+    driver = open_driver(neo)
+    baseline, hybrid = [], []
+    try:
+        lexicon = load_lexicon(driver, neo.database)
+        for i, case in enumerate(cases, start=1):
+            started = time.perf_counter()
+            hits = search(driver, neo.database, embedder, case.question, args.fetch)
+            base = answer_question(case.question, hits, chat, k=args.k, threshold=args.threshold)
+            base.retrieval_seconds = time.perf_counter() - started
+            baseline.append(score_answer(case, base))
+            started = time.perf_counter()
+            ctx = build_context(driver, neo.database, resolve(case.question, lexicon))
+            ret = hybrid_retrieve(driver, neo.database, embedder, ctx, args.fetch)
+            seconds = time.perf_counter() - started
+            ans = answer_hybrid(ctx, ret, chat, k=args.k, threshold=args.threshold)
+            ans.rag.retrieval_seconds = seconds
+            hybrid.append((score_answer(case, ans.rag), ans))
+            print(f"  [{i:>2}/{len(cases)}] {case.case_id:<10} baseline "
+                  f"{baseline[-1].outcome:<19} hybrid {hybrid[-1][0].outcome:<19} "
+                  f"({ret.mode})")  # fmt: skip
+    except (EmbeddingError, GenerationError) as exc:
+        print(f"Evaluation stopped: {exc}")
+        return EXIT_USAGE
+    finally:
+        driver.close()
+    b, h = summarise_answers(baseline), summarise_answers([s for s, _ in hybrid])
+    print(f"Golden set: {h['cases']} cases (graph expectations), model {chat.model}, "
+          f"k={args.k}, threshold={args.threshold}")  # fmt: skip
+    print(f"  {'':<24} {'baseline':>9} {'hybrid':>9}")
+    for label, key in (("abstention accuracy", "abstention_accuracy"),
+                       ("fact recall", "fact_recall"),
+                       ("citation recall strict", "citation_recall_strict"),
+                       ("faithfulness proxy", "facts_supported")):  # fmt: skip
+        print(f"  {label:<24} {_fmt3(b[key]):>9} {_fmt3(h[key]):>9}")
+    for o in ("answered", "correct_abstain", "false_abstain", "unsupported_answer"):
+        print(f"  {o:<24} {b['outcomes'][o]:>9} {h['outcomes'][o]:>9}")
+    print(f"  {'invented citations':<24} {b['invented_citations']:>9} "
+          f"{h['invented_citations']:>9}")  # fmt: skip
+    print(f"  {'prompt tokens':<24} {b['prompt_tokens']:>9} {h['prompt_tokens']:>9}")
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(render_answer_comparison(
+            baseline, hybrid, embed_model=embedder.model, llm_model=chat.model, k=args.k,
+            threshold=args.threshold, fetch=args.fetch), encoding="utf-8")  # fmt: skip
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
+def _fmt3(value: float | None) -> str:
+    return "—" if value is None else f"{value:.3f}"
+
+
 def cmd_eval_answers(args: argparse.Namespace, settings: Settings) -> int:
     """Run the baseline RAG pipeline on the golden set and score the answers (M10b)."""
     import time
@@ -1300,6 +1465,8 @@ def cmd_eval_answers(args: argparse.Namespace, settings: Settings) -> int:
     except GenerationError as exc:
         print(f"Evaluation stopped: {exc}")
         return EXIT_USAGE
+    if args.system == "hybrid":
+        return _eval_answers_hybrid(args, settings, neo, dataset, chat, embedder)
     driver = open_driver(neo)
     results = []
     try:
@@ -1516,6 +1683,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_er.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
     p_er.add_argument("--fetch", type=int, default=20, help="Chunks fetched per question")
     p_er.add_argument("--report", type=Path, default=None, help="e.g. reports/retrieval_eval.md")
+    p_er.add_argument("--system", choices=("vector", "hybrid"), default="vector",
+                      help="hybrid: compare the baseline with hybrid GraphRAG (M13b)")  # fmt: skip
     p_er.set_defaults(handler=cmd_eval_retrieval)
     p_ea = eval_sub.add_parser("answers", help="Baseline RAG answers and answer metrics (LLM)")
     p_ea.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
@@ -1531,6 +1700,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=None, help="Only the first N cases (a quick run)"
     )
     p_ea.add_argument("--report", type=Path, default=None, help="e.g. reports/answer_eval.md")
+    p_ea.add_argument("--system", choices=("vector", "hybrid"), default="vector",
+                      help="hybrid: baseline and hybrid GraphRAG in one run (M13c)")  # fmt: skip
+    p_ea.add_argument("--only", action="append", default=None, metavar="ID",
+                      help="Hybrid only: these questions/cases (GQ-016#2)")  # fmt: skip
     p_ea.set_defaults(handler=cmd_eval_answers)
 
     p_ex = sub.add_parser("extract", help="Extract concept and product links from clauses (M11)")
@@ -1562,6 +1735,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_rs.set_defaults(handler=cmd_resolve)
 
+    p_rag = sub.add_parser("rag", help="Hybrid GraphRAG (M13)")
+    rag_sub = p_rag.add_subparsers(dest="rag_command", required=True, metavar="ACTION")
+    p_ctx = rag_sub.add_parser(
+        "context", help="Resolve a question's entities; show graph facts and paths (read-only)"
+    )
+    p_ctx.add_argument("question")
+    p_ctx.add_argument("--retrieve", action="store_true",
+                       help="Also run hybrid retrieval (M13b)")  # fmt: skip
+    p_ctx.add_argument("-k", type=int, default=5, help="Clauses to show with --retrieve")
+    p_ctx.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
+    p_ctx.set_defaults(handler=cmd_rag_context)
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
     p_build = rdf_sub.add_parser("build", help="Gate the data, then build Turtle + report")

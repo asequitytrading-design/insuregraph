@@ -121,3 +121,22 @@ retrieval) while keeping 0 unsupported answers and 0 invented citations.
 
 Concept and product extraction is scored on the M7 gold annotations, not on the golden
 questions. Its harness, results and open questions are in [`EXTRACTION.md`](EXTRACTION.md).
+
+## 5. Hybrid GraphRAG against the baseline (Milestone 13)
+
+`insuregraph eval retrieval --system hybrid` and `insuregraph eval answers --system hybrid`
+run both systems on the same cases in one run, with the same functions. The golden set gains
+a second set of expectations, `expectations="graph"` (decision 1a): GQ-001…007 become
+answerable and are scored by facts taken from the oracle rows; everything else is unchanged.
+Clause citation metrics count only clause keys (graph facts `G1…` are checked by the
+invented-citation and faithfulness metrics). Results and failure modes:
+[`GRAPHRAG.md`](GRAPHRAG.md) §4–6.
+
+| (strict) | Baseline | Hybrid |
+|---|---:|---:|
+| Retrieval recall@5 / MRR | 0.381 / 0.214 | 0.952 / 0.905 |
+| Abstention accuracy | 0.409 | 0.955 |
+| Unsupported answers / invented citations | 0 / 0 | 0 / 0 |
+
+The M13 bar is met: the 6 refused document cases are answered, plus 6 of 7 entity-anchored
+structured cases, with 0 unsupported answers and 0 invented citations.
