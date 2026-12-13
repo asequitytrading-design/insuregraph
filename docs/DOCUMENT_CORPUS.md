@@ -31,8 +31,8 @@ The authored Markdown is the truth. The rendered files are only *views* of it.
   the answers.
 - **Concepts are honest.** Gold concepts are ontology classes (`OwnOccupation`) or
   `proposed:<Name>` for concepts the ontology lacks, and a proposed name must not already
-  exist. This is the M2 mapping rule applied to documents. The proposed concepts are the
-  input to a later ontology extension (with backup and approval).
+  exist. This is the M2 mapping rule applied to documents. The 34 proposed concepts were added
+  to the ontology in 1.2.0 (M12a), so the gold now uses plain class names.
 
 ## 2. Effective dates and version-aware linking (ADR-0002)
 
@@ -123,9 +123,22 @@ link (28 rows): defined terms such as monthly income, entry age and revival, ben
 evidence clauses. 22 clauses are administrative and listed with reasons ("The contract",
 fictional-document notices, brochure "this is a summary").
 
+**Relation guideline** (written down in M12a, learner decision 2026-12-13; it describes the
+existing gold, which did not change):
+
+| Relation | Annotate when the clause… | Not when |
+|---|---|---|
+| `DEFINES` | states what the concept means or how it is determined | it only uses the term |
+| `EXCLUDES` | removes cover for the concept | it limits cover in another way |
+| `MENTIONS` | **says something about the concept** (a rule, an amount, a step that concerns it) | the word only occurs in passing, e.g. "the insured person" as the subject of a sentence about something else |
+
+So `Insured` is linked in 8 clauses although "insured person" occurs in 39. M11 measured both
+extractors before this rule was written, which is why common words dominate their false
+positives (`docs/EXTRACTION.md` §5).
+
 Gold now has **138 clause→concept links** (54 `DEFINES`, 60 `MENTIONS`, 24 `EXCLUDES`). They
-use 7 ontology classes and **34 `proposed:` concepts**, the input to a later ontology extension
-(with backup and approval, as for 1.1.0):
+used 7 ontology classes and **34 `proposed:` concepts**. These became ontology classes in 1.2.0
+(M12a, `docs/ONTOLOGY_MAPPING.md` §8b), and the gold dropped the prefix:
 
 > BenefitSchedule, Bonus, ClaimStatus, CongenitalCondition, CoveredCondition, CriticalIllness,
 > DeathBenefit, EarlyStageCancer, EntryAge, GracePeriod, HazardousActivity, Injury,

@@ -101,9 +101,12 @@ TABLE_BORDERS = (
 def ruled_reference_docx(pandoc: str, target: Path) -> Path:
     """pandoc's default reference.docx with borders on the ``Table`` style (deterministic)."""
     default = target.with_suffix(".default.docx")
+    # SOURCE_DATE_EPOCH here too: pandoc copies this file's zip parts (theme, fonts, settings)
+    # into every DOCX with their timestamps, so the current time would make DOCX output flaky.
+    env = {**os.environ, "SOURCE_DATE_EPOCH": str(SOURCE_DATE_EPOCH)}
     proc = subprocess.run(
         [pandoc, "-o", str(default), "--print-default-data-file", "reference.docx"],
-        capture_output=True, check=False,
+        capture_output=True, env=env, check=False,
     )  # fmt: skip
     if proc.returncode != 0:
         raise RenderError(f"pandoc could not provide reference.docx: {proc.stderr!r}")

@@ -30,34 +30,35 @@ from collections.abc import Iterable, Mapping
 from insuregraph.extraction.clauses import ClauseRecord
 from insuregraph.extraction.model import ConceptLink, Extraction, ProductLink
 
-# Written from the concept names only (learner-approved, 2026-12-12).
+# Written from the concept names only (learner-approved, 2026-12-12). Keyed by class name; a
+# "proposed:<Name>" vocabulary entry (before ontology 1.2.0) uses the same synonyms.
 SYNONYMS: dict[str, tuple[str, ...]] = {
     "Beneficiary": ("beneficiaries",),
     "Insured": ("insured person", "the insured", "life insured"),
     "Policyholder": ("policy holder",),
     "DisabilityDefinition": ("definition of disability", "disability definitions"),
-    "proposed:BenefitSchedule": ("schedule of benefits", "benefit table"),
-    "proposed:Bonus": ("bonuses",),
-    "proposed:ClaimStatus": ("claim statuses", "status of a claim"),
-    "proposed:CongenitalCondition": ("congenital",),
-    "proposed:CoveredCondition": ("covered conditions", "conditions covered"),
-    "proposed:EarlyStageCancer": ("early stage cancers", "carcinoma in situ"),
-    "proposed:EntryAge": ("age at entry", "entry ages"),
-    "proposed:HazardousActivity": ("hazardous activities",),
-    "proposed:LumpSumBenefit": ("lump sum",),
-    "proposed:MentalHealthCondition": ("mental health", "mental illness"),
-    "proposed:PartialDisability": ("partially disabled",),
-    "proposed:PreExistingCondition": ("pre existing",),
-    "proposed:ReasonablySuitedOccupation": ("reasonably suited",),
-    "proposed:RecurringDisability": ("recurrence of disability", "recurring"),
-    "proposed:RehabilitationBenefit": ("rehabilitation",),
-    "proposed:Revival": ("revive", "revived", "reinstate", "reinstatement"),
-    "proposed:SelfInjury": ("self inflicted", "intentional self injury"),
-    "proposed:SubstanceMisuse": ("misuse of alcohol", "alcohol and drug misuse", "drug misuse"),
-    "proposed:SurrenderValue": ("surrender",),
-    "proposed:TerminalIllnessBenefit": ("terminal illness", "terminally ill"),
-    "proposed:TotalDisability": ("totally disabled",),
-    "proposed:WarRisk": ("war", "terrorism"),
+    "BenefitSchedule": ("schedule of benefits", "benefit table"),
+    "Bonus": ("bonuses",),
+    "ClaimStatus": ("claim statuses", "status of a claim"),
+    "CongenitalCondition": ("congenital",),
+    "CoveredCondition": ("covered conditions", "conditions covered"),
+    "EarlyStageCancer": ("early stage cancers", "carcinoma in situ"),
+    "EntryAge": ("age at entry", "entry ages"),
+    "HazardousActivity": ("hazardous activities",),
+    "LumpSumBenefit": ("lump sum",),
+    "MentalHealthCondition": ("mental health", "mental illness"),
+    "PartialDisability": ("partially disabled",),
+    "PreExistingCondition": ("pre existing",),
+    "ReasonablySuitedOccupation": ("reasonably suited",),
+    "RecurringDisability": ("recurrence of disability", "recurring"),
+    "RehabilitationBenefit": ("rehabilitation",),
+    "Revival": ("revive", "revived", "reinstate", "reinstatement"),
+    "SelfInjury": ("self inflicted", "intentional self injury"),
+    "SubstanceMisuse": ("misuse of alcohol", "alcohol and drug misuse", "drug misuse"),
+    "SurrenderValue": ("surrender",),
+    "TerminalIllnessBenefit": ("terminal illness", "terminally ill"),
+    "TotalDisability": ("totally disabled",),
+    "WarRisk": ("war", "terrorism"),
 }
 # Product-family words, used in shared documents only when no full product name appears.
 PRODUCT_FAMILIES: dict[str, str] = {
@@ -87,8 +88,11 @@ def _split_name(concept: str) -> str:
 
 
 def concept_terms(vocabulary: Iterable[str]) -> dict[str, tuple[str, ...]]:
-    return {c: tuple(dict.fromkeys((_split_name(c), *map(normalise, SYNONYMS.get(c, ())))))
-            for c in sorted(vocabulary)}  # fmt: skip
+    terms = {}
+    for c in sorted(vocabulary):
+        synonyms = SYNONYMS.get(c.removeprefix("proposed:"), ())
+        terms[c] = tuple(dict.fromkeys((_split_name(c), *map(normalise, synonyms))))
+    return terms
 
 
 def _pattern(term: str) -> re.Pattern[str]:

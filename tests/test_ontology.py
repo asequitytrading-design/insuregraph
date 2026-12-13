@@ -23,8 +23,11 @@ REPO = Path(__file__).resolve().parents[1]
 OWL_FILE = REPO / "ontology" / "insuregraph.owl"
 TTL_FILE = REPO / "ontology" / "insuregraph.owl.ttl"
 MAPPING = REPO / "ontology" / "mapping" / "source_to_ontology.csv"
-BASE_TTL = REPO / "ontology" / "archive" / "v1.0.0" / "insuregraph.owl.ttl"
-ADDITIONS = REPO / "ontology" / "changes" / "v1.1.0-additions.ttl"
+V100 = REPO / "ontology" / "archive" / "v1.0.0" / "insuregraph.owl.ttl"
+ADD110 = REPO / "ontology" / "changes" / "v1.1.0-additions.ttl"
+V110 = REPO / "ontology" / "archive" / "v1.1.0" / "insuregraph.owl.ttl"
+ADD120 = REPO / "ontology" / "changes" / "v1.2.0-additions.ttl"
+BASE_TTL, ADDITIONS = V110, ADD120  # the current release: 1.2.0 = archived 1.1.0 + additions
 IG = Namespace("https://example.org/insuregraph/ontology#")  # ontology terms
 D = Namespace("https://example.org/insuregraph/data/")  # example individuals
 
@@ -53,9 +56,10 @@ def test_owl_and_turtle_files_are_the_same_graph(tbox: Graph) -> None:
 
 def test_inventory_counts_and_namespace(inv) -> None:
     assert inv.namespace == "https://example.org/insuregraph/ontology#"
-    assert len(inv.classes) == 16 and inv.triple_count == 280
-    assert sum(p.kind == "object" for p in inv.properties) == 14
-    assert sum(p.kind == "datatype" for p in inv.properties) == 28
+    # 1.2.0: 16 domain + 40 new domain + 7 doc classes + 2 reused PROV-O classes
+    assert len(inv.classes) == 65 and inv.triple_count == 530
+    assert sum(p.kind == "object" for p in inv.properties) == 24
+    assert sum(p.kind == "datatype" for p in inv.properties) == 32
     assert inv.restriction_count == 0 and inv.individual_count == 0
 
 
@@ -85,7 +89,18 @@ def test_customer_is_linked_only_through_designated_person(inv) -> None:
     assert all(customer not in c.superclasses for c in inv.classes)  # not a PolicyParty
 
 
-# ---- release: 1.1.0 = archived 1.0.0 + reviewed additions ---------------------------------
+# ---- release: 1.2.0 = archived 1.1.0 + reviewed additions (1.1.0 = 1.0.0 + additions) ------
+
+
+def test_the_archived_1_1_0_is_still_1_0_0_plus_its_additions() -> None:
+    """The history stays provable: each archived release regenerates from its own base."""
+    assert V110.read_text(encoding="utf-8") == canonical_turtle(build_release(V100, ADD110))
+
+
+def test_a_new_version_label_replaces_the_old_one() -> None:
+    """Additions never remove terms, but owl:versionInfo is metadata: a release has exactly one."""
+    release = build_release(V110, ADD120)
+    assert list(release.objects(IG[""], OWL.versionInfo)) == [Literal("1.2.0")]
 
 
 def test_current_ontology_is_base_plus_additions() -> None:
@@ -102,13 +117,16 @@ def test_canonical_rdfxml_refuses_blank_nodes() -> None:
         canonical_rdfxml(g)
 
 
-def test_additions_only_add_new_terms() -> None:
+@pytest.mark.parametrize(("base", "additions", "version"),
+                         [(V100, ADD110, "1.1.0"), (V110, ADD120, "1.2.0")])  # fmt: skip
+def test_additions_only_add_new_terms(base: Path, additions: Path, version: str) -> None:
     """No existing term is redefined: every subject in the additions is new (except the header)."""
-    base = Graph().parse(BASE_TTL, format="turtle")
-    added = Graph().parse(ADDITIONS, format="turtle")
+    base_g = Graph().parse(base, format="turtle")
+    added = Graph().parse(additions, format="turtle")
     ontology_iri = IG[""]
-    assert {s for s in set(added.subjects()) if s != ontology_iri}.isdisjoint(set(base.subjects()))
-    assert (ontology_iri, OWL.versionInfo, Literal("1.1.0")) in added
+    new = {s for s in set(added.subjects()) if s != ontology_iri}
+    assert new.isdisjoint(set(base_g.subjects()))
+    assert (ontology_iri, OWL.versionInfo, Literal(version)) in added
 
 
 def test_no_new_functional_axioms(tbox: Graph) -> None:
@@ -257,4 +275,4 @@ def test_cli_release_check_and_rebuild(tmp_path: Path, capsys) -> None:
     assert main([*release, "--out-dir", str(tmp_path), "--check"]) == EXIT_DATA_INVALID
     assert main([*release, "--out-dir", str(tmp_path)]) == EXIT_OK
     assert (tmp_path / "insuregraph.owl").read_bytes() == OWL_FILE.read_bytes()
-    assert "280 triples" in capsys.readouterr().out
+    assert "530 triples" in capsys.readouterr().out

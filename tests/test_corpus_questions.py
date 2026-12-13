@@ -142,9 +142,7 @@ def _drop_line(path: Path, line: str) -> None:
 
 
 def test_clause_without_concept_or_reason(copy: Path, context) -> None:
-    _drop_line(
-        copy / "gold" / "clause_concepts.csv", "PW-TERM20,1,PW-TERM20-3.2,proposed:Revival,DEFINES"
-    )
+    _drop_line(copy / "gold" / "clause_concepts.csv", "PW-TERM20,1,PW-TERM20-3.2,Revival,DEFINES")
     assert any("PW-TERM20 v1 PW-TERM20-3.2: no concept link and not in gold/unannotated.csv" in p
                for p in check(copy, context))  # fmt: skip
 

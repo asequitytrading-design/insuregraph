@@ -9,7 +9,8 @@ and it is only as good as the methods are independent.
   its candidates are the relations offered, and nothing is accepted.
 - Only some methods find it → **low_confidence** review item.
 
-Accepted concepts are resolved to IRIs:
+Accepted concepts are resolved to IRIs (a ``proposed:X`` saved before ontology 1.2.0 is read as
+``X`` once the ontology has ``X``):
 - an ontology class → its class IRI (status ``ontology``);
 - ``proposed:<Name>`` → **no IRI** (status ``proposed``). The M2 mapping rule forbids invented
   IRIs; the name waits for the approved ontology extension;
@@ -90,10 +91,16 @@ def resolve(
 
     # concepts: (clause, concept) -> relation -> methods
     support: dict[tuple[str, str], dict[str, list[str]]] = {}
+
+    def name(concept: str) -> str:  # "proposed:X" saved before X joined the ontology → "X"
+        bare = concept.removeprefix(PROPOSED)
+        return bare if bare in ontology_classes else concept
+
     for m in methods:
         for link in extractions[m].concepts:
-            support.setdefault((link.clause, link.concept), {}).setdefault(link.relation, [])
-            support[(link.clause, link.concept)][link.relation].append(m)
+            key = (link.clause, name(link.concept))
+            support.setdefault(key, {}).setdefault(link.relation, [])
+            support[key][link.relation].append(m)
     for (clause, concept), by_rel in sorted(support.items()):
         finders = sorted({m for ms in by_rel.values() for m in ms})
         unanimous = [rel for rel, ms in by_rel.items() if len(ms) == n]

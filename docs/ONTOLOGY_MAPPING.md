@@ -15,8 +15,12 @@ Milestone 2. Built from the **actual** ontology file — no class or property na
   imports). `example.org` is a reserved example domain — fine for learning.
 - **Version 1.0.0 (as received):** 180 triples · 16 classes · 13 object · 9 datatype properties.
   Archived unchanged in `ontology/archive/v1.0.0/`.
-- **Version 1.1.0 (current, M3a, decision D4):** 280 triples · 16 classes · 14 object · 28 datatype
-  properties; `owl:versionInfo "1.1.0"`. Additions only — see §5a.
+- **Version 1.1.0 (M3a, decision D4):** 280 triples · 16 classes · 14 object · 28 datatype
+  properties; `owl:versionInfo "1.1.0"`. Additions only — see §5a. Archived in
+  `ontology/archive/v1.1.0/`.
+- **Version 1.2.0 (current, M12a, learner decision 2026-12-13):** 530 triples · 65 classes ·
+  24 object · 32 datatype · 3 annotation properties. Adds the document module (`doc:`
+  namespace) and the 34 concepts of the M11 vocabulary — see §8.
 - **Axiom style:** `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`,
   `owl:FunctionalProperty`, labels and comments on every term. **No** restrictions, disjointness,
   equivalences or individuals.
@@ -167,19 +171,68 @@ Excluded: `customers.email`, `customers.phone` — not needed for graph semantic
 - `:PolicyProvision`, `:Rider`, `:assessedAgainst`, `:extendsCoverageOf` have no structured
   data — they are anchors for the document side.
 
-## 8. Document and provenance concepts the ontology lacks (gap analysis only)
+## 8. Document, link and provenance concepts (ontology 1.2.0, M12a)
 
-Needed for HANDOVER_SPEC §6a / M7–M12. **No extension yet.**
+§8 was a gap analysis until M12a. The learner approved the extension as written on 2026-12-13
+(`ontology/changes/v1.2.0-additions.ttl`, applied to the archived 1.1.0, additions only).
 
-| Concept | Purpose | Candidate source |
-|---|---|---|
-| Document, DocumentVersion (effective from/to) | Which wording applies to a policy at its issue date | New terms; versioning via PROV-O / Dublin Core |
-| Section, Clause, Table, Page | Structural provenance and citations | New terms (or DoCO) |
-| Chunk | Retrieval unit with embedding | New term |
-| governedBy (Product → DocumentVersion) | Version-aware linking | New term |
-| containsClause, hasSection | Document structure | New terms |
-| defines / excludes / appliesTo (Clause → concept/product) | Semantic links from text | New terms |
-| wasDerivedFrom, generatedAtTime | Provenance of extracted facts | **W3C PROV-O** (reuse, don't invent) |
+### 8a. Document module: a separate namespace
 
-Keep document-structure terms separate from domain terms (`OwnOccupation`, `Rider` …), e.g. in a
-separate module/namespace imported by the domain ontology.
+Document terms live in `https://example.org/insuregraph/ontology/doc#` (`doc:`), apart from the
+domain terms, as this section recommended. They ship in the same release file, so the release
+tooling and its byte-for-byte tests are unchanged; the namespace can become its own file later.
+
+| Term | Kind | Neo4j (M8b/M9/M12) | Purpose |
+|---|---|---|---|
+| `doc:Document`, `doc:DocumentVersion`, `doc:Section`, `doc:Clause`, `doc:Table`, `doc:Chunk` | class | `:Document`, `:DocumentVersion`, `:Section`, `:Clause`, `:Table`, `:Chunk` | Structure and citation units |
+| `doc:ExtractionRun` | class (`prov:Activity`) | relationship properties `run_id`, `methods` | The M11 run that produced a link |
+| `doc:hasVersion`, `doc:hasSection`, `doc:containsClause`, `doc:hasTable`, `doc:supersedes` | object property | `HAS_VERSION`, `HAS_SECTION`, `CONTAINS_CLAUSE`, `HAS_TABLE`, `SUPERSEDES` | Document structure |
+| `doc:fromClause` | object property (`prov:wasDerivedFrom`) | `FROM_CLAUSE` | Chunk provenance |
+| `doc:effectiveFrom`, `doc:effectiveTo`, `doc:clauseKey` | datatype property | node properties | Version validity, clause identity |
+| `doc:appliesTo` | object property → `:InsuranceProduct` | `APPLIES_TO` | Document version or clause → product |
+| `doc:governedBy` | object property `:Policy` → `doc:DocumentVersion` | `GOVERNED_BY` (M12b) | Wording in force at the issue date; from the catalog, never a model (ADR-0002) |
+| `doc:defines`, `doc:excludes`, `doc:mentions` | **annotation** property | `DEFINES`, `EXCLUDES`, `MENTIONS` (M12c) | Clause → concept class |
+
+**Why annotation properties for clause → concept.** Concepts are classes. An object property
+would make each one also an individual (OWL 2 punning): legal, but a statement about the
+individual says nothing about the class, which misleads (the same problem as
+`:hasDisabilityDefinition` in §7). Annotation properties are plainly metadata and are ignored by
+a reasoner. A test checks that no object property points at a domain concept class.
+
+**PROV-O is reused, not imported.** `prov:Activity`, `prov:Entity`, `prov:wasDerivedFrom`,
+`prov:wasGeneratedBy` and `prov:generatedAtTime` are declared by IRI, with no `owl:imports`, so
+reasoning needs no network. Per-link provenance (methods, confidence, run, time) lives on Neo4j
+relationships; its RDF form would need RDF-star and is not built.
+
+### 8b. Domain concepts from the documents
+
+The 34 `proposed:` concepts of the M7 gold and M11 vocabulary became domain classes. The gold now
+uses plain class names (the corpus validator requires it: a proposed name must not exist).
+
+```
+PolicyProvision ─ Benefit (new) ─ DeathBenefit, LumpSumBenefit, MonthlyBenefit, RehabilitationBenefit,
+                │                  TerminalIllnessBenefit, Bonus, SurrenderValue
+                ├ BenefitSchedule
+                ├ ContractPeriod (new) ─ WaitingPeriod, SurvivalPeriod, GracePeriod, PolicyTerm
+                └ PolicyCondition (new) ─ EntryAge, Revival
+DisabilityDefinition ─ + TotalDisability, PartialDisability, RecurringDisability
+DisabilityAssessmentCriterion (new) ─ MaterialAndSubstantialDuties, ReasonablySuitedOccupation, MonthlyIncome
+MedicalCondition (new) ─ Sickness, Injury, CriticalIllness, EarlyStageCancer, CongenitalCondition,
+                          MentalHealthCondition, PreExistingCondition, CoveredCondition
+Hazard (new) ─ Suicide, SelfInjury, SubstanceMisuse, WarRisk, HazardousActivity
+ClaimStatus (new)
+```
+
+Judgment calls, approved as written: `SelfInjury` is a hazard (a deliberate act named in
+exclusions), not an injury; `EarlyStageCancer` is a medical condition, not a critical illness
+(often paid partially or excluded); medical conditions and hazards are not provisions (a clause
+*excludes* a hazard). No disjointness axioms, as in 1.1.0.
+
+### 8c. What changed with the release
+
+- The release builder replaces `owl:versionInfo` when an additions file declares one: the
+  version is metadata, so a release has exactly one label.
+- `insuregraph ontology release` now builds `archive/v1.1.0` + `changes/v1.2.0-additions.ttl`.
+  Tests still prove that the archived 1.1.0 is 1.0.0 + its additions.
+- M11's saved extractions say `proposed:X`; resolution reads them as `X` once the ontology has
+  it. The committed M11 reports keep the old names as recorded.

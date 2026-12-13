@@ -13,17 +13,25 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from rdflib import BNode, Graph
+from rdflib import OWL, BNode, Graph
 
 ARCHIVE = Path("ontology/archive")
 CHANGES = Path("ontology/changes")
 
 
 def build_release(base_ttl: Path, *additions: Path) -> Graph:
-    """Union of the base graph and each additions graph. Additions never remove triples."""
+    """Union of the base graph and each additions graph. Additions never remove terms.
+
+    One exception: ``owl:versionInfo`` is release metadata, not a term. When an additions file
+    declares a version for an ontology, it replaces the base's label, so a release always has
+    exactly one version (1.2.0, not "1.1.0" and "1.2.0").
+    """
     g = Graph().parse(base_ttl, format="turtle")
     for path in additions:
-        g += Graph().parse(path, format="turtle")
+        added = Graph().parse(path, format="turtle")
+        for ontology, _, _ in added.triples((None, OWL.versionInfo, None)):
+            g.remove((ontology, OWL.versionInfo, None))
+        g += added
     return g
 
 

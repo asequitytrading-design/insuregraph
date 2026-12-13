@@ -37,8 +37,9 @@ def test_gold_has_every_clause_and_link(gold) -> None:
 
 def test_the_closed_vocabulary_is_41_concepts(gold) -> None:
     assert len(gold.vocabulary) == 41
-    assert sum(1 for c in gold.vocabulary if c.startswith("proposed:")) == 34
-    assert "OwnOccupation" in gold.vocabulary and "proposed:WaitingPeriod" in gold.vocabulary
+    # ontology 1.2.0 (M12a) added the 34 proposed concepts, so the gold now uses class names only
+    assert not any(c.startswith("proposed:") for c in gold.vocabulary)
+    assert "OwnOccupation" in gold.vocabulary and "WaitingPeriod" in gold.vocabulary
 
 
 def test_single_product_documents_link_every_clause_implicitly(gold) -> None:

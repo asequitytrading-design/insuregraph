@@ -93,3 +93,17 @@ occur in 1.1.0. Revisit when the dataset or the document corpus adds one.
 
 `insuregraph neo4j golden`: **21/21 cases match** (17 queries; 4 have an extra case).
 `reports/golden_questions.md` holds every expected answer.
+
+## 6. The link pack (M12d, `queries/links/`)
+
+Same format and rules as the structured pack (read-only, parameters only, an oracle per query),
+run by `insuregraph neo4j golden-links`. The oracle (`queries.link_oracle`) is computed in Python
+from the offline rows the M12 loaders use, so a match proves the graph holds exactly what was
+derived; whether the extraction itself is right is measured against the gold in M11.
+
+| ID | Question | Cases |
+|---|---|---|
+| LX-001 | Which concepts do the clauses of the wording governing a policy define, exclude or mention, and under which root class? (the M12 acceptance traversal) | POL00333 (21 rows), POL00199 (24), POL00242 (11) |
+| LX-002 | Which disability definition applies to a policy? | POL00333 → OwnOccupation (v1), POL00199 → OwnOccupation (v2), POL00036 → AnyOccupation |
+
+**Result (2026-12-13):** 6/6 cases match.

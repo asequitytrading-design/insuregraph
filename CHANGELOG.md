@@ -6,7 +6,25 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 11: entity/relation extraction and resolution
+## Unreleased — Milestone 12: semantic linking into the knowledge graph
+- Learner decisions: ontology 1.2.0 as written (1a), `MENTIONS` guideline documented with gold
+  links unchanged (2a), accepted links only (3a), SHACL for links via an RDF export.
+- Ontology 1.2.0 (`ontology/changes/v1.2.0-additions.ttl`, 1.1.0 archived): `doc:` document
+  module with PROV-O reuse; 34 concepts + 6 grouping classes. The release builder replaces
+  `owl:versionInfo`; gold concept names drop `proposed:`; `docs/ONTOLOGY_MAPPING.md` §8.
+- `insuregraph.graph.policy_links`: `GOVERNED_BY` from the catalog; `neo4j link-policies`,
+  `neo4j verify-policy-links`.
+- `insuregraph.graph.concept_links`: concepts, `SUBCLASS_OF`, accepted clause links with run
+  provenance; `neo4j link-concepts`, `neo4j verify-concept-links`.
+- `insuregraph.rdf.links` + `shacl/insuregraph-link-shapes.ttl`: `rdf links`;
+  `reports/link_validation_report.*` (conforms).
+- Link pack `queries/links` (LX-001 acceptance traversal, LX-002 definition in force) and
+  `neo4j golden-links` (6/6).
+- `resolve` and the loaders share one resolution helper; old `proposed:X` names resolve to `X`.
+- Fixed the flaky DOCX reproducibility test (`SOURCE_DATE_EPOCH` for pandoc's reference DOCX).
+- Tests: 487 → 538.
+
+## Milestone 11: entity/relation extraction and resolution (PR #23)
 - Learner decisions: approach C (rules baseline + LLM, same gold), closed 41-concept vocabulary
   with an `other` escape into review, synonyms from names only, results recorded without tuning,
   review ranked with nothing dropped.

@@ -56,10 +56,12 @@ These rules are checked by the validator:
 ## Gold annotations
 
 - `clause_concepts.csv` has the columns `doc_id, version, clause_id, concept, relation`.
-  - `concept` is an ontology class (`OwnOccupation`), or `proposed:<Name>` for a concept the
-    ontology does not have yet (`proposed:WaitingPeriod`). A proposed name must not already
-    exist in the ontology. This is the same honesty rule as the M2 mapping.
-  - `relation` is `DEFINES` (the clause gives the definition) or `MENTIONS` (it relies on it).
+  - `concept` is an ontology class (`OwnOccupation`, `WaitingPeriod`), or `proposed:<Name>` for
+    a concept the ontology does not have yet. A proposed name must not already exist in the
+    ontology. This is the same honesty rule as the M2 mapping. Since ontology 1.2.0 every gold
+    concept is a class.
+  - `relation` is `DEFINES`, `EXCLUDES` or `MENTIONS`; see the guideline in
+    `docs/DOCUMENT_CORPUS.md` §6.
 - `clause_products.csv` has the columns `doc_id, version, clause_id, product_id`, and is only
   needed for documents with several products. In a single-product document, every clause
   applies to that product.

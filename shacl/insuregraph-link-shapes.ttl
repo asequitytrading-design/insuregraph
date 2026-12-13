@@ -1,0 +1,115 @@
+# InsureGraph SHACL shapes for the M12 links: closed-world checks on DERIVED links.
+#
+# Validated against   data graph (rdf build)  ∪  links graph (rdf links)  ∪  ontology,
+# never against the data graph alone: the links are a derived layer on top of the M3 data, so
+# these shapes live in their own file and the M4 shapes (insuregraph-shapes.ttl) are unchanged.
+# The ontology is included so a shape can check that a link points at a domain *class*.
+#
+# Same conventions as insuregraph-shapes.ttl: named property shapes, every term exists in the
+# ontology (tested), inference "none", and no new business rule. These encode ADR-0002 (one
+# wording in force at the issue date) and ontology 1.2.0 (clause → concept links are annotation
+# properties whose values are domain classes).
+
+@prefix doc: <https://example.org/insuregraph/ontology/doc#> .
+@prefix ig: <https://example.org/insuregraph/ontology#> .
+@prefix igsh: <https://example.org/insuregraph/shapes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Prefixes available inside the SPARQL constraints below (sh:prefixes igsh:).
+igsh: a owl:Ontology ;
+    rdfs:comment "InsureGraph SHACL shapes for M12 links" ;
+    sh:declare
+        [ sh:prefix "ig" ; sh:namespace "https://example.org/insuregraph/ontology#"^^xsd:anyURI ] ,
+        [ sh:prefix "doc" ; sh:namespace "https://example.org/insuregraph/ontology/doc#"^^xsd:anyURI ] ,
+        [ sh:prefix "owl" ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] .
+
+# ---- Policy → wording (ADR-0002) ----------------------------------------------------------------
+
+igsh:PolicyGovernanceShape a sh:NodeShape ;
+    rdfs:comment "Every policy is governed by exactly one document version, in force on its issue date." ;
+    sh:targetClass ig:Policy ;
+    sh:property igsh:Policy-governedBy ;
+    sh:sparql igsh:Policy-governedInForce .
+
+igsh:Policy-governedBy a sh:PropertyShape ;
+    sh:path doc:governedBy ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class doc:DocumentVersion ;
+    sh:message "A policy needs exactly one governedBy link, to a DocumentVersion (ADR-0002 coverage rule)." .
+
+igsh:Policy-governedInForce a sh:SPARQLConstraint ;
+    sh:message "The governing wording was not in force on the policy's issue date." ;
+    sh:prefixes igsh: ;
+    sh:select """
+        SELECT $this ?value WHERE {
+            $this doc:governedBy ?value ;
+                  ig:issueDate ?issued .
+            ?value doc:effectiveFrom ?from .
+            OPTIONAL { ?value doc:effectiveTo ?to }
+            FILTER (?issued < ?from || (BOUND(?to) && ?issued > ?to))
+        }
+    """ .
+
+# ---- Document versions ------------------------------------------------------------------------
+
+igsh:DocumentVersionShape a sh:NodeShape ;
+    sh:targetClass doc:DocumentVersion ;
+    sh:property igsh:DocumentVersion-effectiveFrom , igsh:DocumentVersion-effectiveTo ,
+        igsh:DocumentVersion-appliesTo .
+
+igsh:DocumentVersion-effectiveFrom a sh:PropertyShape ;
+    sh:path doc:effectiveFrom ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:date ;
+    sh:message "A document version needs exactly one effectiveFrom date." .
+
+igsh:DocumentVersion-effectiveTo a sh:PropertyShape ;
+    sh:path doc:effectiveTo ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:date ;
+    sh:message "A document version has at most one effectiveTo date (none while in force)." .
+
+igsh:DocumentVersion-appliesTo a sh:PropertyShape ;
+    sh:path doc:appliesTo ;
+    sh:minCount 1 ;
+    sh:class ig:InsuranceProduct ;
+    sh:message "A document version applies to at least one insurance product." .
+
+# ---- Clauses and their concept links -----------------------------------------------------------
+
+igsh:ClauseShape a sh:NodeShape ;
+    sh:targetClass doc:Clause ;
+    sh:property igsh:Clause-clauseKey , igsh:Clause-appliesTo ;
+    sh:sparql igsh:Clause-linksPointAtDomainClasses .
+
+igsh:Clause-clauseKey a sh:PropertyShape ;
+    sh:path doc:clauseKey ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[A-Z0-9-]+@[0-9]+#[A-Z0-9.-]+$" ;
+    sh:message "A clause needs exactly one clauseKey of the form DOC@version#CLAUSE." .
+
+igsh:Clause-appliesTo a sh:PropertyShape ;
+    sh:path doc:appliesTo ;
+    sh:class ig:InsuranceProduct ;
+    sh:message "A clause applies only to insurance products." .
+
+igsh:Clause-linksPointAtDomainClasses a sh:SPARQLConstraint ;
+    sh:message "A defines/excludes/mentions link must point at a class of the domain ontology." ;
+    sh:prefixes igsh: ;
+    sh:select """
+        SELECT $this ?path ?value WHERE {
+            $this ?path ?value .
+            FILTER (?path IN (doc:defines, doc:excludes, doc:mentions))
+            FILTER NOT EXISTS {
+                ?value a owl:Class .
+                FILTER STRSTARTS(STR(?value), "https://example.org/insuregraph/ontology#")
+            }
+        }
+    """ .
