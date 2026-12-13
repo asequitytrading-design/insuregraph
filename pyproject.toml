@@ -26,6 +26,9 @@ dev = ["pytest>=8.0", "ruff>=0.5", "mypy>=1.10"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"insuregraph.ui" = ["static/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
