@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>InsureGraph test UI: RAG vs GraphRAG</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#e3e3de;
+          --cited:#1f7a4d; --warn:#a15c00; --bad:#b42318; --accent:#2f5d8a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 -apple-system, system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0 0 2px; }
+  header p { margin:0; color:var(--mute); font-size:12px; }
+  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; padding:10px 20px;
+         background:var(--card); border-bottom:1px solid var(--line); }
+  .bar label { display:flex; gap:6px; align-items:center; }
+  input[type=text], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  #cust { width:110px; }
+  main { padding:16px 20px 120px; }
+  .turn { margin-bottom:22px; }
+  .q { font-weight:600; margin-bottom:8px; }
+  .q small { font-weight:400; color:var(--mute); margin-left:8px; }
+  .cols { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); align-items:start; }
+  .col { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; min-width:0; }
+  .col h2 { font-size:13px; margin:0 0 8px; display:flex; justify-content:space-between; }
+  .col h2 span { color:var(--mute); font-weight:400; }
+  .answer { white-space:pre-wrap; margin:0 0 8px; }
+  .badge { display:inline-block; font-size:11px; padding:1px 6px; border-radius:10px; border:1px solid currentColor; margin-right:4px; }
+  .ok { color:var(--cited); } .abst { color:var(--warn); } .err { color:var(--bad); } .mute { color:var(--mute); }
+  .meta { font-size:12px; color:var(--mute); margin:6px 0; }
+  .meta div { margin:2px 0; }
+  details { border-top:1px solid var(--line); padding:6px 0; }
+  summary { cursor:pointer; font-size:12.5px; }
+  summary b { font-family:ui-monospace, Menlo, monospace; font-size:12px; }
+  .text { white-space:pre-wrap; font-size:12.5px; margin:6px 0; }
+  pre { background:#f2f2ee; padding:8px; border-radius:6px; font-size:12px; white-space:pre-wrap; word-break:break-word; margin:4px 0; }
+  button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.small { padding:1px 8px; font-size:11px; background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:wait; }
+  footer { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); padding:10px 20px; display:flex; gap:10px; }
+  footer textarea { flex:1; height:44px; resize:vertical; }
+  .error { color:var(--bad); margin:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>InsureGraph test UI: vector RAG vs GraphRAG</h1>
+  <p>Local only (127.0.0.1). Each question is independent (no chat history reaches the model). "Ask as" is asserted, not authenticated (security review T1). Synthetic data.</p>
+</header>
+<div class="bar">
+  <label>Ask as
+    <select id="kind"><option value="staff">staff</option><option value="customer">customer</option></select>
+    <input id="cust" type="text" placeholder="CUST0001" value="CUST0001" disabled>
+  </label>
+  <span id="systems"></span>
+  <label>Example <select id="examples"><option value="">(golden questions)</option></select></label>
+  <span id="settings" class="mute"></span>
+</div>
+<main id="log"></main>
+<footer>
+  <textarea id="question" placeholder="Ask a question, e.g. Which disability definition applies to policy POL00333?"></textarea>
+  <button id="ask">Ask</button>
+</footer>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+// Every string from the server is inserted with textContent: model output is never HTML.
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v; else if (k === "text") node.textContent = v; else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c !== null && c !== undefined) node.append(c);
+  return node;
+}
+function copyButton(text) {
+  const b = el("button", { class: "small", text: "copy" });
+  b.addEventListener("click", (e) => { e.preventDefault(); navigator.clipboard.writeText(text); b.textContent = "copied"; });
+  return b;
+}
+
+$("kind").addEventListener("change", () => { $("cust").disabled = $("kind").value !== "customer"; });
+$("examples").addEventListener("change", () => { if ($("examples").value) $("question").value = $("examples").value; });
+$("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+$("ask").addEventListener("click", ask);
+
+fetch("/api/info").then((r) => r.json()).then((info) => {
+  for (const name of info.systems) {
+    const box = el("input", { type: "checkbox", value: name });
+    box.checked = true;
+    $("systems").append(el("label", {}, box, name), " ");
+  }
+  for (const q of info.examples) $("examples").append(el("option", { value: q.question, text: `${q.id}: ${q.question}` }));
+  $("settings").textContent = `k=${info.settings.k}, threshold=${info.settings.threshold}, fetch=${info.settings.fetch}, model ${info.settings.llm_model}, status as of ${info.settings.as_of}`;
+});
+
+function principal() {
+  return $("kind").value === "staff" ? "staff" : `customer:${$("cust").value.trim()}`;
+}
+
+async function ask() {
+  const question = $("question").value.trim();
+  if (!question) return;
+  const systems = [...document.querySelectorAll("#systems input:checked")].map((b) => b.value);
+  const who = principal();
+  const turn = el("section", { class: "turn" },
+    el("div", { class: "q", text: question }, el("small", { text: `asked as ${who} · running ${systems.join(", ")}…` })));
+  $("log").prepend(turn);
+  $("ask").disabled = true;
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ question, principal: who, systems }) });
+    const body = await r.json();
+    turn.querySelector("small").textContent = `asked as ${who}`;
+    if (!r.ok) { turn.append(el("div", { class: "error", text: body.error })); return; }
+    const cols = el("div", { class: "cols" });
+    for (const res of body.results) cols.append(column(res));
+    turn.append(cols);
+  } catch (err) {
+    turn.append(el("div", { class: "error", text: `The UI server did not answer: ${err}` }));
+  } finally {
+    $("ask").disabled = false;
+  }
+}
+
+function column(res) {
+  const col = el("div", { class: "col" });
+  if (res.error) {
+    col.append(el("h2", { text: res.system }), el("div", { class: "error", text: res.error }));
+    return col;
+  }
+  col.append(el("h2", {}, res.system, el("span", { text: `${res.seconds}s · ${res.prompt_tokens ?? "–"} tokens` })));
+  const outcome = res.abstained_by
+    ? el("span", { class: "badge abst", text: `abstained (${res.abstained_by})` })
+    : el("span", { class: "badge ok", text: "answered" });
+  col.append(el("div", {}, outcome,
+                res.invented.length ? el("span", { class: "badge err", text: `cites keys it was not given: ${res.invented.join(", ")}` }) : null));
+  col.append(el("p", { class: "answer", text: res.answer }));
+  col.append(el("div", { class: "meta", text: `Citations: ${res.citations.join(", ") || "—"}` }));
+
+  const meta = el("div", { class: "meta" });
+  if (res.retrieval !== undefined) {
+    meta.append(el("div", { text: `Entities: ${res.entities.join("; ") || "none resolved"}` }));
+    meta.append(el("div", { text: `Graph facts: ${res.facts_total} · retrieval: ${res.retrieval} · scope: ${res.scope.join(", ") || "none (whole index)"}` }));
+    if (Object.keys(res.pins).length) meta.append(el("div", { text: `Pinned by the graph: ${Object.entries(res.pins).map(([k, v]) => `${k} (${v})`).join(", ")}` }));
+    for (const n of res.notes) meta.append(el("div", { text: `Note: ${n}` }));
+  } else {
+    meta.append(el("div", { text: `Vector search over the whole index · top score ${res.top_score ?? "–"}` }));
+  }
+  col.append(meta);
+
+  const cited = res.evidence.filter((i) => i.cited).length;
+  col.append(el("div", { class: "meta", text: `Evidence given to the model: ${res.evidence.length} (${cited} cited, shown first)` }));
+  for (const item of res.evidence) col.append(evidence(item));
+  return col;
+}
+
+function evidence(item) {
+  const tag = item.cited ? el("span", { class: "badge ok", text: "cited" }) : el("span", { class: "badge mute", text: "seen, not cited" });
+  const score = item.score != null ? ` · score ${item.score.toFixed(3)}` : "";
+  const d = el("details", {}, el("summary", {}, tag, el("b", { text: item.key }), ` ${item.kind}${score}`));
+  d.append(el("div", { class: "text", text: item.text }));
+  if (item.kind === "graph fact") {
+    d.append(el("div", { class: "meta", text: `Path: ${item.path}` }));
+  } else if (item.file) {
+    d.append(el("div", { class: "meta", text: `Source: ${item.file}${item.line ? ":" + item.line : ""}  (anchor ${item.anchor})` }));
+  }
+  if (item.cypher) {
+    d.append(el("div", { class: "meta" }, "Verify in Neo4j Browser (read-only) ", copyButton(item.cypher)));
+    d.append(el("pre", { text: item.cypher }));
+  }
+  return d;
+}
+</script>
+</body>
+</html>

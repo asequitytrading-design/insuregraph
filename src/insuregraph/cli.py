@@ -1138,6 +1138,46 @@ def cmd_rag_ask(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_ui(args: argparse.Namespace, settings: Settings) -> int:
+    """Local chat page over baseline | hybrid | hybrid-v2, with evidence to verify (after M14).
+
+    Systems are built once (one Neo4j driver, the lexicon loaded once) and serve every question
+    until Ctrl+C. A stopped Neo4j fails here at start-up (exit 3); Ollama errors are shown per
+    question in the page."""
+    from insuregraph.evaluation.goldset import golden_set
+    from insuregraph.rag.generate import OllamaChat
+    from insuregraph.rag.systems import BaselineSystem, HybridSystem
+    from insuregraph.rag.systems import Settings as SystemSettings
+    from insuregraph.ui.server import App, serve
+
+    neo = settings.neo4j.require()
+    assert neo.database is not None
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    examples, seen = [], set()
+    for case in golden_set(args.corpus, args.pack, dataset, expectations="graph"):
+        if case.question not in seen:
+            seen.add(case.question)
+            examples.append({"id": case.case_id, "question": case.question})
+    chat = OllamaChat(model=args.llm_model or settings.llm_model, url=settings.ollama_url)
+    driver = open_driver(neo)
+    try:
+        shared = SystemSettings(driver, neo.database, _embedder(args, settings), chat, args.k,
+                                args.threshold, args.fetch,
+                                as_of=_snapshot(args, settings))  # fmt: skip
+        hybrid = HybridSystem(shared)
+        systems = {"baseline": BaselineSystem(shared), "hybrid": hybrid,
+                   "hybrid-v2": HybridSystem(shared, hybrid.lexicon, variant="v2")}  # fmt: skip
+        info = {"systems": list(systems), "examples": examples,
+                "settings": {"k": args.k, "threshold": args.threshold, "fetch": args.fetch,
+                             "llm_model": chat.model, "as_of": str(shared.as_of)}}  # fmt: skip
+        serve(App(systems, args.corpus, info, service_error), args.port)
+    finally:
+        driver.close()
+    return EXIT_OK
+
+
 def cmd_rag_context(args: argparse.Namespace, settings: Settings) -> int:
     """Entities in a question and the graph facts (with paths) they lead to (M13a, read-only)."""
     from insuregraph.rag.entities import load_lexicon, resolve
@@ -1964,6 +2004,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_ask.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
     p_ask.add_argument("--llm-model", default=None, help="Default: LLM_MODEL")
     p_ask.set_defaults(handler=cmd_rag_ask)
+
+    p_ui = sub.add_parser("ui", help="Local chat page: baseline | hybrid | hybrid-v2 with evidence")
+    p_ui.add_argument("--port", type=int, default=8765, help="Port on 127.0.0.1 (default 8765)")
+    p_ui.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_ui.add_argument("--pack", type=Path, default=DEFAULT_PACK_DIR)
+    p_ui.add_argument("--data-dir", type=Path, default=None)
+    p_ui.add_argument("--k", type=int, help="Clauses given to the model (default RAG_K)")
+    p_ui.add_argument("--threshold", type=float, help="Default RAG_THRESHOLD")
+    p_ui.add_argument("--fetch", type=int, help="Default RAG_FETCH")
+    p_ui.add_argument("--model", default=None, help="Default: EMBEDDING_MODEL (bge-m3)")
+    p_ui.add_argument("--llm-model", default=None, help="Default: LLM_MODEL")
+    p_ui.set_defaults(handler=cmd_ui)
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")
     p_build = rdf_sub.add_parser("build", help="Gate the data, then build Turtle + report")
