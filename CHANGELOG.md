@@ -6,7 +6,26 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 10: baseline vector RAG and evaluation harness
+## Unreleased — Milestone 11: entity/relation extraction and resolution
+- Learner decisions: approach C (rules baseline + LLM, same gold), closed 41-concept vocabulary
+  with an `other` escape into review, synonyms from names only, results recorded without tuning,
+  review ranked with nothing dropped.
+- `insuregraph.evaluation.extraction`: gold loader (implicit single-product links), strict and
+  any-relation scoring, per relation/concept, products, links on administrative clauses;
+  extraction and resolution reports.
+- `insuregraph.extraction`: `model` (links, review items, JSON save/load), `clauses` (extractor
+  input), `rules` (extractor B), `llm` (extractor A: qwen3.5:9b, schema enums close the
+  vocabulary), `resolve` (agreement → accepted with IRIs; ambiguous and low-confidence review;
+  proposed concepts get no IRI; ranked review).
+- `insuregraph.rag.generate.ollama_chat_json`: the local-only chat call shared by M10 and M11.
+- `insuregraph extract --method rules|llm [--limit --out --report]` and
+  `insuregraph resolve [--extraction … --out --report]`; `reports/extraction_rules.md`,
+  `reports/extraction_llm.md`, `reports/extraction_resolved.md`; `docs/EXTRACTION.md`.
+- Results: concepts strict F1 rules 0.442, LLM 0.466, accepted 0.419 (precision 0.450);
+  products F1 ≈ 0.98; 197 review items (59 of 75 ambiguous contain the gold answer).
+- Tests: 430 → 487.
+
+## Milestone 10: baseline vector RAG and evaluation harness (PR #22)
 
 ### M10b: generation and answer metrics
 - `insuregraph.rag.generate`: qwen3.5:9b via local Ollama (`LLM_MODEL`, `LLM_PROVIDER=ollama`

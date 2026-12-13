@@ -20,6 +20,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from typing import Any
 
 from insuregraph.rag.embeddings import EmbeddingError, require_local
 
@@ -83,6 +84,39 @@ def parse_generation(raw: str) -> tuple[str, list[str], bool]:
     return answer, citations, insufficient
 
 
+def ollama_chat_json(
+    url: str,
+    model: str,
+    messages: list[dict[str, str]],
+    schema: dict[str, Any],
+    timeout: float = 300.0,
+) -> tuple[str, dict[str, Any]]:
+    """One local chat call with structured output: (the model's JSON text, Ollama's response).
+
+    Shared by answer generation (M10) and clause extraction (M11). Temperature 0, a fixed seed
+    and thinking off make runs repeatable; ``require_local`` keeps every call on this machine.
+    """
+    try:
+        url = require_local(url)
+    except EmbeddingError as exc:  # same local-only rule, generation wording
+        raise GenerationError(str(exc)) from exc
+    body = {
+        "model": model, "stream": False, "think": False, "format": schema,
+        "options": {"temperature": 0, "seed": SEED}, "messages": messages,
+    }  # fmt: skip
+    req = urllib.request.Request(f"{url}/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})  # fmt: skip
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (local only)
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:200]
+        raise GenerationError(f"Ollama returned HTTP {exc.code} for {model!r}: {detail}") from exc
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        raise GenerationError(f"Cannot reach Ollama at {url} ({exc})") from exc
+    return data.get("message", {}).get("content", ""), data
+
+
 def build_user_prompt(question: str, contexts: list[tuple[str, str]]) -> str:
     clauses = "\n\n".join(f"[{key}]\n{text}" for key, text in contexts)
     return f"Clauses:\n\n{clauses}\n\nQuestion: {question}"
@@ -101,29 +135,13 @@ class OllamaChat:
             raise GenerationError(str(exc)) from exc
 
     def generate(self, question: str, contexts: list[tuple[str, str]]) -> Generated:
-        body = {
-            "model": self.model, "stream": False, "think": False, "format": SCHEMA,
-            "options": {"temperature": 0, "seed": SEED},
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": build_user_prompt(question, contexts)},
-            ],
-        }  # fmt: skip
-        req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"})  # fmt: skip
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": build_user_prompt(question, contexts)},
+        ]
         started = time.perf_counter()
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310 (local)
-                data = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace")[:200]
-            raise GenerationError(
-                f"Ollama returned HTTP {exc.code} for {self.model!r}: {detail}"
-            ) from exc
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
-            raise GenerationError(f"Cannot reach Ollama at {self.url} ({exc})") from exc
+        raw, data = ollama_chat_json(self.url, self.model, messages, SCHEMA, self.timeout)
         seconds = time.perf_counter() - started
-        raw = data.get("message", {}).get("content", "")
         answer, citations, insufficient = parse_generation(raw)
         return Generated(
             answer=answer, citations=citations, insufficient_evidence=insufficient,

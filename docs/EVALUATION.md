@@ -116,3 +116,8 @@ flowchart LR
 
 **The bar for M13:** answer the 6 refused cases (graph-resolved policy and version, and better
 retrieval) while keeping 0 unsupported answers and 0 invented citations.
+
+## 4. Extraction (Milestone 11)
+
+Concept and product extraction is scored on the M7 gold annotations, not on the golden
+questions. Its harness, results and open questions are in [`EXTRACTION.md`](EXTRACTION.md).
