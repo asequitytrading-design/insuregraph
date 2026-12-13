@@ -40,11 +40,16 @@
   footer { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); padding:10px 20px; display:flex; gap:10px; }
   footer textarea { flex:1; height:44px; resize:vertical; }
   .error { color:var(--bad); margin:8px 0; }
+  .summary { margin-top:10px; border:1px dashed var(--accent); border-radius:6px; padding:8px; }
+  .summary h3 { font-size:12.5px; margin:0 0 4px; color:var(--accent); }
+  .sent { margin:6px 0; padding-left:8px; border-left:3px solid var(--line); }
+  .sent.good { border-color:var(--cited); } .sent.warn { border-color:var(--warn); } .sent.bad { border-color:var(--bad); }
+  .chk { font-size:11.5px; margin-right:8px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>InsureGraph test UI: vector RAG vs GraphRAG</h1>
+  <h1>InsureGraph test UI: Baseline (RAG) vs Hybrid-v2 (GraphRAG + RAG)</h1>
   <p>Local only (127.0.0.1). Each question is independent (no chat history reaches the model). "Ask as" is asserted, not authenticated (security review T1). Synthetic data.</p>
 </header>
 <div class="bar">
@@ -84,11 +89,14 @@ $("examples").addEventListener("change", () => { if ($("examples").value) $("que
 $("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
 $("ask").addEventListener("click", ask);
 
+const LABELS = {};
+const SUMMARISE = new Set(["hybrid-v2"]);  // summaries of GraphRAG + RAG evidence (learner, 2a)
 fetch("/api/info").then((r) => r.json()).then((info) => {
-  for (const name of info.systems) {
-    const box = el("input", { type: "checkbox", value: name });
+  for (const s of info.systems) {
+    LABELS[s.name] = s.label;
+    const box = el("input", { type: "checkbox", value: s.name });
     box.checked = true;
-    $("systems").append(el("label", {}, box, name), " ");
+    $("systems").append(el("label", {}, box, s.label), " ");
   }
   for (const q of info.examples) $("examples").append(el("option", { value: q.question, text: `${q.id}: ${q.question}` }));
   $("settings").textContent = `k=${info.settings.k}, threshold=${info.settings.threshold}, fetch=${info.settings.fetch}, model ${info.settings.llm_model}, status as of ${info.settings.as_of}`;
@@ -126,10 +134,10 @@ async function ask() {
 function column(res) {
   const col = el("div", { class: "col" });
   if (res.error) {
-    col.append(el("h2", { text: res.system }), el("div", { class: "error", text: res.error }));
+    col.append(el("h2", { text: LABELS[res.system] || res.system }), el("div", { class: "error", text: res.error }));
     return col;
   }
-  col.append(el("h2", {}, res.system, el("span", { text: `${res.seconds}s · ${res.prompt_tokens ?? "–"} tokens` })));
+  col.append(el("h2", {}, LABELS[res.system] || res.system, el("span", { text: `${res.seconds}s · ${res.prompt_tokens ?? "–"} tokens` })));
   const outcome = res.abstained_by
     ? el("span", { class: "badge abst", text: `abstained (${res.abstained_by})` })
     : el("span", { class: "badge ok", text: "answered" });
@@ -148,11 +156,60 @@ function column(res) {
     meta.append(el("div", { text: `Vector search over the whole index · top score ${res.top_score ?? "–"}` }));
   }
   col.append(meta);
+  if (SUMMARISE.has(res.system) && res.evidence.length) col.append(summaryBox(res.answer_id));
 
   const cited = res.evidence.filter((i) => i.cited).length;
   col.append(el("div", { class: "meta", text: `Evidence given to the model: ${res.evidence.length} (${cited} cited, shown first)` }));
   for (const item of res.evidence) col.append(evidence(item));
   return col;
+}
+
+const VERDICT = {
+  "supported": ["good", "supported by its citations"],
+  "cited (no values to check)": ["good", "cited; nothing checkable, read it against the evidence"],
+  "wrong citation": ["warn", "a value is in the evidence, but not in what this sentence cites"],
+  "unsupported": ["warn", "no citation"],
+  "not in evidence": ["bad", "a value is in no evidence: fabricated or calculated"],
+  "invented citation": ["bad", "cites a key the model was never given"],
+};
+const VALUE = { "supported": "✓", "wrong citation": "⚠", "not in evidence": "✗" };
+
+function summaryBox(answerId) {
+  const box = el("div", { class: "summary" },
+    el("h3", { text: "LLM summary of this evidence (second model call, not the evaluated answer)" }));
+  const button = el("button", { class: "small", text: "Summarise and fact-check" });
+  box.append(button);
+  button.addEventListener("click", async () => {
+    button.disabled = true; button.textContent = "summarising…";
+    try {
+      const r = await fetch("/api/summarise", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify({ answer_id: answerId }) });
+      const body = await r.json();
+      button.remove();
+      if (!r.ok || body.error) { box.append(el("div", { class: "error", text: body.error })); return; }
+      if (!body.summary) { box.append(el("div", { class: "meta", text: body.note })); return; }
+      box.append(el("div", { class: "meta", text: `${body.seconds}s · ${body.prompt_tokens} tokens` }));
+      if (!body.check) { box.append(el("p", { class: "answer", text: body.summary })); return; }
+      const counts = Object.entries(body.check.counts).map(([k, n]) => `${n} ${k}`).join(" · ");
+      box.append(el("div", { class: "meta", text: `Fact check by rules, per sentence: ${counts}` }));
+      for (const s of body.check.sentences) {
+        const [tone, why] = VERDICT[s.verdict] || ["", s.verdict];
+        const line = el("div", { class: `sent ${tone}` }, el("div", { text: s.text }));
+        line.append(el("div", { class: "meta" },
+          el("span", { class: `badge ${tone === "good" ? "ok" : tone === "warn" ? "abst" : "err"}`, text: s.verdict }), why));
+        if (s.checks.length) {
+          const vals = el("div", { class: "meta" });
+          for (const c of s.checks) vals.append(el("span", { class: "chk", text: `${VALUE[c.status]} ${c.value} (${c.kind})` }));
+          line.append(vals);
+        }
+        box.append(line);
+      }
+      box.append(el("div", { class: "meta", text: "Rules check IDs, dates, money, percentages, numbers and status words. A wrong claim in plain words is not caught: read it against the evidence below." }));
+    } catch (err) {
+      box.append(el("div", { class: "error", text: `The UI server did not answer: ${err}` }));
+    }
+  });
+  return box;
 }
 
 function evidence(item) {

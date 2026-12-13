@@ -145,3 +145,76 @@ def test_cross_site_and_non_local_requests_are_refused(server) -> None:
     assert _ask(port, {"question": "q", "systems": ["hybrid"]}, "text/plain")[0] == 415
     status, _, _ = _request(port, "GET", "/api/info", headers={"Host": "evil.example:8765"})
     assert status == 403 and not system.cases
+
+
+# ---- LLM summary and the rule-based fabrication check --------------------------------------
+
+from insuregraph.ui.summary import fact_check, values  # noqa: E402
+
+EVIDENCE = [
+    ("G1", "Policy POL00199: status ACTIVE as of 2026-12-31 (the data snapshot date), issued "
+           "2022-01-25, face amount INR 4,150,000.00"),
+    ("G7", "Beneficiary BEN00257 of POL00199: Neha Reddy, allocation 100.00%"),
+    (CLAUSE, "The insured person is disabled if they are not working in any occupation."),
+]  # fmt: skip
+
+
+def test_values_are_found_once_and_citations_are_not_values() -> None:
+    found = values("POL00199 was issued 2022-01-25 for INR 4,150,000 [G1][PW-DIS-OWN@1#X-2.1].")
+    assert found == [("id", "POL00199"), ("date", "2022-01-25"), ("money", "INR 4,150,000")]
+
+
+def test_each_sentence_is_checked_against_the_evidence_it_cites() -> None:
+    summary = ("Policy POL00199 is ACTIVE and was issued on 2022-01-25 [G1]. "
+               "Its face amount is INR 4,150,000 [G7]. "
+               "The premium is INR 12,000 per year [G1]. "
+               "Neha Reddy receives 100% of the benefit. "
+               "Disability means not working in any occupation [G9].")  # fmt: skip
+    check = fact_check(summary, EVIDENCE)
+    verdicts = [s["verdict"] for s in check["sentences"]]
+    assert verdicts == ["supported", "wrong citation", "not in evidence", "unsupported",
+                        "invented citation"]  # fmt: skip
+    premium = check["sentences"][2]["checks"]
+    assert {"kind": "money", "value": "INR 12,000", "status": "not in evidence"} in premium
+    assert check["counts"]["supported"] == 1
+
+
+def test_a_sentence_with_nothing_checkable_is_cited_but_not_claimed_as_verified() -> None:
+    check = fact_check(f"It requires that the person is not working [{CLAUSE}].", EVIDENCE)
+    assert check["sentences"][0]["verdict"] == "cited (no values to check)"
+
+
+class FakeChat:
+    def __init__(self, text: str) -> None:
+        self.text, self.calls = text, []
+
+    def generate(self, question, contexts, *, system, user=None):
+        self.calls.append((question, contexts, system, user))
+        return Generated(self.text, ["G1"], False, prompt_tokens=50)
+
+
+def test_summarise_uses_exactly_the_evidence_of_the_answer_it_names() -> None:
+    from insuregraph.ui.summary import SUMMARY_PROMPT
+
+    chat = FakeChat("POL00333 is governed by PW-DIS-OWN@1 [G1].")
+    app = App({"hybrid-v2": FakeSystem()}, CORPUS, {}, service_error=lambda e: None, chat=chat)
+    status, body = app.ask({"question": "q", "systems": ["hybrid-v2"]})
+    answer_id = body["results"][0]["answer_id"]
+    status, summary = app.summarise({"answer_id": answer_id})
+    assert status == 200 and summary["check"]["sentences"][0]["verdict"] == "supported"
+    question, contexts, system, user = chat.calls[0]
+    assert contexts == _hybrid_answer([]).rag.contexts and system == SUMMARY_PROMPT
+    assert "[G1]\nPolicy POL00333" in user
+    assert app.summarise({"answer_id": "unknown"})[0] == 404
+
+
+@pytest.mark.parametrize(("sentence", "status"), [
+    ("They total 100% [G7].", "supported"),                 # 100% = 100.00%
+    ("They total 10% [G7].", "not in evidence"),            # 10 is not part of 100
+    ("Face amount INR 4,150,000 [G1].", "supported"),       # = 4,150,000.00
+    ("Face amount INR 4,150 [G1].", "not in evidence"),     # truncated
+    ("The status is LAPSED [G1].", "not in evidence"),
+    ("The status is ACTIVE [G1].", "supported"),
+])  # fmt: skip
+def test_numbers_are_compared_as_numbers_and_words_as_whole_words(sentence, status) -> None:
+    assert fact_check(sentence, EVIDENCE)["sentences"][0]["checks"][0]["status"] == status

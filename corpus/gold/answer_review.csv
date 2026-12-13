@@ -18,7 +18,7 @@ GQ-001#1,hybrid-v2,b4ab02eec643,correct,"PROVISIONAL (Claude, checked against so
 GQ-002#1,hybrid-v2,8d3f4ba403e7,correct,"PROVISIONAL (Claude, checked against source; learner to review): text identical to the v1 answer the learner marked correct"
 GQ-003#1,hybrid-v2,67aff6a6854d,partly,"PROVISIONAL (Claude, checked against source; learner to review): text identical to v1; product name missing (learner's standard)"
 GQ-004#1,hybrid-v2,a46c060fe8a5,correct,"PROVISIONAL (Claude, checked against source; learner to review): states the empty result explicitly"
-GQ-005#1,hybrid-v2,5261712f861b,correct,"PROVISIONAL (Claude, checked against source; learner to review): no claims, so no status or amounts; v1 refused (rule 6)"
+GQ-005#1,hybrid-v2,5261712f861b,correct,learner: confirmed; claims.csv has no claim for POL00001
 GQ-006#1,hybrid-v2,caf46969dcfc,correct,"PROVISIONAL (Claude, checked against source; learner to review): all true; adds the 100.00% total from G9"
 GQ-007#1,hybrid-v2,8a798890fe93,correct,"PROVISIONAL (Claude, checked against source; learner to review): text identical to the v1 answer the learner marked correct; rule 7 did not change it"
 GQ-015#1,hybrid-v2,68931f9953d5,correct,"PROVISIONAL (Claude, checked against source; learner to review): same content as the earlier reviewed v2 answer, verbatim; only wording differs"

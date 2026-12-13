@@ -1169,10 +1169,14 @@ def cmd_ui(args: argparse.Namespace, settings: Settings) -> int:
         hybrid = HybridSystem(shared)
         systems = {"baseline": BaselineSystem(shared), "hybrid": hybrid,
                    "hybrid-v2": HybridSystem(shared, hybrid.lexicon, variant="v2")}  # fmt: skip
-        info = {"systems": list(systems), "examples": examples,
+        # The page shows two systems with plain labels; "hybrid" (v1) stays in the API and in
+        # eval compare, where it attributes changes to v2's fixes (learner, after M14).
+        shown = [{"name": "baseline", "label": "Baseline (RAG)"},
+                 {"name": "hybrid-v2", "label": "Hybrid-v2 (GraphRAG + RAG)"}]  # fmt: skip
+        info = {"systems": shown, "all_systems": list(systems), "examples": examples,
                 "settings": {"k": args.k, "threshold": args.threshold, "fetch": args.fetch,
                              "llm_model": chat.model, "as_of": str(shared.as_of)}}  # fmt: skip
-        serve(App(systems, args.corpus, info, service_error), args.port)
+        serve(App(systems, args.corpus, info, service_error, chat=chat), args.port)
     finally:
         driver.close()
     return EXIT_OK
