@@ -6,7 +6,23 @@
 - Added architecture, data model and learning roadmap documentation.
 - Reserved package modules for ingestion, validation, graph, RAG and evaluation.
 
-## Unreleased — Milestone 12: semantic linking into the knowledge graph
+## Unreleased — Milestone 13: hybrid GraphRAG
+- Learner decisions (ADR-0003): graph expectations for entity-anchored structured questions
+  (1a), `DEFINES`/`EXCLUDES` pins only behind a relation word (2a), vector fallback without an
+  anchor (3a), results recorded without tuning.
+- `insuregraph.rag.entities`: rule-based query-time entity resolution, lexicon from the graph.
+- `insuregraph.rag.graph_context`: facts with Cypher paths, versions in scope, version diffs;
+  `insuregraph rag context [--retrieve]`.
+- `insuregraph.rag.hybrid`: version-scoped exact cosine ranking in Neo4j, relation pins,
+  baseline fallback; `eval retrieval --system hybrid` → `reports/retrieval_eval_hybrid.md`.
+- `insuregraph.rag.hybrid_answer` + hybrid prompt; `golden_set(expectations="graph")`;
+  `eval answers --system hybrid [--only]` → `reports/answer_eval_hybrid.md`.
+- Clause citation metrics count only clause keys (graph facts `G1…` are not clause evidence).
+- Results: abstention accuracy 0.409 → 0.955, retrieval recall@5 0.381 → 0.952, 0 unsupported
+  answers, 0 invented citations. `docs/GRAPHRAG.md`.
+- Tests: 538 → 580.
+
+## Milestone 12: semantic linking into the knowledge graph (PR #24)
 - Learner decisions: ontology 1.2.0 as written (1a), `MENTIONS` guideline documented with gold
   links unchanged (2a), accepted links only (3a), SHACL for links via an RDF export.
 - Ontology 1.2.0 (`ontology/changes/v1.2.0-additions.ttl`, 1.1.0 archived): `doc:` document

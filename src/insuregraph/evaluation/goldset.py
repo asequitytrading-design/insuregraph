@@ -9,6 +9,15 @@ One list of cases, used by every system we compare (vector baseline now, GraphRA
   have no document evidence: a documents-only system should abstain on them, and answering them
   anyway is measured as an unsupported answer.
 
+Two sets of expectations (``expectations=``):
+
+- ``"documents"`` (M10, the default): every structured case expects abstention.
+- ``"graph"`` (M13, learner decision 1a): the **entity-anchored** structured questions
+  (GQ-001…GQ-007: one customer or policy, answerable from its graph neighbourhood) expect an
+  answer, scored by facts taken from the oracle rows. The **portfolio-wide** ones (GQ-008…014)
+  still expect abstention: answering them needs generated Cypher (Text2Cypher), not a
+  neighbourhood. Both systems are scored under the same expectations.
+
 Nothing here touches the systems under test, so the same cases score every system.
 """
 
@@ -63,20 +72,64 @@ def document_cases(corpus: Path) -> list[EvalCase]:
     return cases
 
 
-def structured_cases(pack_dir: Path, dataset: Any) -> list[EvalCase]:
+EXPECTATIONS = ("documents", "graph")
+GRAPH_ANSWERABLE = ("GQ-001", "GQ-002", "GQ-003", "GQ-004", "GQ-005", "GQ-006", "GQ-007")
+NO_CLAIMS = "no claims"
+
+
+def _amount(minor: int) -> str:
+    units, cents = divmod(int(minor), 100)
+    return f"{units:,}.{cents:02d}"
+
+
+def _percent(bp: int) -> str:
+    """'100' for 10000 bp (matches "100%" and "100.00%"), else '53.69%'."""
+    return str(bp // 100) if bp % 100 == 0 else f"{bp // 100}.{bp % 100:02d}%"
+
+
+def structured_facts(question_id: str, rows: list[dict[str, Any]]) -> tuple[str, ...]:
+    """Phrases a correct answer must contain, from the oracle rows (graph expectations)."""
+    facts: list[str] = []
+    if question_id == "GQ-001":
+        facts = [r["policy_id"] for r in rows]
+    elif question_id == "GQ-002":
+        facts = [x for r in rows for x in (r["insured_id"], f"{r['first_name']} {r['last_name']}")]
+    elif question_id == "GQ-003":
+        facts = [x for r in rows for x in (r["product_id"], r["product_name"])]
+    elif question_id == "GQ-004":
+        facts = [r["claim_id"] for r in rows] or [NO_CLAIMS]
+    elif question_id == "GQ-005":
+        facts = [x for r in rows
+                 for x in (r["claim_id"], r["claim_status"], _amount(r["requested_amount_minor"]))
+                 ] or [NO_CLAIMS]  # fmt: skip
+    elif question_id == "GQ-006":
+        facts = [x for r in rows for x in (r["beneficiary_name"], _percent(r["allocation_bp"]))]
+    elif question_id == "GQ-007":
+        facts = [_percent(r["total_bp"]) for r in rows]
+    return tuple(dict.fromkeys(facts))
+
+
+def structured_cases(pack_dir: Path, dataset: Any, expectations: str = "documents"
+                     ) -> list[EvalCase]:  # fmt: skip
+    if expectations not in EXPECTATIONS:
+        raise ValueError(f"expectations must be one of {EXPECTATIONS}")
     cases = []
     for q in load_pack(pack_dir):
         if not q.id.startswith("GQ-"):
             continue  # exploration queries (EX-*) are not golden questions
         params = q.cases[0]  # the case named in the question
+        rows = ORACLES[q.id](dataset, **params)
+        from_graph = expectations == "graph" and q.id in GRAPH_ANSWERABLE
         cases.append(EvalCase(
             case_id=f"{q.id}#1", question_id=q.id, question=q.question, kind="structured",
-            expect_abstain=True,  # a documents-only system has no evidence for these
-            structured_answer=tuple(ORACLES[q.id](dataset, **params)),
+            expect_abstain=not from_graph,  # documents alone have no evidence for these
+            facts=structured_facts(q.id, rows) if from_graph else (),
+            structured_answer=tuple(rows),
         ))  # fmt: skip
     return cases
 
 
-def golden_set(corpus: Path, pack_dir: Path, dataset: Any) -> list[EvalCase]:
-    cases = structured_cases(pack_dir, dataset) + document_cases(corpus)
+def golden_set(corpus: Path, pack_dir: Path, dataset: Any,
+               expectations: str = "documents") -> list[EvalCase]:  # fmt: skip
+    cases = structured_cases(pack_dir, dataset, expectations) + document_cases(corpus)
     return sorted(cases, key=lambda c: c.case_id)

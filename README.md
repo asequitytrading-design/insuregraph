@@ -71,6 +71,10 @@ insuregraph --help
 insuregraph validate        # quality gate: exit 0 = safe to load, 1 = data invalid
 insuregraph profile         # regenerate reports/dataset_quality_report.md and .json
 insuregraph config show     # effective settings and their source; password masked
+insuregraph rag context --retrieve "Which disability definition applies to policy POL00333?"
+                            # hybrid GraphRAG: entities, graph facts with paths, scoped clauses
+insuregraph eval answers --system hybrid --report reports/answer_eval_hybrid.md
+                            # baseline vs hybrid GraphRAG on the golden set (local LLM)
 ```
 
 Exit codes: `0` success, `1` data failed validation, `2` usage or configuration error.

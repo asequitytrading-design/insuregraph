@@ -49,6 +49,36 @@ SYSTEM_PROMPT = (
 )
 
 
+# Hybrid GraphRAG (M13c): the same rules, plus numbered graph facts as a second kind of
+# evidence. Only the evidence changes between the systems; model, schema and settings do not.
+HYBRID_SYSTEM_PROMPT = (
+    "You answer questions about fictional insurance records and documents for a test system.\n"
+    "You are given graph facts (records from the insurer's knowledge graph, keys like [G1]) "
+    "and clauses (from the policy documents).\n"
+    "Rules:\n"
+    "1. Use ONLY the graph facts and clauses provided. Never use outside knowledge.\n"
+    "2. Cite every graph fact and clause you rely on by its key, exactly as shown in square "
+    "brackets, in 'citations'. Each citation is the key alone (for example G4 or "
+    "PW-DIS-OWN@1#PW-DIS-OWN-2.1), never the text that follows it.\n"
+    "3. If the facts and clauses do not contain the answer, set insufficient_evidence to true, "
+    f"set answer to {INSUFFICIENT} and citations to [].\n"
+    "4. Graph facts answer questions about specific customers, policies, claims and "
+    "beneficiaries. A 'governed by' fact says which document version applies to a policy; "
+    "the clauses given are from that version.\n"
+    "5. Be concise and quote numbers, amounts, IDs and dates exactly as written."
+)
+
+
+def build_hybrid_prompt(question: str, facts: list[tuple[str, str]],
+                        clauses: list[tuple[str, str]]) -> str:  # fmt: skip
+    # Facts use the clause layout (key on its own line): with "[G4] text" on one line the model
+    # copied the whole line into 'citations' (13c smoke run), which scores as invented.
+    fact_text = "\n\n".join(f"[{key}]\n{text}" for key, text in facts) or "(none)"
+    clause_text = "\n\n".join(f"[{key}]\n{text}" for key, text in clauses) or "(none)"
+    return (f"Graph facts:\n\n{fact_text}\n\nClauses:\n\n{clause_text}\n\n"
+            f"Question: {question}")  # fmt: skip
+
+
 class GenerationError(RuntimeError):
     """The generation model is unreachable or returned something unusable."""
 
@@ -134,10 +164,12 @@ class OllamaChat:
         except EmbeddingError as exc:  # same local-only rule, generation wording
             raise GenerationError(str(exc)) from exc
 
-    def generate(self, question: str, contexts: list[tuple[str, str]]) -> Generated:
+    def generate(self, question: str, contexts: list[tuple[str, str]], *,
+                 system: str = SYSTEM_PROMPT, user: str | None = None) -> Generated:  # fmt: skip
+        """``system``/``user`` replace the M10 prompt (hybrid GraphRAG, M13c)."""
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_user_prompt(question, contexts)},
+            {"role": "system", "content": system},
+            {"role": "user", "content": user or build_user_prompt(question, contexts)},
         ]
         started = time.perf_counter()
         raw, data = ollama_chat_json(self.url, self.model, messages, SCHEMA, self.timeout)

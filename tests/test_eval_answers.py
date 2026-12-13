@@ -204,3 +204,12 @@ def test_report_shows_settings_summary_outcomes_and_every_case() -> None:
     assert text.count("| GQ-017#1 |") == 2  # one row per case
     assert "correct_abstain" in text and "threshold" in text
     assert "The waiting period is 90 days." in text  # the answers themselves are shown
+
+
+def test_graph_fact_citations_do_not_count_against_clause_citations() -> None:
+    """M13c: graph facts are cited as G1, G2…; clause citation metrics ignore them."""
+    answer = rag(citations=[OWN1, "G5"])
+    answer.contexts.append(("G5", "Policy POL00255 is governed by PW-DIS-OWN@1"))
+    s = score_answer(case(), answer)
+    assert s.citation_precision_strict == 1.0 and s.citation_recall_strict == 1.0
+    assert s.invented_citations == []

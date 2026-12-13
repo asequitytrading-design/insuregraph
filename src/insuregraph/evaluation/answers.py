@@ -10,7 +10,9 @@ without another language model, so the numbers are deterministic and cheap to re
   Gold facts are verbatim phrases from the clauses, so a normalised phrase match is enough.
 - **Citations** (answered cases with gold evidence): precision and recall of the cited clause
   keys against the gold evidence, strict (right version) and version-blind, as in M10a.
-  **Invented citations** are keys the model was never shown.
+  **Invented citations** are keys the model was never shown. Only clause keys
+  (``doc@v#clause``) count here: graph facts (``G1``, M13) are not part of the gold clause
+  evidence, and are checked by the invented-citation and faithfulness metrics instead.
 - **Faithfulness (a lexical proxy)**: of the gold facts the answer states, the share that also
   appear in a clause the answer cites. It catches "right fact, wrong source"; it can't judge
   paraphrase or reasoning, which would need an LLM judge (a later, separate decision).
@@ -94,7 +96,7 @@ def score_answer(case: EvalCase, answer: RagAnswer) -> AnswerScore:
 
     found = [f for f in case.facts if contains_fact(answer.answer, f)]
     score.fact_recall = len(found) / len(case.facts)
-    cited = set(answer.citations)
+    cited = {c for c in answer.citations if "#" in c}  # clause keys only (not graph facts)
     if case.evidence:
         gold = set(case.evidence)
         score.citation_precision_strict, score.citation_recall_strict = _precision_recall(
