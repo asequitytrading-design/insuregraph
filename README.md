@@ -79,8 +79,9 @@ insuregraph rag ask "Who is insured under policy POL00199?" --as customer:CUST00
                             # one answer with cited graph facts; access checked before retrieval
 insuregraph eval compare --repeat 2 --report reports/comparison.md
                             # baseline | hybrid | hybrid-v2 per category, regressions, repeatability
-insuregraph ui              # local chat page on http://127.0.0.1:8765: the three systems side by
-                            # side, with cited evidence, source files and Cypher to verify it
+insuregraph ui              # local chat page on http://127.0.0.1:8765: Baseline (RAG) and
+                            # Hybrid-v2 (GraphRAG + RAG) side by side, with cited evidence, source
+                            # files, Cypher to verify it, and an LLM summary with a fact check
 ```
 
 Exit codes: `0` success, `1` data failed validation, `2` usage or configuration error,
