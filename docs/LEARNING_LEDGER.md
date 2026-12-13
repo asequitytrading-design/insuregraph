@@ -28,9 +28,9 @@ Milestone numbering follows `HANDOVER_SPEC.md` §8 (amended 2026-12-06, PR #4).
 | 7 | Synthetic document corpus (versioned, multi-format) | ✅ Done — PR #15 (foundation), #16 (corpus), #17 (rendering), #18 (gold + questions) | `docs/DOCUMENT_CORPUS.md` |
 | 8 | Document ingestion and parsing | ✅ Done — PR #19 (parsing), PR #20 (document graph) | `docs/DOCUMENT_PARSING.md` |
 | 9 | Chunking, embeddings, vector index | ✅ Done — PR #21 | `docs/EMBEDDINGS.md` |
-| 10 | Baseline vector RAG + evaluation harness | ✅ Done — M10a (retrieval eval) + M10b (generation, answer metrics); PR pending | `docs/EVALUATION.md`, `reports/retrieval_eval.md`, `reports/answer_eval.md` |
-| 11 | Entity/relation extraction, entity resolution | ⬜ | — |
-| 12 | Semantic linking into the knowledge graph | ⬜ | — |
+| 10 | Baseline vector RAG + evaluation harness | ✅ Done — PR #22 (M10a retrieval eval + M10b generation, answer metrics) | `docs/EVALUATION.md`, `reports/retrieval_eval.md`, `reports/answer_eval.md` |
+| 11 | Entity/relation extraction, entity resolution | ✅ Done — rules + LLM extraction, resolution with review; PR pending | `docs/EXTRACTION.md`, `reports/extraction_*.md` |
+| 12 | Semantic linking into the knowledge graph | ⏭ | — |
 | 13 | Hybrid GraphRAG | ⬜ | — |
 | 14 | Comparison, evaluation and hardening | ⬜ | — |
 
@@ -1070,6 +1070,95 @@ in M13) is scored with.
 **Next milestone:** M11, entity/relation extraction and entity resolution: link mentions in the
 documents (products, versions, defined terms) to graph entities, so later retrieval can start
 from a resolved policy.
+
+### 2026-12-12/13 — Session 7: Milestone 11 extraction and resolution
+
+**Decisions (learner):** approach C (a rules baseline and an LLM extractor scored on the same
+gold); a closed 41-concept vocabulary with an `other` escape into review; synonyms written from
+concept names only; the gold and the prompt left unchanged after the results; the review list
+ranked, nothing dropped.
+
+**Built**
+- Step 1: the scoring harness (strict and any-relation, per relation and concept, products,
+  links on administrative clauses, review counts).
+- Step 2: the rules extractor and `insuregraph extract --method rules`.
+- Step 3: the LLM extractor (schema enums close the vocabulary) and `--method llm`, `--limit`,
+  `--out`; `ollama_chat_json` shared with M10.
+- Step 4: `insuregraph resolve`: agreement → accepted with IRIs, disagreement → ambiguous,
+  single method → low-confidence; proposed concepts get no IRI.
+- Step 5: review ranking, `docs/EXTRACTION.md`, this entry, CHANGELOG.
+
+**Findings**
+- LLM beats rules on concepts (any-relation F1 0.667 against 0.599) but not on relations: the
+  two err in opposite directions (rules under-call `DEFINES`, the LLM over-calls it).
+- Common words (`Insured`) dominate the false positives; the gold's `MENTIONS` rule is unwritten.
+- Agreement gives only 0.450 precision because the methods share blind spots.
+- 59 of 75 ambiguous review items contain the gold answer; 18 of 121 low-confidence ones do.
+- 75 of 120 accepted links point at proposed concepts without IRIs.
+
+**Concepts learned**
+| Concept | Takeaway |
+|---|---|
+| Baselines | A transparent rules floor shows what the LLM actually adds |
+| Closed vocabulary | Schema enums make out-of-vocabulary output impossible, not just unlikely |
+| Strict vs relaxed scoring | Separates "found the concept" from "labelled the relation" |
+| Agreement as confidence | Only meaningful when the methods fail independently |
+| Annotation guidelines | Unwritten gold rules look like extractor errors |
+| Human-in-the-loop review | Ranking makes a long, honest review list workable |
+
+**Next:** open the M11 PR into `dev`; then M12 (semantic linking into the graph), after deciding
+the `MENTIONS` guideline and the ontology extension for proposed concepts.
+
+### GPT sync — Milestone 11: entity/relation extraction and resolution (2026-12-13)
+
+Repository: https://github.com/asequitytrading-design/insuregraph (branch `dev`)
+
+**Context since last sync:** M10 built the vector RAG baseline and its evaluation; its main gap
+was that documents alone can't resolve a policy to its product and version. M11 links clauses to
+concepts and products, resolved to ontology and graph IRIs, as input to graph linking (M12).
+
+**What was built**
+- A scoring harness on the M7 gold: 139 clauses, 138 concept links (54 DEFINES, 60 MENTIONS,
+  24 EXCLUDES), 175 product links.
+- Extractor B: rules (concept-name terms plus hand synonyms; relation from section and cue
+  phrases).
+- Extractor A: qwen3.5:9b with a JSON schema whose enums are the 41 concepts and 3 relations.
+- Resolution: a link is accepted only when both agree; otherwise it goes to a ranked review list.
+  Proposed concepts get no IRI.
+
+**Results**
+- Concepts, strict F1: rules 0.442, LLM 0.466, accepted 0.419 (precision 0.450).
+- Concepts, any-relation F1: rules 0.599, LLM 0.667. Products F1 ≈ 0.98 for all.
+- Relations: rules DEFINES recall 0.37, MENTIONS 0.82; LLM DEFINES 0.91, MENTIONS 0.22.
+- Review: 75 ambiguous (59 contain the gold answer), 121 low-confidence (18 real).
+- LLM cost: 139 calls, ~106k tokens, 205 s, all local. Tests: 430 → 487.
+
+**Concepts I can now explain**
+- Rules baselines vs LLM extraction; closed vocabularies with constrained decoding.
+- Strict vs relaxed relation scoring; per-relation error analysis.
+- Agreement-based confidence and its independence assumption; review queues.
+
+**Decisions made**
+- Approach C; closed vocabulary with `other` → review; synonyms from names only; results
+  recorded without tuning; review ranked, nothing dropped.
+
+**Where I disagreed with or changed the original plan**
+- Kept the gold and the prompt unchanged even after finding the unwritten `MENTIONS` rule, so the
+  comparison stays honest; the rule is an open question instead.
+
+**Open questions for GPT**
+1. **MENTIONS guideline.** Should a concept be annotated on every occurrence or only when the
+   clause says something about it? How do annotation projects usually write this rule?
+2. **Relation labelling.** Both methods mislabel DEFINES/MENTIONS in opposite directions. Would
+   few-shot examples, a two-step prompt (find concepts, then classify the relation), or a
+   classifier per relation be the better next step?
+3. **Confidence.** Agreement between correlated methods overstates confidence. What are better
+   options without a labelled training set: self-consistency, calibration on a held-out gold?
+4. **Proposed concepts.** 23 proposed concepts carry most accepted links. Extend the ontology
+   first, or link them in the graph under a staging namespace?
+
+**Next milestone:** M12, semantic linking into the knowledge graph: write accepted clause→concept
+and clause→product links into Neo4j with provenance, after the MENTIONS and ontology decisions.
 
 ## GPT sync template (from Milestone 4 onward)
 

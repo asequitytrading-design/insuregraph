@@ -13,6 +13,8 @@ Commands:
     insuregraph corpus chunks    Build clause chunks (offline) and report their statistics.
     insuregraph eval retrieval   Score vector retrieval on the golden set (no LLM).
     insuregraph eval answers     Baseline RAG answers and answer metrics (local LLM).
+    insuregraph extract          Extract concept and product links from clauses (M11).
+    insuregraph resolve          Resolve extracted links to IRIs, with a review list (M11).
     insuregraph rdf build      Gate the source data, then build the RDF data graph and report.
     insuregraph neo4j check    Read-only: connect, identify the server, describe the database.
     insuregraph neo4j load     Gate + SHACL, then constraints and an idempotent batched load.
@@ -854,6 +856,131 @@ def cmd_eval_retrieval(args: argparse.Namespace, settings: Settings) -> int:
     return EXIT_OK
 
 
+def cmd_extract(args: argparse.Namespace, settings: Settings) -> int:
+    """Extract concept and product links from every clause and score them on the gold (M11)."""
+    from insuregraph.evaluation.extraction import (
+        load_gold,
+        render_extraction_report,
+        restrict,
+        score_extraction,
+    )
+    from insuregraph.extraction.clauses import load_clauses
+    from insuregraph.extraction.llm import LlmExtractor, ollama_chat
+    from insuregraph.extraction.model import save_extraction
+    from insuregraph.extraction.rules import extract_rules
+    from insuregraph.rag.generate import GenerationError
+
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    names = {str(p.product_id): str(p.product_name) for p in dataset.products}
+    gold = load_gold(args.corpus)
+    records = load_clauses(args.corpus)
+    if args.limit is not None:
+        records = records[: args.limit]
+        gold = restrict(gold, {r.key for r in records})
+        print(f"Partial run: the first {len(records)} clauses; scores cover only those.")
+    if args.method == "rules":
+        extraction = extract_rules(records, gold.vocabulary, names)
+    else:
+        model = args.llm_model or settings.llm_model
+
+        def progress(i: int, n: int, key: str) -> None:
+            if i == n or i % 10 == 0:
+                print(f"  [{i:>3}/{n}] {key}")
+
+        extractor = LlmExtractor(ollama_chat(settings.ollama_url, model), names, progress)
+        try:
+            extraction = extractor.extract(records, gold.vocabulary)
+        except GenerationError as exc:
+            print(f"Extraction stopped: {exc}")
+            return EXIT_USAGE
+        st = extractor.stats
+        print(f"  model {model}: {st['calls']} calls, {st['prompt_tokens']} tokens in / "
+              f"{st['output_tokens']} out, {extractor.seconds:.0f} s")  # fmt: skip
+    s = score_extraction(extraction, gold)
+    print(
+        f"Extraction ({args.method}): {len(records)} clauses, "
+        f"{len(extraction.concepts)} concept links, {len(extraction.products)} product links"
+    )
+    for label, m in (("concepts, strict", s.concepts_strict),
+                     ("concepts, any relation", s.concepts_any_relation),
+                     ("products, all", s.products),
+                     ("products, shared docs", s.products_multi)):  # fmt: skip
+        p = "—" if m.precision is None else f"{m.precision:.3f}"
+        f1 = "—" if m.f1 is None else f"{m.f1:.3f}"
+        print(f"  {label:<23} precision {p}  recall {m.recall:.3f}  F1 {f1}")
+    print(
+        f"  links on administrative clauses {s.links_on_unannotated}; "
+        f"outside the vocabulary {len(s.out_of_vocabulary)}; "
+        f"review items {len(extraction.review)}"
+    )
+    if args.out is not None:
+        save_extraction(extraction, args.out, args.method)
+        print(f"Wrote {args.out}")
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(render_extraction_report(extraction, gold, args.method),
+                               encoding="utf-8")  # fmt: skip
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
+def cmd_resolve(args: argparse.Namespace, settings: Settings) -> int:
+    """Combine saved extractions, resolve links to IRIs, and list what needs review (M11)."""
+    import json
+
+    from insuregraph.evaluation.extraction import (
+        load_gold,
+        render_resolution_report,
+        score_extraction,
+    )
+    from insuregraph.extraction.model import load_extraction
+    from insuregraph.extraction.resolve import resolve, review_yield, save_resolution
+
+    extractions = {}
+    paths = args.extraction or [
+        Path("build/extraction/llm.json"),
+        Path("build/extraction/rules.json"),
+    ]
+    for path in paths:
+        if not path.is_file():
+            print(f"No extraction at {path}; run `insuregraph extract … --out {path}` first.")
+            return EXIT_USAGE
+        method = json.loads(path.read_text(encoding="utf-8")).get("method", path.stem)
+        extractions[method] = load_extraction(path)
+    dataset = _validated_dataset(args, settings, with_shacl=False)
+    if dataset is None:
+        return EXIT_DATA_INVALID
+    inv = build_inventory(load_ontology(DEFAULT_ONTOLOGY))
+    classes = {inv.local(c.iri): c.iri for c in inv.classes}
+    resolution = resolve(extractions, classes, (str(p.product_id) for p in dataset.products))
+    gold = load_gold(args.corpus)
+    s = score_extraction(resolution.accepted(), gold)
+    methods = tuple(sorted(extractions))
+    print(f"Resolution ({' + '.join(methods)}): {len(resolution.concepts)} concept links and "
+          f"{len(resolution.products)} product links accepted, "
+          f"{len(resolution.review)} review items")  # fmt: skip
+    for label, m in (("concepts, strict", s.concepts_strict),
+                     ("concepts, any relation", s.concepts_any_relation),
+                     ("products, all", s.products)):  # fmt: skip
+        p = "—" if m.precision is None else f"{m.precision:.3f}"
+        f1 = "—" if m.f1 is None else f"{m.f1:.3f}"
+        print(f"  accepted {label:<23} precision {p}  recall {m.recall:.3f}  F1 {f1}")
+    for kind, v in review_yield(resolution.review, gold.concepts).items():
+        print(f"  review {kind:<15} {v['items']:>3} items, concept in gold {v['concept_in_gold']}, "
+              f"gold relation offered {v['gold_relation_offered']}")  # fmt: skip
+    if args.out is not None:
+        save_resolution(resolution, args.out)
+        print(f"Wrote {args.out}")
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(render_resolution_report(resolution, gold, methods),
+                               encoding="utf-8")  # fmt: skip
+        print(f"Wrote {args.report}")
+    return EXIT_OK
+
+
 def cmd_eval_answers(args: argparse.Namespace, settings: Settings) -> int:
     """Run the baseline RAG pipeline on the golden set and score the answers (M10b)."""
     import time
@@ -1086,6 +1213,35 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_ea.add_argument("--report", type=Path, default=None, help="e.g. reports/answer_eval.md")
     p_ea.set_defaults(handler=cmd_eval_answers)
+
+    p_ex = sub.add_parser("extract", help="Extract concept and product links from clauses (M11)")
+    p_ex.add_argument("--method", choices=("rules", "llm"), default="rules",
+                      help="rules: cue phrases and a term list (the baseline); "
+                           "llm: local LLM with a closed-vocabulary schema")  # fmt: skip
+    p_ex.add_argument("--llm-model", default=None, help="Default: LLM_MODEL (qwen3.5:9b)")
+    p_ex.add_argument(
+        "--limit", type=int, default=None, help="Only the first N clauses, scored on those only"
+    )
+    p_ex.add_argument(
+        "--out", type=Path, default=None, help="Save the extraction as JSON (for resolution)"
+    )
+    p_ex.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_ex.add_argument("--data-dir", type=Path, default=None)
+    p_ex.add_argument("--report", type=Path, default=None, help="e.g. reports/extraction_rules.md")
+    p_ex.set_defaults(handler=cmd_extract)
+
+    p_rs = sub.add_parser("resolve", help="Resolve extracted links to IRIs, with review (M11)")
+    p_rs.add_argument(
+        "--extraction", type=Path, action="append", default=None,
+        help="A saved extraction (repeatable). Default: build/extraction/llm.json and rules.json",
+    )  # fmt: skip
+    p_rs.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    p_rs.add_argument("--data-dir", type=Path, default=None)
+    p_rs.add_argument("--out", type=Path, default=None, help="e.g. build/extraction/resolved.json")
+    p_rs.add_argument(
+        "--report", type=Path, default=None, help="e.g. reports/extraction_resolved.md"
+    )
+    p_rs.set_defaults(handler=cmd_resolve)
 
     p_rdf = sub.add_parser("rdf", help="Build the RDF data graph")
     rdf_sub = p_rdf.add_subparsers(dest="rdf_command", required=True, metavar="ACTION")

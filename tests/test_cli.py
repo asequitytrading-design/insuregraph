@@ -42,6 +42,24 @@ def test_help_exits_zero(args: list[str], capsys: pytest.CaptureFixture[str]) ->
     assert "usage: insuregraph" in capsys.readouterr().out
 
 
+def test_extract_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["extract", "--help"])
+    out = capsys.readouterr().out
+    assert exc.value.code == 0
+    for option in ("--method", "--report", "--corpus", "--llm-model", "--limit", "--out", "llm"):
+        assert option in out, option
+
+
+def test_resolve_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["resolve", "--help"])
+    out = capsys.readouterr().out
+    assert exc.value.code == 0
+    for option in ("--extraction", "--out", "--report"):
+        assert option in out, option
+
+
 def test_eval_answers_help_lists_its_options(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["eval", "answers", "--help"])
